@@ -91,10 +91,12 @@ with sync_playwright() as p:
     ctx.close()
     # A swapped lift with no history of its own never takes the old lift's weight.
     ctx, pg, errs = load(b, 7, 7)
-    sw = pg.evaluate("""() => { const ex = EX_BY_ID[PA.ex], o = swapOptions(ex), n = (o.curated.concat(o.more)).filter(x => x !== ex.name)[0];
+    sw = pg.evaluate("""() => { const ex = EX_BY_ID[PA.ex], o = swapOptions(ex), n = (o.curated.concat(o.more)).filter(x => x !== ex.name && !getHistory((EX_BY_NAME[normName(x)] || {}).id || '').length)[0];
         _swapEx = ex.id; _swapPick = n; applySwap('today'); PA.key = null; renderPlanActive(); return n; }""")
     w = pg.evaluate(ALLW)
-    check('a swapped lift shows one weight, its own start, not 80 or 95', same(w) and w['card'] not in (80, 95), [sw, w])
+    #  Item 3: a swap with no history and no ratio starts blank (No history for this lift), so the card, box,
+    #  set row and aim agree on blank or on one estimate; the next row then shows only the rep range.
+    check('a swapped lift shows one weight, its own start, not 80 or 95', w['card'] == w['box'] == w['row'] == w['aim'] and w['card'] not in (80, 95) and (w['card'] == 0 or same(w)), [sw, w])
     ctx.close()
     # A lift with no history at all: card and target agree.
     ctx, pg, errs = load(b, 0, 0)
