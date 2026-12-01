@@ -1,10 +1,19 @@
 # Branch tracker
 
-Updated 2026-11-30, after block-carryover-test was merged. Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-install-notice (5f92cfc, 8.41, v128), pre-launch-8.39 (6611d66, 8.40.1, v125).
+Updated 2026-11-30 overnight, after the Nov 30 queue (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Rollback tag pre-8.43 = a99bb41. Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-install-notice (5f92cfc, 8.41, v128), pre-launch-8.39 (6611d66, 8.40.1, v125).
 
 | Branch | Commit | Build label | Cache | Status | Preview URL |
 |---|---|---|---|---|---|
-| master | a99bb41 | 8.42 | v129 | Live, matches origin. Fast forwarded from block-carryover-test (tests and fixture only, no app change). Deploy confirmed | https://runtheweights.vercel.app |
+| master | c903bde | 8.43 | v130 | Live, matches origin. Fast forwarded from install-notice (queue item 1). Live site serves monk-mode-v130 | https://runtheweights.vercel.app |
+| install-notice | c903bde | 8.43 | v130 | Merged into master. Safe auto reload, two Get the app lines | https://runtheweights-hpun8ox7t-billmalone123s-projects.vercel.app |
+| weight-consistency | ff80b4d | 8.44 | v131 | Not merged. Items 2 and 2b. FAILED: t844 week 7 card 90 vs plan 95, needs your rule (see log) | https://runtheweights-5zfdktcz6-billmalone123s-projects.vercel.app |
+| swap-load-ratio | ea1fc8b | 8.45 | v132 | Not merged. Item 3, stacked on item 2 (first version) | https://runtheweights-m1gorgvut-billmalone123s-projects.vercel.app |
+| swap-list-always-complete | 8527a52 | 8.46 | v133 | Not merged. Item 3b, stacked on item 3 | https://runtheweights-c3woyyp2d-billmalone123s-projects.vercel.app |
+| small-fixes | e6b2b55 | 8.47 | v134 | Not merged. Item 5, four fixes, from master | https://runtheweights-htg2g8i8s-billmalone123s-projects.vercel.app |
+| exercise-details | 367eafa | 8.48 | v135 | Not merged. Item 5b, cues and common mistakes, from master | https://runtheweights-8a2lhx57f-billmalone123s-projects.vercel.app |
+| view-finished-workout | d9d0faf | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master | https://runtheweights-wfsryre7s-billmalone123s-projects.vercel.app |
+| cloud-backup-design | 45e2acd | | | Document only: CLOUD_BACKUP_DESIGN.md | https://runtheweights-gqhytz201-billmalone123s-projects.vercel.app |
+| warmup-sets | 9fe73d7 | 8.50 | v137 | Not merged. Item 7, stacked on item 3 | https://runtheweights-9ryx4u2s2-billmalone123s-projects.vercel.app |
 | block-rollover | 6611d66 | 8.40.1 | v125 | Merged into master (fast forward). Has master 8.39, the 8.39.1 hotfix, and the block trigger on the date rule | https://runtheweights-85xj8am5b-billmalone123s-projects.vercel.app |
 | finish-card | 5f92cfc | 8.41 | v128 | Merged into master (fast forward). DONE on the workout screen, one message finish card with Share. Fallback names the workout Today leads with | https://runtheweights-ccvw3alh3-billmalone123s-projects.vercel.app (09a760d, before the fallback fix) |
 | install-notice | bab4011 | 8.42 | v129 | Merged into master (fast forward), rebased on 8.41. First screen card, Coming from Safari, Moving to the Home Screen, Get the app page, versioned icons | https://runtheweights-nb0e9sdw7-billmalone123s-projects.vercel.app (5d3064e, before the rebase) |
@@ -20,6 +29,8 @@ Updated 2026-11-30, after block-carryover-test was merged. Live site: runtheweig
 | branch-tracker | this commit | | | This file, pushed so it is on GitHub. Not a build | |
 
 ## Notes
+
+- master went from 8.42 (a99bb41) to 8.43 (c903bde) on 2026-11-30, by fast forward from install-notice (queue item 1, approved). Roll back: git push --force origin 'pre-8.43^{commit}:master'
 
 - 8.40 block-rollover preview before the hotfix merge (4f90d53) was runtheweights-rlxb7s7yr.
 - master went from 8.41 (5f92cfc) to 8.42 (bab4011) on 2026-11-24, by fast forward from install-notice, at the owner's request. Tag pre-install-notice marks 5f92cfc. Roll back: git push --force origin 'pre-install-notice^{commit}:master'
