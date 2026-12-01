@@ -3976,6 +3976,7 @@ body.fin-open { overflow: hidden; }
 .wsum-note, .wsum-wnote p, .wsum-prs li { font-size: 16px; line-height: 1.4; color: var(--ink); margin: 6px 0 0; }
 .wsum-prs ul { margin: 0; padding-left: 20px; }
 .wsum-empty { font-size: 18px; margin: 24px 0 0; color: var(--ink); }
+.fin-view { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .cal-view, .prog-day { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 /* 8.35c: first open story. Light theme, locked palette. */
 .intro-story { position: fixed; inset: 0; z-index: 600; display: none; flex-direction: column; background: #F2EEE4; color: #141414; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
@@ -19756,7 +19757,8 @@ function renderTodayB() {
       }
     }
   }
-  if (work && !work.hidden && slotWhen(selSlot()) === 'today') {
+  //  Not on the block cards: Block done keeps its one line.
+  if (work && !work.hidden && slotWhen(selSlot()) === 'today' && !/tb-block/.test(work.className) && !(typeof blockEnded === 'function' && blockEnded())) {
     var dt0 = []; try { dt0 = doneToday(); } catch(e) {}
     if (dt0.length) work.innerHTML += dt0.map(function(id) { return '<p class="tb-earlier tb-doneday">Done today: ' + paEsc(dayWorkoutName(id)) + '. '
       + '<button type="button" class="restore-btn" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: currentTrainWeek, dates: [todayKey()] })" aria-label="View ' + paEsc(dayWorkoutName(id)) + ' from today">View</button></p>'; }).join('');
@@ -20295,10 +20297,10 @@ function openFinish(s) {
     + '<ul class="fin-stats" style="--n:' + st.length + '">' + st.map(function(x) { return '<li><b>' + paEsc(x[0]) + '</b><span>' + paEsc(x[1]) + '</span></li>'; }).join('') + '</ul>'
     + '</section><div class="fin-btns">'
     + '<button type="button" class="fin-done" onclick="finClose(true)">Done</button>'
-    + '<button type="button" class="fin-share" onclick="wsumOpen({ day: FIN.sum.day, week: currentTrainWeek, dates: FIN.sum.dates })">View workout</button>'
     + '<button type="button" class="fin-share" id="finShareBtn" onclick="finShare()">Share</button>'
     + '<button type="button" class="blk-switch fin-switch" id="finShowW" role="switch" aria-checked="false" onclick="finToggleWeights()"><span>Show weights in the image</span><i aria-hidden="true"></i></button>'
-    + '</div><p class="fin-msg" id="finMsg" role="status" aria-live="polite"></p></div>';
+    + '</div><p class="fin-msg" id="finMsg" role="status" aria-live="polite"></p>'
+    + '<button type="button" class="fin-view" onclick="wsumOpen({ day: FIN.sum.day, week: currentTrainWeek, dates: FIN.sum.dates })">View workout</button></div>';
   el.hidden = false; el.scrollTop = 0;
   document.body.classList.add('fin-open');
   var t = document.getElementById('finTitle'); if (t) t.focus();
