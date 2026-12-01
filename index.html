@@ -3967,6 +3967,16 @@ body.fin-open { overflow: hidden; }
 .pa-done-btn:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 3px; }
 .fin-msg { font-size: 15px; color: var(--s834-muted); margin: 10px 0 0; text-align: center; }
 .fin-msg:empty { display: none; }
+.wsum h3 { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 22px; text-transform: uppercase; margin: 0 0 6px; color: var(--ink); }
+.wsum-lift, .wsum-prs, .wsum-wnote { margin: 20px 0 0; }
+.wsum-sets { list-style: none; margin: 0; padding: 0; }
+.wsum-sets li { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid rgba(20, 20, 20, 0.12); font-size: 17px; color: var(--ink); }
+.wsum-n { min-width: 20px; font-weight: 700; }
+.wsum-tag { margin-left: auto; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ultramarine); }
+.wsum-note, .wsum-wnote p, .wsum-prs li { font-size: 16px; line-height: 1.4; color: var(--ink); margin: 6px 0 0; }
+.wsum-prs ul { margin: 0; padding-left: 20px; }
+.wsum-empty { font-size: 18px; margin: 24px 0 0; color: var(--ink); }
+.cal-view, .prog-day { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 /* 8.35c: first open story. Light theme, locked palette. */
 .intro-story { position: fixed; inset: 0; z-index: 600; display: none; flex-direction: column; background: #F2EEE4; color: #141414; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .intro-skip { align-self: flex-end; flex: none; min-width: 64px; min-height: 44px; margin: calc(12px + env(safe-area-inset-top)) 16px 8px 0; padding: 0 20px; border: 0; border-radius: 999px; background: #141414; color: #F2EEE4; font: 700 16px 'DM Sans', sans-serif; cursor: pointer; }
@@ -5686,7 +5696,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.43</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.49</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -17524,6 +17534,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       //  never show run fields.
       if (o.logs && !o.noRuns && (run || runLogs[dateKeyOfRun(date)])) parts.push(runLogInputsHTML({ date: date }, o.scope || 'cal'));
       var wn = date.getTime() <= today.getTime() && typeof workoutNotes === 'object' ? workoutNotes[dateKeyOfRun(date)] : '';
+      var dk = dateKeyOfRun(date);
+      if (date.getTime() <= today.getTime() && Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === dk; }); }))
+        parts.push('<button type="button" class="cal-view" onclick="wsumOpen({ date: \'' + dk + '\' })">View workout</button>');
       if (wn) parts.push('<div class="cal-workout-note"><div class="cal-workout-note-label">Workout notes</div>' + workoutNoteEscape(wn) + '</div>');
       return '<div class="cal-day' + (!slot.rest || run ? ' has-work' : '') + (isToday ? ' is-today' : '') + '">'
         + '<div class="cal-dow"><span>' + RUN_DOWS[i] + ' ' + RUN_MONTHS[date.getMonth()] + ' ' + date.getDate() + '</span>'
@@ -17757,7 +17770,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         var rows = l.slice().reverse();
         var hAll = sessions[_progEx] || [];
         html += progTable(['Date', 'Top set', 'Sets', '<span class="sr-only">Delete</span>'], (_progMore ? rows : rows.slice(0, 5)).map(function(e) {
-          return [shortDate(e.d), wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
+          return ['<button type="button" class="prog-day" aria-label="View workout of ' + shortDate(e.d) + '" onclick="wsumOpen({ date: \'' + e.d + '\' })">' + shortDate(e.d) + '</button>', wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
             '<button type="button" class="prog-del" aria-label="Delete ' + shortDate(e.d) + ' entry" onclick="deleteLiftEntry(\'' + _progEx + '\',' + hAll.indexOf(e) + ',\'' + e.d + '\')">Delete</button>'];
         }), rows.length);
         var nmap = liftNotes[_progEx] || {}, nks = Object.keys(nmap).sort().reverse();
@@ -19743,6 +19756,11 @@ function renderTodayB() {
       }
     }
   }
+  if (work && !work.hidden && slotWhen(selSlot()) === 'today') {
+    var dt0 = []; try { dt0 = doneToday(); } catch(e) {}
+    if (dt0.length) work.innerHTML += dt0.map(function(id) { return '<p class="tb-earlier tb-doneday">Done today: ' + paEsc(dayWorkoutName(id)) + '. '
+      + '<button type="button" class="restore-btn" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: currentTrainWeek, dates: [todayKey()] })" aria-label="View ' + paEsc(dayWorkoutName(id)) + ' from today">View</button></p>'; }).join('');
+  }
   var stats = document.getElementById('tbStats');
   if (stats) {
     var tiles = [], vol = lastWeekVolume(), run = nextPlannedRun();
@@ -19993,6 +20011,7 @@ function wsPreviewHTML(sel) {
     return n ? '<li>' + paEsc(activeVariant(x)) + ' <span>' + n + (n === 1 ? ' set' : ' sets') + '</span></li>' : '';
   }).join('');
   return head + (done ? '<ol class="tb-list">' + done + '</ol>' : '<p class="tb-meta">Nothing logged.</p>')
+    + (done ? '<button type="button" class="tb-logfor" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: ' + w + ' })">View workout</button>' : '')
     + '<button type="button" class="tb-logfor" onclick="wsLogFor(' + sel + ')">' + (done ? 'Open in Lift' : 'Log for this day') + '</button>';
 }
 function tbStart(dayId) {
@@ -20276,6 +20295,7 @@ function openFinish(s) {
     + '<ul class="fin-stats" style="--n:' + st.length + '">' + st.map(function(x) { return '<li><b>' + paEsc(x[0]) + '</b><span>' + paEsc(x[1]) + '</span></li>'; }).join('') + '</ul>'
     + '</section><div class="fin-btns">'
     + '<button type="button" class="fin-done" onclick="finClose(true)">Done</button>'
+    + '<button type="button" class="fin-share" onclick="wsumOpen({ day: FIN.sum.day, week: currentTrainWeek, dates: FIN.sum.dates })">View workout</button>'
     + '<button type="button" class="fin-share" id="finShareBtn" onclick="finShare()">Share</button>'
     + '<button type="button" class="blk-switch fin-switch" id="finShowW" role="switch" aria-checked="false" onclick="finToggleWeights()"><span>Show weights in the image</span><i aria-hidden="true"></i></button>'
     + '</div><p class="fin-msg" id="finMsg" role="status" aria-live="polite"></p></div>';
@@ -20295,6 +20315,96 @@ function finToggleWeights() {
   FIN.showW = !FIN.showW;
   var b = document.getElementById('finShowW'); if (b) b.setAttribute('aria-checked', String(FIN.showW));
   finPaint();
+}
+//  8.49 WORKOUT SUMMARY. Read only: it reads sessions, warmupLogs, notes and
+//  finTimes and writes nothing, so opening it never changes a set or a
+//  finish flag (f: 1, f: 2). By a day of a plan week, or by a date.
+//  o: { day, week, dates } or { date }.
+function wsumData(o) {
+  var byDate = !!o.date, dates = byDate ? [o.date] : (o.dates || []);
+  var order = [];
+  if (!byDate && o.day) order = finDayIds(o.day);
+  Object.keys(sessions || {}).forEach(function(id) { if (order.indexOf(id) < 0) order.push(id); });
+  var items = [], vol = 0, nSets = 0, seen = {}, allD = {};
+  order.forEach(function(id) {
+    var ex = EX_BY_ID[id], hist = getHistory(id) || [];
+    var cur = hist.filter(function(e) {
+      if (!e) return false;
+      if (byDate) return e.d === o.date;
+      if (e.quickLog || e.week !== o.week || !entryForDay(e, o.day) || !ex) return false;
+      return !dates.length || dates.indexOf(e.d) >= 0;
+    });
+    if (!cur.length) return;
+    var name = ex ? entryVariant(cur[0], ex) : (cur[0].variant || id);
+    var sets = [], wu = [];
+    cur.forEach(function(e) {
+      allD[e.d] = 1;
+      finSets(e).forEach(function(s) { sets.push({ w: s.w, r: s.r, q: !!e.quickLog }); });
+      var k = id + '|' + e.week + '|' + (ex ? entryVariant(e, ex) : name);
+      if (!seen[k] && warmupLogs && Array.isArray(warmupLogs[k])) { seen[k] = 1; warmupLogs[k].forEach(function(s) { if (s && s.r) wu.push({ w: s.w || 0, r: s.r }); }); }
+    });
+    if (!sets.length && !wu.length) return;
+    nSets += sets.length; vol += finVol(sets);
+    var first = Object.keys(allD).sort()[0] || '';
+    var notes = cur.map(function(e) { return liftNoteFor(id, e.d); }).filter(function(t, i, a) { return t && a.indexOf(t) === i; });
+    items.push({ id: id, name: name, sets: sets, warm: wu, notes: notes,
+      others: hist.filter(function(h) { return h && cur.indexOf(h) < 0 && h.d && h.d < first && (!ex || entryVariant(h, ex) === name); }) });
+  });
+  var ds = byDate ? [o.date] : Object.keys(allD).sort();
+  var day = o.day || null;
+  if (!day) items.some(function(it) { var e = (getHistory(it.id) || []).filter(function(x) { return x && x.d === o.date && validDayLabel(x.day); })[0]; return e && (day = e.day); });
+  var mins = 0;
+  if (day) ds.forEach(function(d) { var r = finTimes[d + '|' + day]; if (r && r.s && r.l > r.s && r.l - r.s < RECENT_HOURS * 36e5) mins += Math.round((r.l - r.s) / 60000); });
+  var wk = byDate ? (items[0] && (getHistory(items[0].id) || []).filter(function(x) { return x && x.d === o.date; })[0] || {}).week : o.week;
+  return { day: day, dates: ds, week: wk, items: items, vol: vol, sets: nSets, mins: mins,
+    prs: items.length ? finHighlights(items.map(function(it) { return { name: it.name, sets: it.sets.filter(function(s) { return !s.q; }), others: it.others }; }), wk) : [],
+    notes: ds.map(function(d) { return workoutNotes[d] || ''; }).filter(Boolean) };
+}
+var _wsumBack = null;
+function wsumOpen(o) {
+  var s = wsumData(o), el = document.getElementById('wsumSheet');
+  if (!el) {
+    el = document.createElement('div'); el.className = 'fin wsum'; el.id = 'wsumSheet'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wsumTitle');
+    el.addEventListener('keydown', function(ev) { if (ev.key === 'Escape') { ev.preventDefault(); wsumClose(); } });
+    document.body.appendChild(el);
+  }
+  _wsumBack = document.activeElement;
+  var d0 = parseDateKey(s.dates[0] || o.date || todayKey());
+  var when = d0 ? PA_DOWS[mondayIndex(d0)] + ', ' + WS_MONTHS[d0.getMonth()] + ' ' + d0.getDate() : '';
+  var title = s.day && SPLIT_DAYS[s.day] ? dayWorkoutName(s.day) : 'Workout';
+  var setRow = function(x, i, tag) { return '<li><span class="wsum-n">' + (i + 1) + '</span><span>' + (x.w > 0 ? wNum(x.w) + ' ' + wLb() : 'Body weight') + ' × ' + x.r + '</span>' + (tag ? '<span class="wsum-tag">' + tag + '</span>' : '') + '</li>'; };
+  var body = !s.items.length ? '<p class="wsum-empty">Nothing logged this day.</p>'
+    : s.items.map(function(it) {
+        return '<section class="wsum-lift"><h3>' + paEsc(it.name) + '</h3><ol class="wsum-sets">'
+          + it.warm.map(function(x, i) { return setRow(x, i, 'Warmup'); }).join('')
+          + it.sets.map(function(x, i) { return setRow(x, i, x.q ? 'Quick Log' : ''); }).join('') + '</ol>'
+          + it.notes.map(function(t) { return '<p class="wsum-note">' + workoutNoteEscape(t) + '</p>'; }).join('') + '</section>';
+      }).join('');
+  var stats = s.items.length ? '<ul class="fin-stats" style="--n:' + (s.mins ? 3 : 2) + '"><li><b>' + s.sets + '</b><span>sets</span></li><li><b>' + fmtInt(wNum(s.vol)) + '</b><span>' + wLbs() + ' volume</span></li>'
+    + (s.mins ? '<li><b>' + s.mins + '</b><span>min</span></li>' : '') + '</ul>' : '';
+  el.innerHTML = '<div class="fin-in"><section class="fin-card"><p class="fin-k">' + paEsc(when) + (s.week != null ? ', week ' + (s.week + 1) : '') + '</p>'
+    + '<h2 class="fin-title" id="wsumTitle" tabindex="-1">' + paEsc(title) + '</h2>' + stats + '</section>'
+    + (s.prs.length ? '<div class="wsum-prs"><h3>PRs that day</h3><ul>' + s.prs.map(function(p) { return '<li>' + paEsc(p.line) + '</li>'; }).join('') + '</ul></div>' : '')
+    + body
+    + (s.notes.length ? '<div class="wsum-wnote"><h3>Workout notes</h3>' + s.notes.map(function(t) { return '<p>' + workoutNoteEscape(t) + '</p>'; }).join('') + '</div>' : '')
+    + '<div class="fin-btns"><button type="button" class="fin-share" onclick="wsumClose()">Close</button></div></div>';
+  el.hidden = false; el.scrollTop = 0;
+  document.body.classList.add('fin-open');
+  var t = document.getElementById('wsumTitle'); if (t) t.focus();
+  return s;
+}
+function wsumClose() {
+  var el = document.getElementById('wsumSheet');
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  if (!document.getElementById('finSheet') || document.getElementById('finSheet').hidden) document.body.classList.remove('fin-open');
+  if (_wsumBack && _wsumBack.focus) try { _wsumBack.focus(); } catch(e) {}
+}
+//  The days of this plan week with sets dated today and done.
+function doneToday() {
+  var t = todayKey(), w = currentTrainWeek;
+  if (w !== homeWeek()) return [];
+  return splitDayIds().filter(function(id) { return hasLogsForDay(id, w, t, t) && dayDoneOn(id, w, t, t); });
 }
 function finClose(done) {
   var el = document.getElementById('finSheet');
