@@ -44,13 +44,19 @@ with sync_playwright() as p:
     # Week 7: 90 plus 3 percent, 95.
     ctx, pg, errs = load(b, 6, 6)
     w = pg.evaluate(ALLW)
-    check('week 7 prescribes 95 everywhere', same(w) and w['card'] == 95, w)
+    #  Normal week: the card keeps the last logged 90 (8.35b), and the plan's 95 shows beside it.
+    check('week 7 card, box and next set keep the last logged 90', w['card'] == 90 and w['box'] == 90 and w['next'] == 90, w)
+    check('week 7 plan places say 95 (target, detail, set row, aim)', w['target'] == 95 and w['detail'] == 95 and w['row'] == 95 and w['aim'] == 95, w)
+    plan = pg.evaluate("(document.getElementById('paPlan') || {}).textContent || ''")
+    check('week 7 card shows Plan 95', plan == 'Plan 95', plan)
     check('week 7 has no Easy week tag', tags(pg) == 0)
+    check('week 7 Plan line is at least 14 px and has no dash', pg.evaluate("parseFloat(getComputedStyle(document.getElementById('paPlan')).fontSize)") >= 14)
     ctx.close()
     # Week 8: easy, 95 less 15 percent is 80.75, so 80.
     ctx, pg, errs = load(b, 7, 7)
     w = pg.evaluate(ALLW)
     check('week 8 prescribes 80 everywhere (card, box, next row, detail, set row, aim)', same(w) and w['card'] == 80, w)
+    check('week 8 (easy) shows no Plan line, the card is the plan', pg.evaluate("!document.getElementById('paPlan')"))
     check('week 8 shows the Easy week tag on the card and the next set', tags(pg) >= 2, tags(pg))
     check('week 8 detail line carries the tag', 'ew-tag' in pg.evaluate("simpleTargetText(EX_BY_ID[PA.ex],effectiveTarget(EX_BY_ID[PA.ex],getHistory(PA.ex)),null)"))
     sub = pg.evaluate("document.querySelector('#planActive .pa-sub').textContent")
@@ -70,6 +76,7 @@ with sync_playwright() as p:
     ctx, pg, errs = load(b, 8, 8)
     w = pg.evaluate(ALLW)
     check('week 9 prescribes 100 (95 plus 3 percent, rounded to 5) everywhere', same(w) and w['card'] == 100, w)
+    check('week 9 (after an easy week) shows no Plan line', pg.evaluate("!document.getElementById('paPlan')"))
     check('week 9 has no Easy week tag', tags(pg) == 0)
     ctx.close()
     # kg: rounded to 2.5 kg, and all places agree.
