@@ -172,7 +172,7 @@ with sync_playwright() as p:
     o = {'week': 3, 'full': [1, 2], 'ub': [[0, 2, [[100, 8]]]], 'today': [[0, [[110, 8], [110, 8], [110, 8]]]]}
     ctx, pg, errs = setup(b, o)
     m = tap_done(pg)
-    check('easy week 4: no PR or volume, the sessions line', full(m) == '1 of 4 done this week.', full(m)); ctx.close()
+    check('easy week 4: no PR or volume, the Down week line (item 2b)', full(m) == 'Down week done. Normal weights return next week.', full(m)); ctx.close()
     # ---------- kg ----------
     o = {'week': 5, 'kg': True, 'ub': [[0, 4, [[100, 8]]]], 'today': [[0, [[105, 6], [100, 8], [100, 8]]]]}
     ctx, pg, errs = setup(b, o)
