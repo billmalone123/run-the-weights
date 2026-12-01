@@ -3882,6 +3882,7 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-card { background: var(--s834-surface); border-radius: 28px; padding: 20px 16px 8px; }
 .pa-name { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 30px; line-height: 1.05; text-transform: uppercase; color: var(--ink); margin: 0; }
 .pa-down { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
+.pa-plan { font-size: 14px; color: var(--s834-muted); margin: 4px 0 0; }
 .pa-sub { font-size: 15px; color: var(--s834-muted); margin: 4px 0 10px; }
 .pa-set { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px; background: none; border: 0; border-radius: 14px; font: inherit; font-size: 17px; color: var(--s834-muted); text-align: left; cursor: pointer; }
 .pa-set .r { margin-left: auto; font-size: 16px; }
@@ -13234,9 +13235,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         //  Seen tips come back as saved. A backup from before 8.28 belongs to
         //  someone who already used the app, so only new feature tips stay.
         if (data.tipsSeen && typeof data.tipsSeen === 'object') tipsSeen = cleanTipsSeen(data.tipsSeen);
-        if (Array.isArray(data.downWeek)) { try { localStorage.setItem(DOWN_KEY, JSON.stringify(data.downWeek.filter(function(x) { return typeof x === 'string'; }).slice(-50))); } catch(e) {} }
         else { var _ts = loadTipsSeen(); TIP_OLD.forEach(function(id) { _ts[id] = 1; }); tipsSeen = _ts; }
         saveTipsSeen(); hideTip();
+        if (Array.isArray(data.downWeek)) { try { localStorage.setItem(DOWN_KEY, JSON.stringify(data.downWeek.filter(function(x) { return typeof x === 'string'; }).slice(-50))); } catch(e) {} }
         if (data.runNotes && typeof data.runNotes === 'object') { runNotes = cleanRunNotes(data.runNotes); persistRunNotes(); }
         //  A Quick Log list in progress comes back only on the same day.
         if (data.quickLogSession && typeof data.quickLogSession === 'object') {
@@ -19413,10 +19414,13 @@ function paSeed(ex, slot) {
   //  The plan weight wins over the last logged weight on an easy week, and
   //  right after one (an easy week weight is never the next week's start).
   //  Otherwise the last logged weight, from any workout, comes first.
+  var planShown = planW;
   if (!isDeloadWeek(currentTrainWeek) && lastW && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) planW = 0;
   var w0 = lg ? lg.w : ps && ps.w ? ps.w : planW ? planW : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
   PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0];
+  //  Normal week: the card keeps the last logged weight, and a small Plan line shows the prescription beside it.
+  PA.plan = !lg && !planW && planShown > 0 && planShown !== PA.wLb ? planShown : 0;
   PA.key = ex.id + '|' + slot + '|' + currentTrainWeek;
   PA.draft = false;
 }
@@ -19534,6 +19538,7 @@ function renderPlanActive() {
   var frame = '<div class="pa-frame" role="group" aria-labelledby="paFh">'
     + '<p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + (PA.wLb > 0 ? easyTagHTML() : '') + '</p>'
     + '<div class="pa-steps">' + wBox + rBox + '</div>'
+    + (PA.plan > 0 && !noLoad ? '<p class="pa-plan" id="paPlan">Plan ' + wNum(PA.plan) + '</p>' : '')
     + '<button type="button" class="pa-log' + (PA.flash ? ' pa-pop' : '') + '" id="paLogBtn" onclick="paLog()">' + (isLogged ? 'Save set ' : 'Log set ') + n + '</button>'
     + '<p class="pa-msg" id="paMsg" role="status" aria-live="polite">' + paEsc(PA.msg) + '</p>'
     + '</div>';
