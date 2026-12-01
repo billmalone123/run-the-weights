@@ -1,4 +1,4 @@
-"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit. 2: Progress strip, one stat font and size, nothing cut off or wrapped at 320, 390 and 430. 3: the Note rows are 44 px tap targets that focus the field, and a focused note stays clear of the tab bar and the keyboard."""
+"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit. 2: Progress strip, one stat font and size, nothing cut off or wrapped at 320, 390 and 430. 3: the Note rows are 44 px tap targets that focus the field, and a focused note stays clear of the tab bar and the keyboard. 4: Change Training Plan starts at week 1 with the last logged weights, no old set collides with the new weeks, and every set is kept."""
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -62,5 +62,36 @@ with sync_playwright() as p:
     r = pg.evaluate("(()=>{const r=workoutNote.getBoundingClientRect(),t=document.querySelector('.tabbar').getBoundingClientRect();return [r.top,r.bottom,innerHeight,t.top]})()")
     check('3: with the keyboard up the focused note is fully in view and above the tab bar', r[0] >= 0 and r[1] <= r[2] and r[1] <= r[3], r)
     check('3: no page errors', not errs, errs); ctx.close()
+    # 4. Change Training Plan.
+    import json as _j
+    ctx, pg, errs = page(b, w=390, h=844)
+    pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('monk_sessions_v1'));s['flat-bb-bench'].push({d:'2026-11-19',week:6,weight:70,reps:8,s1:{w:70,r:8},failure:null,variant:'Flat Barbell Bench Press'});localStorage.setItem('monk_sessions_v1',JSON.stringify(s))})()")
+    pg.reload(); pg.wait_for_timeout(1500)
+    before = pg.evaluate("localStorage.getItem('monk_sessions_v1')")
+    lasts = pg.evaluate("Object.keys(sessions).filter(id=>EX_BY_ID[id]).map(id=>{const l=latestEntry(id);return [id,l.weight]})")
+    check('4: no plan change yet, no plan start', pg.evaluate("planStart()") is None)
+    pg.evaluate("confirmChangePlan('ppl')"); pg.wait_for_timeout(500)
+    check('4: the new plan is on week 1', pg.evaluate("currentTrainWeek") == 0)
+    pg.reload(); pg.wait_for_timeout(1500)
+    check('4: still week 1 after a reload (old sets do not pull it back)', pg.evaluate("currentTrainWeek") == 0, pg.evaluate("currentTrainWeek"))
+    check('4: every set kept, nothing rewritten', pg.evaluate("localStorage.getItem('monk_sessions_v1')") == before)
+    bad = pg.evaluate("(l)=>l.filter(x=>{const ex=EX_BY_ID[x[0]];const t=effectiveTarget(ex,getHistory(x[0]));return activeVariant(ex)===ex.name&&t.weight!==x[1]})", lasts)
+    check('4: week 1 weight is each lift\'s last logged weight', not bad, bad[:5])
+    check('4: bench carries 70, logged today before the change', pg.evaluate("effectiveTarget(EX_BY_ID['flat-bb-bench'],getHistory('flat-bb-bench')).weight") == 70)
+    coll = pg.evaluate("Object.keys(sessions).filter(id=>EX_BY_ID[id]&&entryForWeek(getHistory(id),0,EX_BY_ID[id],true))")
+    check('4: no old set shows as logged in the new week 1', not coll, coll)
+    pg.evaluate("go=0"); go(pg, 'progress')
+    check('4: History still lists the old lifts', pg.evaluate("loggedLiftIds().length") >= len(lasts) - 1, pg.evaluate("loggedLiftIds().length"))
+    # Log week 1 in the new plan, then week 2 builds on it.
+    pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('monk_sessions_v1'));s['flat-bb-bench'].push({d:'2026-11-20',week:0,weight:90,reps:8,s1:{w:90,r:8},failure:null,variant:'Flat Barbell Bench Press'});localStorage.setItem('monk_sessions_v1',JSON.stringify(s))})()")
+    pg.reload(); pg.wait_for_timeout(1500)
+    e = pg.evaluate("(()=>{const e=entryForWeek(getHistory('flat-bb-bench'),0,EX_BY_ID['flat-bb-bench'],true);return e&&[e.d,e.weight]})()")
+    check('4: the new week 1 set is the one week 1 shows', e == ['2026-11-20', 90], e)
+    pg.evaluate("setCurrentWeek(2)")
+    check('4: week 2 builds on the new week 1 (90 plus 3 percent is 95)', pg.evaluate("effectiveTarget(EX_BY_ID['flat-bb-bench'],getHistory('flat-bb-bench')).weight") == 95)
+    bk = pg.evaluate("(()=>{let out=null;const o=URL.createObjectURL,a=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){};URL.createObjectURL=function(bl){out=bl;return 'blob:x'};exportData();URL.createObjectURL=o;HTMLAnchorElement.prototype.click=a;return out?out.text():null})()")
+    ps = _j.loads(bk).get('planStart')
+    check('4: backup carries the plan start', ps and ps['date'] == '2026-11-19' and '6|Flat Barbell Bench Press' in ps['old'], ps)
+    check('4: no page errors', not errs, errs); ctx.close()
     b.close()
 sys.exit(1 if done() else 0)

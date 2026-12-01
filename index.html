@@ -9345,6 +9345,24 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var WEEKLY_PCT = 0.03;  // +3% per working week
   var DELOAD_MULT = 0.85; // deload weeks back off to ~85%
   function isDeloadWeek(wk) { return (wk % 4) === 3; } // weeks 4, 8, 12, …
+  //  PLAN START (monk_plan_start_v1). Change Training Plan records the day it
+  //  happened and the entries already logged that day. Sets from before it
+  //  belong to an earlier plan: kept, shown in History, never this plan's
+  //  weeks. Nothing is moved or rewritten.
+  var PLAN_START_KEY = 'monk_plan_start_v1', _planStart;
+  function planStart() {
+    if (_planStart !== undefined) return _planStart;
+    var o = null; try { o = JSON.parse(localStorage.getItem(PLAN_START_KEY)); } catch(e) {}
+    _planStart = o && /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? { date: o.date, old: Array.isArray(o.old) ? o.old : [] } : null;
+    return _planStart;
+  }
+  function earlierPlan(e) {
+    var p = planStart();
+    if (!p || !e || !e.d) return false;
+    return e.d < p.date || (e.d === p.date && p.old.indexOf(e.week + '|' + (e.variant || '')) !== -1);
+  }
+  //  The week an entry counts as in this plan: -1 for an earlier plan's set.
+  function planWeekOf(e) { return earlierPlan(e) ? -1 : e.week; }
   //     PER-EXERCISE WEIGHT MEMORY — shown alongside a seeded (never-logged)
   //     starting weight so it reads as a rough guess, not a precise plan.
   var SEED_WEIGHT_INDICATOR = 'Starting weight, adjust based on feel.';
@@ -9360,9 +9378,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var best = null;
     for (var i = 0; i < hist.length; i++) {
       var e = hist[i];
-      if (e.week == null || e.week >= wk || !e.weight || isDeloadWeek(e.week) || e.quickLog) continue;
+      var pw = e.week == null ? null : planWeekOf(e);
+      if (pw == null || pw >= wk || !e.weight || (pw >= 0 && isDeloadWeek(pw)) || e.quickLog) continue;
       if (want && entryVariant(e, ex) !== want) continue;
-      if (!best || e.week > best.week || (e.week === best.week && String(e.d) >= String(best.d))) best = e;
+      if (!best || pw > planWeekOf(best) || (pw === planWeekOf(best) && String(e.d) >= String(best.d))) best = e;
     }
     return best;
   }
@@ -9390,8 +9409,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var best = null;
     movementEntries(ex).forEach(function(x) {
       var e = x.e;
-      if (x.id === ex.id || e.week == null || e.week >= wk || isDeloadWeek(e.week)) return;
-      if (!best || e.week > best.week || (e.week === best.week && String(e.d) > String(best.d))) best = e;
+      var pw = e.week == null ? null : planWeekOf(e);
+      if (x.id === ex.id || pw == null || pw >= wk || (pw >= 0 && isDeloadWeek(pw))) return;
+      if (!best || pw > planWeekOf(best) || (pw === planWeekOf(best) && String(e.d) > String(best.d))) best = e;
     });
     return best;
   }
@@ -9428,6 +9448,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var wk = currentTrainWeek;
     // 1) Roll off your last working week of this movement, this slot or any other
     var prev = movementPrevEntry(hist, wk, ex);
+    //  A new plan's first week carries the last logged weight over as it was.
+    if (prev && earlierPlan(prev) && !isDeloadWeek(wk))
+      return { mode: 'plan', weight: prev.weight, reps: ex.repRange[0], msg: 'Carried over from your last plan: ' + wTxt(prev.weight) + '.' };
     if (prev) {
       if (isDeloadWeek(wk)) {
         var dw = roundToNearestFive(prev.weight * DELOAD_MULT);
@@ -9441,7 +9464,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     // 2) Already logged THIS week — keep that as the working weight
     for (var j = hist.length - 1; j >= 0; j--) {
-      if (hist[j].week === wk && hist[j].weight && !hist[j].quickLog && entryVariant(hist[j], ex) === activeVariant(ex))
+      if (planWeekOf(hist[j]) === wk && hist[j].weight && !hist[j].quickLog && entryVariant(hist[j], ex) === activeVariant(ex))
         return { mode: 'baseline', weight: hist[j].weight, reps: ex.repRange[0], msg: 'Logged this week at ' + wTxt(hist[j].weight) + '.' };
     }
     // 3) No prior weeks logged — seed the starting weight from your max.
@@ -10309,8 +10332,15 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function confirmChangePlan(splitId) {
     var newLabel = splitLabelFor(splitId);
+    //  Mark where the new plan starts, so the old weeks never collide with it.
+    var t = todayKey(), old = [];
+    Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && e.d === t) old.push(e.week + '|' + (e.variant || '')); }); });
+    try { localStorage.setItem(PLAN_START_KEY, JSON.stringify({ v: 1, date: t, old: old })); } catch(e) {}
+    _planStart = undefined;
     setSplit(splitId);
     setTrainWeek(0);
+    //  Week 1 is this calendar week, not the week of the first old set.
+    if (typeof setCurrentWeek === 'function') setCurrentWeek(1);
     var firstDay = (typeof splitDayIds === 'function') ? splitDayIds()[0] : null;
     if (firstDay) switchDay(firstDay);
     var successEl = document.getElementById('cpSuccessText');
@@ -10422,7 +10452,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var want = ex ? activeVariant(ex) : null;
     for (var i = hist.length - 1; i >= 0; i--) {
       var e = hist[i];
-      if (e.week === wk && e.weight != null && !e.quickLog && (!want || entryVariant(e, ex) === want) && (any || entryInView(e, wk))) return e;
+      if (planWeekOf(e) === wk && e.weight != null && !e.quickLog && (!want || entryVariant(e, ex) === want) && (any || entryInView(e, wk))) return e;
     }
     return null;
   }
@@ -12979,7 +13009,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       rest: restPrefs, swapsToday: swapsToday,
       runPrefs: { units: runUnits, lastType: runLastType },
       weightUnit: wUnit(), userName: userName,
-      aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded
+      aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded,
+      planStart: planStart()
     };
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
@@ -13142,6 +13173,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         //  Seen tips come back as saved. A backup from before 8.28 belongs to
         //  someone who already used the app, so only new feature tips stay.
         if (data.tipsSeen && typeof data.tipsSeen === 'object') tipsSeen = cleanTipsSeen(data.tipsSeen);
+        if (data.planStart && /^\d{4}-\d{2}-\d{2}$/.test(data.planStart.date || '')) { try { localStorage.setItem(PLAN_START_KEY, JSON.stringify({ v: 1, date: data.planStart.date, old: Array.isArray(data.planStart.old) ? data.planStart.old.filter(function(x) { return typeof x === 'string'; }) : [] })); } catch(e) {} _planStart = undefined; }
         else { var _ts = loadTipsSeen(); TIP_OLD.forEach(function(id) { _ts[id] = 1; }); tipsSeen = _ts; }
         saveTipsSeen(); hideTip();
         if (data.runNotes && typeof data.runNotes === 'object') { runNotes = cleanRunNotes(data.runNotes); persistRunNotes(); }
@@ -20464,7 +20496,7 @@ function blockProposal(src) {
       if (ex.maxKey !== k || !(ex.maxPct > 0)) return;
       var r0 = ex.repRange[0], best = null;
       (src[ex.id] || []).forEach(function(e) {
-        if (!e || e.week == null || e.week < from || e.week > total - 1 || entryVariant(e, ex) !== ex.name) return;
+        if (!e || e.week == null || earlierPlan(e) || e.week < from || e.week > total - 1 || entryVariant(e, ex) !== ex.name) return;
         finSets(e).forEach(function(st) { if (st.w > 0 && st.r >= r0 && (!best || st.w > best.w || (st.w === best.w && st.r > best.r))) best = { w: st.w, r: st.r, week: e.week }; });
       });
       if (best) per.push({ id: ex.id, pct: ex.maxPct, w: best.w, r: best.r, week: best.week, implied: e1rm(best.w, best.r) / e1rm(1, r0) / ex.maxPct });
