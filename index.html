@@ -3881,6 +3881,7 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-lift-done .d { display: block; font-size: 15px; color: var(--s834-muted); }
 .pa-card { background: var(--s834-surface); border-radius: 28px; padding: 20px 16px 8px; }
 .pa-name { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 30px; line-height: 1.05; text-transform: uppercase; color: var(--ink); margin: 0; }
+.pa-down { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
 .pa-sub { font-size: 15px; color: var(--s834-muted); margin: 4px 0 10px; }
 .pa-set { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px; background: none; border: 0; border-radius: 14px; font: inherit; font-size: 17px; color: var(--s834-muted); text-align: left; cursor: pointer; }
 .pa-set .r { margin-left: auto; font-size: 16px; }
@@ -4666,6 +4667,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 <div class="rtwh" id="hero-today" data-max="168" data-min="56" hidden><p class="rtwh-word"></p><p class="rtwh-line"></p></div>
 <section id="todaySection">
   <div class="tb" id="todayB">
+    <div class="tb-move" id="todayDown" style="display:none" role="region" aria-labelledby="todayDownH">
+      <h2 class="tb-move-h" id="todayDownH">Down week</h2>
+      <p class="tb-move-p">Weights are about 15 percent lighter this week on purpose. Slow it down, use the full range, and feel the muscle working on every rep. Stop each set with a few reps left. Normal weights come back next week.</p>
+      <button type="button" class="today-secondary" id="todayDownOk" onclick="dismissDownWeek()">Got it</button>
+    </div>
     <p class="tb-dow" id="tbDow"></p>
     <h1 class="tb-hello" id="tbHello"></h1>
     <div class="tb-move" id="todayMove" style="display:none" role="region" aria-labelledby="todayMoveH">
@@ -7871,6 +7877,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var _todayDay = null;
   function renderToday() {
     if (typeof renderMoveCard === 'function') renderMoveCard();
+    if (typeof renderDownWeek === 'function') renderDownWeek();
     var dEl = document.getElementById('todayDate');
     if (dEl) dEl.textContent = TODAY_DOWS[mondayIndex(startOfToday())];
     //  A rest day today gets its own card first. The next workout stays
@@ -12488,6 +12495,29 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     try { off = localStorage.getItem(MOVE_KEY) === 'dismissed'; } catch(e) {}
     el.style.display = isStandalone() && !off && appLooksEmpty() ? '' : 'none';
   }
+  //  DOWN WEEK. Announced once per easy plan week (4, 8, 12) per block, on
+  //  Today and as a line on the Lift screen, until Got it. Dismissals are
+  //  block|week strings, kept in backups so a restore does not ask again.
+  var DOWN_KEY = 'monk_down_week_v1';
+  function downWeekId() { return loadBlockHist().length + '|' + currentTrainWeek; }
+  function downWeekSeen() { var a = null; try { a = JSON.parse(localStorage.getItem(DOWN_KEY)); } catch(e) {} return Array.isArray(a) ? a : []; }
+  function downWeekOpen() {
+    if (typeof trainStyle === 'object' && trainStyle && trainStyle.style === 'free') return false;
+    return isDeloadWeek(currentTrainWeek) && downWeekSeen().indexOf(downWeekId()) === -1;
+  }
+  function renderDownWeek() {
+    var el = document.getElementById('todayDown');
+    if (el) el.style.display = downWeekOpen() ? '' : 'none';
+  }
+  function dismissDownWeek() {
+    var a = downWeekSeen(), id = downWeekId();
+    if (a.indexOf(id) === -1) a.push(id);
+    try { localStorage.setItem(DOWN_KEY, JSON.stringify(a.slice(-50))); } catch(e) {}
+    renderDownWeek();
+    if (typeof renderPlanActive === 'function') { PA.html = null; renderPlanActive(); }
+    var d = document.getElementById('tbHello');
+    if (d) { d.setAttribute('tabindex', '-1'); d.focus(); }
+  }
   function dismissMoveCard() {
     try { localStorage.setItem(MOVE_KEY, 'dismissed'); } catch(e) {}
     renderMoveCard();
@@ -12980,7 +13010,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       rest: restPrefs, swapsToday: swapsToday,
       runPrefs: { units: runUnits, lastType: runLastType },
       weightUnit: wUnit(), userName: userName,
-      aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded
+      aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded,
+      downWeek: downWeekSeen()
     };
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
@@ -13143,6 +13174,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         //  Seen tips come back as saved. A backup from before 8.28 belongs to
         //  someone who already used the app, so only new feature tips stay.
         if (data.tipsSeen && typeof data.tipsSeen === 'object') tipsSeen = cleanTipsSeen(data.tipsSeen);
+        if (Array.isArray(data.downWeek)) { try { localStorage.setItem(DOWN_KEY, JSON.stringify(data.downWeek.filter(function(x) { return typeof x === 'string'; }).slice(-50))); } catch(e) {} }
         else { var _ts = loadTipsSeen(); TIP_OLD.forEach(function(id) { _ts[id] = 1; }); tipsSeen = _ts; }
         saveTipsSeen(); hideTip();
         if (data.runNotes && typeof data.runNotes === 'object') { runNotes = cleanRunNotes(data.runNotes); persistRunNotes(); }
@@ -19390,6 +19422,7 @@ function renderPlanActive() {
   var head = '<header class="pa-head">'
     + '<p class="pa-meta"><span>Week ' + (currentTrainWeek + 1) + ' of ' + totalTrainWeeks() + '</span><span>' + (ex ? 'Exercise ' + idx + ' of ' + list.length : 'All ' + list.length + ' done') + '</span></p>'
     + '<div class="pa-row"><h2 class="pa-title">' + paEsc(dayWorkoutName(day)) + '<span class="pa-dot" aria-hidden="true">.</span></h2></div>'
+    + (downWeekOpen() ? '<p class="pa-down">Down week. Weights are about 15 percent lighter this week on purpose.</p>' : '')
     + restoreLineHTML(day, 'on-blue')
     + '<p class="pa-sum">' + [mins ? mins + ' min' : '', list.length + (list.length === 1 ? ' lift' : ' lifts'), moves].filter(Boolean).join(' · ') + '</p>'
     + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>';
@@ -20214,6 +20247,7 @@ function finLine(k, head, sub, headNoW, subNoW) {
 //  a row, e done this week, f fallback. The first one the logs support wins.
 function finPick(s) {
   var w = currentTrainWeek, m = null;
+  if (isDeloadWeek(w) && s.sets > 0) return finLine('g', 'Down week done.', 'Normal weights return next week.');
   if (s.sets >= FIN_MIN_SETS) {
     if (!isDeloadWeek(w)) {
       var hl = finHighlights(s.items, w);
