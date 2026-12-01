@@ -3907,6 +3907,8 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-set.next .pa-ck { border: 2px solid #8F897C; }
 .pa-frame { background: #fff; border: 3px solid var(--ultramarine); border-radius: 24px; padding: 12px 12px 12px; margin: 6px 0; }
 /* Easy week tag beside a prescribed weight. Inherits the text colour, never persimmon. */
+.swap-usual { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--s834-muted); }
+.swap-dup { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .ew-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
 .pa-fh { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--ink); margin: 0 0 12px; }
 .pa-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--persimmon); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
@@ -5719,7 +5721,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.45</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.46</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -8757,9 +8759,64 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function isHiddenName(name) { return hiddenEx.indexOf(name) !== -1; }
 
+  //  SWAP USAGE (monk_swap_usage_v1): sets logged on a lift while it was
+  //  swapped in, by name. Counted when a set is logged, never on a tap.
+  var SWAP_USAGE_KEY = 'monk_swap_usage_v1';
+  function loadSwapUsage() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(SWAP_USAGE_KEY)); } catch(e) {}
+    var n = {};
+    if (o && o.n && typeof o.n === 'object') Object.keys(o.n).forEach(function(k) { var v = +o.n[k]; if (k.length <= 80 && v > 0 && v < 1e6) n[k] = Math.floor(v); });
+    return n;
+  }
+  function saveSwapUsage(n) { try { localStorage.setItem(SWAP_USAGE_KEY, JSON.stringify({ v: 1, n: n })); } catch(e) {} }
+  function countSwapUse(name, sets) {
+    if (!name || !(sets > 0)) return;
+    var n = loadSwapUsage(); n[name] = (n[name] || 0) + sets; saveSwapUsage(n);
+  }
+  //  Sets logged per lift name in the last 8 weeks, every slot, Quick Log too.
+  //  Cached for 2 s, and dropped whenever a set saves: swap lists render often.
+  var _rlc = null, _rlcAt = 0;
+  function recentLoggedCounts() {
+    if (_rlc && Date.now() - _rlcAt < 2000) return _rlc;
+    var from = dateKeyOfRun(addDays(startOfToday(), -56)), out = {};
+    Object.keys(sessions || {}).forEach(function(id) {
+      var owner = EX_BY_ID[id];
+      (sessions[id] || []).forEach(function(e) {
+        if (!e || !e.d || e.d < from) return;
+        var n = normName(entryVariant(e, owner)), c = 0;
+        ALL_SLOTS.forEach(function(sl) { if (e[sl]) c++; });
+        out[n] = (out[n] || 0) + (c || 1);
+      });
+    });
+    _rlc = out; _rlcAt = Date.now();
+    return out;
+  }
+  //  Personal order, nothing to set: favorites, then most logged in the last
+  //  8 weeks, then most used as a swap, then the usual order (most popular first).
+  function personalOrder(names) {
+    var logged = recentLoggedCounts(), used = loadSwapUsage();
+    return names.map(function(n, i) { return { n: n, i: i, f: isFavName(n) ? 1 : 0, l: logged[normName(n)] || 0, u: used[n] || 0 }; })
+      .sort(function(a, b) { return b.f - a.f || b.l - a.l || b.u - a.u || a.i - b.i; })
+      .map(function(x) { return x.n; });
+  }
+  function hasSwapHistory(names) {
+    var logged = recentLoggedCounts(), used = loadSwapUsage();
+    return names.some(function(n) { return logged[normName(n)] > 0 || used[n] > 0; });
+  }
+  //  The other day this lift is in this week, for the Already in tag.
+  function alreadyInDay(ex, name) {
+    var want = normName(name), hit = null;
+    try {
+      splitDayIds().forEach(function(d) {
+        if (hit) return;
+        splitDayExercises(d).forEach(function(o) { if (!hit && o.id !== ex.id && normName(activeVariant(o)) === want) hit = d; });
+      });
+    } catch(e) {}
+    return hit ? String((SPLIT_DAYS[hit] || {}).title || hit).replace(/\.$/, '') : null;
+  }
   //  Swap options for one exercise, split into the hand picked list and the
-  //  library extras behind More. Both are filtered to the exercise's own slot
-  //  key and to names that are not hidden.
+  //  library extras behind More. Built from the muscle group, not the plan:
+  //  nothing is left out for being used in another slot. Hidden names stay out.
   function swapOptions(ex) {
     var key = slotKey(ex), seen = {}, curated = [], more = [];
     seen[normName(ex.name)] = 1;
@@ -8770,7 +8827,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     });
     EXERCISES.forEach(function(o) {
       var k = normName(o.name);
-      if (seen[k] || o.id === ex.id || o.day === 'anchor' || isHiddenName(o.name) || slotKey(o) !== key) return;
+      if (seen[k] || o.id === ex.id || o.day === 'anchor' || isHiddenName(o.name) || o.muscle !== ex.muscle) return;
       seen[k] = 1; more.push(o.name);
     });
     //  Custom exercises for the same muscle, so your own movements swap in too.
@@ -8781,10 +8838,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     });
     //  Favorites first: any favorite from the More list moves up into the
     //  main list, and favorites lead it.
-    var favs = more.filter(isFavName);
-    curated = favs.concat(curated);
-    more = more.filter(function(n) { return !isFavName(n); });
-    curated.sort(function(a, b) { return (isFavName(b) ? 1 : 0) - (isFavName(a) ? 1 : 0); });
+    //  Anything favorited or logged lately moves up into the main list.
+    var logged = recentLoggedCounts(), used = loadSwapUsage();
+    var up = more.filter(function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; });
+    curated = personalOrder(up.concat(curated));
+    more = personalOrder(more.filter(function(n) { return up.indexOf(n) === -1; }));
     return { curated: curated, more: more };
   }
   //     FAVORITES. Sort to the top of every swap list they appear in.
@@ -8994,10 +9052,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     seen[normName(ex.name)] = 1;
     (EX_ALTS[ex.id] || []).forEach(function(n) { if (!seen[normName(n)]) { seen[normName(n)] = 1; out.push(n); } });
     if (ex.custom) return out;
-    var key = slotKey(ex);
+    //  Every exercise for the muscle, whatever its pattern or kind, and
+    //  whether or not it is already used in another slot.
     EXERCISES.forEach(function(o) {
       var k = normName(o.name);
-      if (seen[k] || o.day === 'anchor' || slotKey(o) !== key) return;
+      if (seen[k] || o.day === 'anchor' || o.muscle !== ex.muscle) return;
       seen[k] = 1; out.push(o.name);
     });
     return out;
@@ -9047,7 +9106,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function swapTop(ex) {
     var active = activeVariant(ex), opts = swapOptions(ex), pool = [];
     if (active !== ex.name) pool.push(ex.name);
-    pool = pool.concat(opts.curated, opts.more).filter(function(n, i, a) { return n !== active && a.indexOf(n) === i; });
+    pool = personalOrder(pool.concat(opts.curated, opts.more).filter(function(n, i, a) { return n !== active && a.indexOf(n) === i; }));
     return pool.filter(function(n) {
       var hit = EX_BY_NAME[normName(n)];
       return hit ? ownsAll(hit) : equipOwned.indexOf(nameEquip(n)) !== -1;
@@ -9078,13 +9137,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var now = document.getElementById('swapSheetNow');
     if (now) now.textContent = 'Now: ' + activeVariant(ex);
     var top = swapTop(ex), host = document.getElementById('swapSheetTop');
-    if (host) host.innerHTML = top.length ? top.map(function(n) {
+    if (host) host.innerHTML = (top.length && hasSwapHistory(top) ? '<p class="swap-usual">Your usual</p>' : '') + (top.length ? top.map(function(n) {
+      var dup = alreadyInDay(ex, n);
       var q = n.replace(/"/g, '&quot;'), on = n === _swapPick;
       return '<button type="button" class="swap-row' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-name="' + q + '" onclick="pickSwap(this.dataset.name)">'
         + '<span class="swap-row-name">' + n + '</span>'
         + '<span class="swap-row-eq">' + (EQUIP_LABEL[nameEquip(n)] || 'Other') + '</span>'
-        + '<span class="swap-row-why">' + swapWhy(ex, n) + '</span></button>';
-    }).join('') : '<div class="panel-meta">No like for like options for your equipment. See all options below.</div>';
+        + '<span class="swap-row-why">' + swapWhy(ex, n) + (dup ? ' <span class="swap-dup">Already in ' + dup + '</span>' : '') + '</span></button>';
+    }).join('') : '<div class="panel-meta">No like for like options for your equipment. See all options below.</div>');
     var ch = document.getElementById('swapSheetChoice');
     if (ch) {
       ch.style.display = _swapPick ? '' : 'none';
@@ -9164,7 +9224,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var b = '<button class="variant-chip' + (name === active ? ' active' : '')
         + '" data-name="' + name.replace(/"/g, '&quot;') + '" onclick="chooseVariant(event,\'' + ex.id + '\')">'
         + '<span class="variant-name">' + name + '</span>'
-        + '<span class="variant-eq eq-' + eq + '">' + (EQUIP_LABEL[eq] || 'Other') + '</span></button>';
+        + '<span class="variant-eq eq-' + eq + '">' + (EQUIP_LABEL[eq] || 'Other') + '</span>'
+        + (name !== active && alreadyInDay(ex, name) ? '<span class="swap-dup">Already in ' + alreadyInDay(ex, name) + '</span>' : '') + '</button>';
       if (name === active || name === ex.name) return b;
       var fav = isFavName(name), q = name.replace(/"/g, '&quot;');
       return '<span class="variant-opt' + (extra || '') + '">' + b
@@ -11069,6 +11130,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (idx >= 0) hist[idx] = entry; else hist.push(entry);
     if (!changed) return;
     saveSessions();
+    _rlc = null;
+    if (entry.variant !== ex.name) countSwapUse(entry.variant, ALL_SLOTS.filter(function(sl) { return entry[sl] && !(prev && prev[sl]); }).length);
     renderRowStatus(ex);
     renderProgressView();
     if (typeof renderRing === 'function') renderRing();
@@ -13093,7 +13156,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       weightUnit: wUnit(), userName: userName,
       aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded,
       planStart: planStart(),
-      downWeek: downWeekSeen()
+      downWeek: downWeekSeen(), swapUsage: loadSwapUsage()
     };
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
@@ -13260,6 +13323,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         saveTipsSeen(); hideTip();
         if (data.planStart && /^\d{4}-\d{2}-\d{2}$/.test(data.planStart.date || '')) { try { localStorage.setItem(PLAN_START_KEY, JSON.stringify({ v: 1, date: data.planStart.date, old: Array.isArray(data.planStart.old) ? data.planStart.old.filter(function(x) { return typeof x === 'string'; }) : [] })); } catch(e) {} _planStart = undefined; }
         if (Array.isArray(data.downWeek)) { try { localStorage.setItem(DOWN_KEY, JSON.stringify(data.downWeek.filter(function(x) { return typeof x === 'string'; }).slice(-50))); } catch(e) {} }
+        if (data.swapUsage && typeof data.swapUsage === 'object') { var su = {}; Object.keys(data.swapUsage).forEach(function(k) { var v = +data.swapUsage[k]; if (k.length <= 80 && v > 0 && v < 1e6) su[k] = Math.floor(v); }); saveSwapUsage(su); }
         if (data.runNotes && typeof data.runNotes === 'object') { runNotes = cleanRunNotes(data.runNotes); persistRunNotes(); }
         //  A Quick Log list in progress comes back only on the same day.
         if (data.quickLogSession && typeof data.quickLogSession === 'object') {
