@@ -19423,6 +19423,10 @@ function paSeed(ex, slot) {
   //  A target built from real working weeks (or Easy week mode) is the
   //  prescription and wins; the last weight only fills in for a seed guess.
   var planW = target.mode !== 'baseline' && target.weight > 0 ? target.weight : 0;
+  //  The plan weight wins over the last logged weight on an easy week, and
+  //  right after one (an easy week weight is never the next week's start).
+  //  Otherwise the last logged weight, from any workout, comes first.
+  if (!isDeloadWeek(currentTrainWeek) && lastW && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) planW = 0;
   var w0 = lg ? lg.w : ps && ps.w ? ps.w : planW ? planW : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
   PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0];
