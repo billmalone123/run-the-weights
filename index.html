@@ -5686,7 +5686,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.42</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.43</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -18851,8 +18851,27 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('sw.js').catch(function() {});
   });
+  //  A new version reloads the page, but never under a lifter's thumb: it
+  //  waits until no field has focus, nothing was typed for 3 s (saves debounce
+  //  at 1.2 s), the Lift card holds no edited set that is not logged yet, and
+  //  no note is waiting to save.
+  var _swTyped = 0, _swWait = null;
+  document.addEventListener('input', function() { _swTyped = Date.now(); }, true);
+  window.swReloadSafe = function() {
+    var a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return false;
+    if (Date.now() - _swTyped < 3000) return false;
+    if (typeof PA === 'object' && PA && PA.draft) return false;
+    var notes = document.querySelectorAll('.lift-note-input');
+    for (var i = 0; i < notes.length; i++) if (notes[i].dataset.dirty) return false;
+    return true;
+  };
+  function swTryReload() {
+    if (!window.swReloadSafe()) { clearTimeout(_swWait); _swWait = setTimeout(swTryReload, 2000); return; }
+    window.location.reload();
+  }
   navigator.serviceWorker.addEventListener('message', function(e) {
-    if (e.data && e.data.type === 'RELOAD') window.location.reload();
+    if (e.data && e.data.type === 'RELOAD') swTryReload();
   });
 }
 
@@ -19289,6 +19308,7 @@ function paSeed(ex, slot) {
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
   PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0];
   PA.key = ex.id + '|' + slot + '|' + currentTrainWeek;
+  PA.draft = false;
 }
 function paOn() {
   var tab = document.body && document.body.dataset.tab;
@@ -19443,6 +19463,7 @@ function renderPlanActive() {
   if (PA.flash) { var f = PA.flash; setTimeout(function() { if (PA.flash === f) PA.flash = null; }, 400); }
 }
 function paStep(k, dir) {
+  PA.draft = true;
   if (k === 'r') PA.r = Math.max(1, Math.min(100, (PA.r || 0) + dir));
   else {
     var step = wUnit() === 'kg' ? 2.5 : 5, cur = wNum(PA.wLb || 0);
@@ -19458,6 +19479,7 @@ function paStep(k, dir) {
 //  LOG SET button under a finger that is already on its way to it, since the
 //  keypad closing fires change right before the tap lands.
 function paSet(k, v) {
+  PA.draft = true;
   var n = parseFloat(String(v).replace(',', '.')), msg = '';
   var inp = document.getElementById(k === 'r' ? 'paR' : 'paW');
   if (k === 'r') { if (isFinite(n) && n >= 1 && n <= 100) PA.r = Math.round(n); else msg = 'Enter a number from 1 to 100.'; }
