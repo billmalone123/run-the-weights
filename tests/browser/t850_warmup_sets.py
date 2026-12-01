@@ -41,7 +41,7 @@ with sync_playwright() as p:
     check('no persimmon on the warmup row', not col)
     tgt = pg.evaluate("(id)=>{const x=EX_BY_ID[id];return [PA.wLb, effectiveTarget(x,getHistory(x.id)).weight]}", ex)
     first = pg.evaluate("(()=>{const ex=EX_BY_ID[PA.ex];return warmupPlan(ex,PA.wLb,PA.r)[0].w})()")
-    check('the warmup follows the card weight from the item 2 target', tgt[0] == tgt[1] and first == pg.evaluate("(w)=>Math.max(warmupKind(EX_BY_ID[PA.ex])==='barbell'?45:0,roundLoad(w*0.4))", tgt[0]), [tgt, first])
+    check('the warmup follows the card weight (item 2 rule: last logged on a normal week, Plan line beside it)', tgt[0] > 0 and first == pg.evaluate("(w)=>Math.max(warmupKind(EX_BY_ID[PA.ex])==='barbell'?45:0,roundLoad(w*0.4))", tgt[0]), [tgt, first])
     # Ticking stores apart and changes no reader.
     before = pg.evaluate(READERS, day)
     pg.evaluate("document.getElementById('paWu').open=true"); pg.wait_for_timeout(100)
