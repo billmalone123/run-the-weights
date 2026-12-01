@@ -1,4 +1,4 @@
-const CACHE = 'monk-mode-v136';
+const CACHE = 'monk-mode-v139';
 
 //  Icons are versioned by file name, so a new icon set gets new names here.
 var PRECACHE = ['manifest.json', 'assets/brand/rtw-apple-touch-180-v2.png', 'assets/brand/rtw-icon-192-v2.png', 'assets/brand/rtw-icon-512-v2.png', 'assets/brand/rtw-icon-maskable-512-v2.png'];

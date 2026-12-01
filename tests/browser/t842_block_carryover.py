@@ -117,6 +117,7 @@ with sync_playwright() as p:
     check('START: week back to 1, maxes are the proposal', pg.evaluate("currentTrainWeek") == 0 and newm == {k: pr[k]['proposed'] for k in MAIN})
     bh = pg.evaluate("JSON.parse(localStorage.getItem('monk_block_history_v1'))")
     sh = pg.evaluate("JSON.parse(localStorage.getItem('monk_split_history_v1'))")
+    sh_raw = pg.evaluate("localStorage.getItem('monk_split_history_v1')")
     check('3e block record in monk_block_history_v1 has old and new maxes', bh and bh[-1].get('oldMaxes') == MAXES and bh[-1].get('newMaxes') == newm, bh)
     in_bh = 'sessions' in json.dumps(bh)
     check('3e every block 1 set is archived, count matches', bool(sh) and sh[-1]['sessions'] == json.loads(arch0) and pg.evaluate("entryCount(JSON.parse(localStorage.getItem('monk_split_history_v1')).slice(-1)[0].sessions)") == n0)
@@ -125,8 +126,15 @@ with sync_playwright() as p:
     names = [pg.evaluate("activeVariant(EX_BY_ID['%s'])" % i) for i in MAIN.values()]
     seen_before = [n for n in names if n.upper() in prog_before.upper()]; seen_after = [n for n in names if n.upper() in prog_after.upper()]
     print('PROGRESS TAB   before START shows', seen_before, '| after START shows', seen_after)
-    #  Reported, not counted: the app has no History view of archived blocks today.
-    print(('PASS ' if seen_before and seen_after == seen_before else 'FINDING ') + '3e block 1 lifts still show on the Progress tab after START  [before %s, after %s]' % (seen_before, seen_after))
+    check('3e block 1 lifts still show on the Progress tab after START', bool(seen_before) and seen_after == seen_before, [seen_before, seen_after])
+    pg.evaluate("_progView='lifts';_progEx='flat-bb-bench';_progMore=true;renderProgressHome()")
+    pv = pg.evaluate("document.getElementById('progView').innerText")
+    check('3e bench history lists the 10 block 1 sessions, tagged Block 1', pv.count('Block 1') == 10, pv.count('Block 1'))
+    check('3e block 1 rows are read only: no Delete on them', pg.evaluate("document.querySelectorAll('#progView .prog-del').length") == 0)
+    check('3e no Next time line built on block 1 (week 1 comes from the new max)', pg.evaluate("document.querySelector('#progView .prog-suggest').textContent.trim()") == '', pg.evaluate("document.querySelector('#progView .prog-suggest').textContent"))
+    pg.evaluate("(document.querySelector('#progView .prog-blk')||document.body).scrollIntoView({block:'start'})")
+    pg.screenshot(path=shot('842-progress-block1-rows-390.png'), full_page=False)
+    check('3e Progress reads the archive and changes nothing', pg.evaluate("localStorage.getItem('monk_split_history_v1')") == sh_raw and pg.evaluate("entryCount(sessions)") == 0)
     pg.screenshot(path=shot('842-progress-after-390.png'), full_page=False)
     # ---------- 3g. no card again ----------
     reload(pg)
