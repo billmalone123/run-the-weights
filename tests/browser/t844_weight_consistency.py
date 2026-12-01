@@ -35,7 +35,6 @@ def same(d): return len(set(v for v in d.values() if v is not None)) == 1
 def load(b, cur, logged, kg=False):
     ctx, pg, errs = page(b, w=390, h=844, seed=False)
     pg.evaluate(SEEDJS, {'cur': cur, 'logged': logged, 'kg': kg}); pg.reload(); pg.wait_for_timeout(1500)
-    if kg: pg.evaluate("setWeightUnit('kg')")
     pg.evaluate("setRunning(true);document.querySelectorAll('.settings-modal-overlay').forEach(m=>m.style.display='none')")
     go(pg, 'training'); pg.wait_for_timeout(600)
     return ctx, pg, errs
