@@ -1,4 +1,4 @@
-"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit."""
+"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit. 2: Progress strip, one stat font and size, nothing cut off or wrapped at 320, 390 and 430."""
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -32,5 +32,18 @@ with sync_playwright() as p:
     t = pg.evaluate("[...document.querySelectorAll('.tb-tile')].map(t=>t.textContent.replace(/\\s+/g,' '))")
     check('1: kg tile shows kg', any(('{:,} kg'.format(round(vk))) in x for x in t), t)
     check('1: no page errors', not errs, errs); ctx.close()
+    for W in [320, 390, 430]:
+        ctx, pg, errs = page(b, w=W, h=900); go(pg, 'progress'); pg.wait_for_timeout(600)
+        for setup in ['', "localStorage.setItem('monk_weight_unit_v1','kg');location.reload()"]:
+            if setup: pg.evaluate(setup); pg.wait_for_timeout(1800); go(pg, 'progress'); pg.wait_for_timeout(500)
+            v = pg.evaluate("[...document.querySelectorAll('.prog-tile-v')].map(e=>[e.textContent,e.scrollWidth<=e.clientWidth,getComputedStyle(e).fontFamily.split(',')[0],getComputedStyle(e).fontSize,Math.round(e.getBoundingClientRect().height)])")
+            tag = '%d%s' % (W, ' kg' if setup else '')
+            check('2: %s every stat fits on one line' % tag, len(v) == 3 and all(x[1] and x[4] <= 24 for x in v), v)
+            check('2: %s one stat font and size' % tag, len(set((x[2], x[3]) for x in v)) == 1 and 'Antonio' in v[0][2], v)
+            l = pg.evaluate("[...document.querySelectorAll('.prog-tile-l')].map(e=>e.scrollWidth<=e.clientWidth)")
+            check('2: %s labels are not cut off' % tag, all(l), l)
+            fit = pg.evaluate("[...document.querySelectorAll('.prog-tile')].every(t=>{const r=t.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})")
+            check('2: %s tiles stay on screen' % tag, fit)
+        check('2: %d no page errors' % W, not errs, errs); ctx.close()
     b.close()
 sys.exit(1 if done() else 0)
