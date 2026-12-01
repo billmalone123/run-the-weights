@@ -6,14 +6,15 @@ Updated 2026-11-30 overnight, after the Nov 30 queue (see ~/Desktop/RTW-queue/OV
 |---|---|---|---|---|---|
 | master | c903bde | 8.43 | v130 | Live, matches origin. Fast forwarded from install-notice (queue item 1). Live site serves monk-mode-v130 | https://runtheweights.vercel.app |
 | install-notice | c903bde | 8.43 | v130 | Merged into master. Safe auto reload, two Get the app lines | https://runtheweights-hpun8ox7t-billmalone123s-projects.vercel.app |
-| weight-consistency | ff80b4d | 8.44 | v131 | Not merged. Items 2 and 2b. FAILED: t844 week 7 card 90 vs plan 95, needs your rule (see log) | https://runtheweights-5zfdktcz6-billmalone123s-projects.vercel.app |
-| swap-load-ratio | ea1fc8b | 8.45 | v132 | Not merged. Item 3, stacked on item 2 (first version) | https://runtheweights-m1gorgvut-billmalone123s-projects.vercel.app |
-| swap-list-always-complete | 8527a52 | 8.46 | v133 | Not merged. Item 3b, stacked on item 3 | https://runtheweights-c3woyyp2d-billmalone123s-projects.vercel.app |
-| small-fixes | 7941776 | 8.47 | v134 | Not merged. Item 5, four fixes, from master | https://runtheweights-htg2g8i8s-billmalone123s-projects.vercel.app |
+| weight-consistency | 496aedb | 8.44 | v138 | Not merged. Items 2 and 2b. Dec 1 rule: normal weeks keep the last logged weight with a Plan line; easy weeks and the week after use the plan. Also fixes the Down week restore line splitting the tips if and else | https://runtheweights-gfk9u2r7z-billmalone123s-projects.vercel.app |
+| swap-load-ratio | 4e3737b | 8.45 | v140 | Not merged. Item 3, item 2 fixes cherry picked (83d4990, 145db2e), t844 swap check updated | https://runtheweights-7cwpsckvp-billmalone123s-projects.vercel.app |
+| swap-list-always-complete | 9d6ebbb | 8.46 | v141 | Not merged. Item 3b, item 2 fixes cherry picked (7f30c65, 4254bfb); swap usage restore line moved out of the tips if and else | https://runtheweights-jrijax0c2-billmalone123s-projects.vercel.app |
+| small-fixes | 7941776 | 8.47 | v134 | Not merged. Item 5, four fixes, from master. Preview with the fix | https://runtheweights-i07zx6f1f-billmalone123s-projects.vercel.app |
 | exercise-details | 367eafa | 8.48 | v135 | Not merged. Item 5b, cues and common mistakes, from master | https://runtheweights-8a2lhx57f-billmalone123s-projects.vercel.app |
-| view-finished-workout | bf9a3a9 | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master | https://runtheweights-wfsryre7s-billmalone123s-projects.vercel.app |
+| view-finished-workout | bf9a3a9 | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master. Preview with the fix | https://runtheweights-qvwdh10ds-billmalone123s-projects.vercel.app |
 | cloud-backup-design | 45e2acd | | | Document only: CLOUD_BACKUP_DESIGN.md | https://runtheweights-gqhytz201-billmalone123s-projects.vercel.app |
-| warmup-sets | 9fe73d7 | 8.50 | v137 | Not merged. Item 7, stacked on item 3 | https://runtheweights-9ryx4u2s2-billmalone123s-projects.vercel.app |
+| warmup-sets | 7d244a7 | 8.50 | v142 | Not merged. Item 7, stacked on item 3, item 2 fixes cherry picked (1206321, c1d9503), t850 card weight check updated | https://runtheweights-dqe3fgl19-billmalone123s-projects.vercel.app |
+| block-progress-history | e2fd3eb | none | v139 | Not merged. Finding B: block 1 lifts stay on Progress after START BLOCK 2 (reads the archive, read only), from master | https://runtheweights-nfehep8zf-billmalone123s-projects.vercel.app |
 | block-rollover | 6611d66 | 8.40.1 | v125 | Merged into master (fast forward). Has master 8.39, the 8.39.1 hotfix, and the block trigger on the date rule | https://runtheweights-85xj8am5b-billmalone123s-projects.vercel.app |
 | finish-card | 5f92cfc | 8.41 | v128 | Merged into master (fast forward). DONE on the workout screen, one message finish card with Share. Fallback names the workout Today leads with | https://runtheweights-ccvw3alh3-billmalone123s-projects.vercel.app (09a760d, before the fallback fix) |
 | install-notice | bab4011 | 8.42 | v129 | Merged into master (fast forward), rebased on 8.41. First screen card, Coming from Safari, Moving to the Home Screen, Get the app page, versioned icons | https://runtheweights-nb0e9sdw7-billmalone123s-projects.vercel.app (5d3064e, before the rebase) |
