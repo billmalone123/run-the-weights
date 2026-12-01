@@ -3891,6 +3891,8 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-set.done .pa-ck, .pa-lift-done .pa-ck { background: var(--ultramarine); color: #fff; }
 .pa-set.next .pa-ck { border: 2px solid #8F897C; }
 .pa-frame { background: #fff; border: 3px solid var(--ultramarine); border-radius: 24px; padding: 12px 12px 12px; margin: 6px 0; }
+/* Easy week tag beside a prescribed weight. Inherits the text colour, never persimmon. */
+.ew-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
 .pa-fh { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--ink); margin: 0 0 12px; }
 .pa-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--persimmon); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
 .pa-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
@@ -5686,7 +5688,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.43</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.44</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -9336,6 +9338,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var WEEKLY_PCT = 0.03;  // +3% per working week
   var DELOAD_MULT = 0.85; // deload weeks back off to ~85%
   function isDeloadWeek(wk) { return (wk % 4) === 3; } // weeks 4, 8, 12, …
+  //  A prescribed load rounded in the lifter's unit: 5 lb or 2.5 kg. Stored in lb.
+  function roundLoad(lb) { return wUnit() === 'kg' ? wToLb(Math.round(wNum(lb) / 2.5) * 2.5) : roundToNearestFive(lb); }
+  //  The small tag beside a prescribed weight on an easy week (4, 8, 12).
+  function easyTagHTML() { return isDeloadWeek(currentTrainWeek) ? ' <span class="ew-tag">Easy week</span>' : ''; }
   //     PER-EXERCISE WEIGHT MEMORY — shown alongside a seeded (never-logged)
   //     starting weight so it reads as a rough guess, not a precise plan.
   var SEED_WEIGHT_INDICATOR = 'Starting weight, adjust based on feel.';
@@ -9415,17 +9421,21 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     return w > 0 ? { weight: w, from: MAX_LABELS[ex.maxKey] + ' max' + (f !== 1 ? ', adjusted for ' + EQUIP_LABEL[to].toLowerCase() : '') } : null;
   }
 
+  //  THE prescribed weight. effectiveTarget() (this plus Easy week mode) is
+  //  the one source every screen reads: carryover from the last working week
+  //  of this movement, +3% a week, 15% off on easy weeks, the lifter's unit
+  //  and rounding. Easy weeks are skipped as a base, so week 9 builds on week 7.
   function getSessionTarget(ex, hist) {
     var wk = currentTrainWeek;
     // 1) Roll off your last working week of this movement, this slot or any other
     var prev = movementPrevEntry(hist, wk, ex);
     if (prev) {
       if (isDeloadWeek(wk)) {
-        var dw = roundToNearestFive(prev.weight * DELOAD_MULT);
-        return { mode: 'plan', weight: dw, reps: ex.repRange[0],
-          msg: 'Deload week — back off to ' + wTxt(dw) + ' (~15% under ' + wNum(prev.weight) + '). Move perfectly and recover; you climb again next week.' };
+        var dw = roundLoad(prev.weight * DELOAD_MULT);
+        return { mode: 'plan', weight: dw, reps: ex.repRange[0], easy: true,
+          msg: 'Easy week. Use ' + wTxt(dw) + ', about 15 percent under ' + wNum(prev.weight) + '. Normal weights come back next week.' };
       }
-      var w = roundToNearestFive(prev.weight * (1 + WEEKLY_PCT));
+      var w = roundLoad(prev.weight * (1 + WEEKLY_PCT));
       if (w < prev.weight) w = prev.weight;  // never drop below last working week
       return { mode: 'plan', weight: w, reps: ex.repRange[0],
         msg: 'Week ' + (wk + 1) + ' target: ' + wTxt(w) + ' · +' + Math.round(WEEKLY_PCT * 100) + '% over last week (' + wTxt(prev.weight) + ').' };
@@ -10399,7 +10409,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       else repsTxt = target.reps + ' goal';
       var lines = '';
       for (var i = 1; i <= effectiveSets(ex.id); i++) {
-        lines += '<div class="target-line">Set ' + i + ' · ' + wTxtT + ' × ' + repsTxt + '</div>';
+        lines += '<div class="target-line">Set ' + i + ' · ' + wTxtT + ' × ' + repsTxt + (w ? easyTagHTML() : '') + '</div>';
       }
       tEl.innerHTML = '<div class="target-msg">' + target.msg + '</div>' + lines
         + (target.indicator ? '<div class="seed-weight-note">' + target.indicator + '</div>' : '');
@@ -10664,9 +10674,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (weightOptional(ex) && !(target.weight > 0)) return 'No weight needed. Aim for ' + effectiveRepRangeText(ex) + ' ' + unit + '.';
     if (target.starter) return target.starter.replace(/(\d+(?:\.\d+)?) (lbs|kg)/, '<strong>$1 $2</strong>');
     if (target.weight > 0) {
-      return 'Use <strong>' + wTxt(target.weight) + '</strong>.'
+      return 'Use <strong>' + wTxt(target.weight) + '</strong>' + easyTagHTML() + '.'
         + (prevRef && prevRef.weight ? ' Last time ' + wNum(prevRef.weight) + '.' : '')
-        + (isDeloadWeek(currentTrainWeek) ? ' Easy week, so lighter on purpose.' : '');
+        + (isDeloadWeek(currentTrainWeek) ? ' Lighter on purpose.' : '');
     }
     return 'Pick a weight you can lift ' + ex.repRange[1] + ' times with good form. Next time the app suggests the weight.';
   }
@@ -19303,8 +19313,12 @@ function paSeed(ex, slot) {
   var aimR = parseInt((document.getElementById('r-' + ex.id) || {}).value, 10);
   //  8.35b: weights belong to the exercise, so the last weight logged for it
   //  in any workout comes before the plan's suggestion.
-  var last = latestEntry(ex.id), lastW = last && last.weight > 0 ? +last.weight : 0;
-  var w0 = lg ? lg.w : ps && ps.w ? ps.w : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
+  //  Only the movement on the card: a swap never inherits the other lift's weight.
+  var last = latestEntry(ex.id), lastW = last && last.weight > 0 && entryVariant(last, ex) === activeVariant(ex) ? +last.weight : 0;
+  //  A target built from real working weeks (or Easy week mode) is the
+  //  prescription and wins; the last weight only fills in for a seed guess.
+  var planW = target.mode !== 'baseline' && target.weight > 0 ? target.weight : 0;
+  var w0 = lg ? lg.w : ps && ps.w ? ps.w : planW ? planW : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
   PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0];
   PA.key = ex.id + '|' + slot + '|' + currentTrainWeek;
@@ -19420,7 +19434,7 @@ function renderPlanActive() {
       + '<span class="pa-lab" aria-hidden="true">' + paEsc(unit) + '</span>'
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="One less" onclick="paStep(\'r\',-1)">−</button><button type="button" class="pa-sb" aria-label="One more" onclick="paStep(\'r\',1)">+</button></div></div>';
   var frame = '<div class="pa-frame" role="group" aria-labelledby="paFh">'
-    + '<p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + '</p>'
+    + '<p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + (PA.wLb > 0 ? easyTagHTML() : '') + '</p>'
     + '<div class="pa-steps">' + wBox + rBox + '</div>'
     + '<button type="button" class="pa-log' + (PA.flash ? ' pa-pop' : '') + '" id="paLogBtn" onclick="paLog()">' + (isLogged ? 'Save set ' : 'Log set ') + n + '</button>'
     + '<p class="pa-msg" id="paMsg" role="status" aria-live="polite">' + paEsc(PA.msg) + '</p>'
@@ -19430,7 +19444,7 @@ function renderPlanActive() {
     var s = 's' + i, lg = paLoggedSet(ex, s);
     if (s === slot) { rows += frame; continue; }
     if (lg) rows += '<button type="button" class="pa-set done' + (PA.flash === s ? ' pa-flash' : '') + '" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', ' + paSetTxt(lg, ex) + ', done. Change this set">' + paCk() + '<span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + paSetTxt(lg, ex) + '</span></button>';
-    else rows += '<button type="button" class="pa-set next" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', next. Go to this set"><span class="pa-ck" aria-hidden="true"></span><span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + (PA.wLb > 0 ? wNum(PA.wLb) + ' ' + wLbs() + ' · ' : '') + paRange(ex) + ' ' + unit + '</span></button>';
+    else rows += '<button type="button" class="pa-set next" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', next. Go to this set"><span class="pa-ck" aria-hidden="true"></span><span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + (PA.wLb > 0 ? wNum(PA.wLb) + ' ' + wLbs() + easyTagHTML() + ' · ' : '') + paRange(ex) + ' ' + unit + '</span></button>';
   }
   var rest = restFor(ex) || 90;
   var restTxt = Math.floor(rest / 60) + ':' + ('0' + (rest % 60)).slice(-2);
@@ -20431,7 +20445,7 @@ function blockProposal(src) {
       if (ex.maxKey !== k || !(ex.maxPct > 0)) return;
       var r0 = ex.repRange[0], best = null;
       (src[ex.id] || []).forEach(function(e) {
-        if (!e || e.week == null || e.week < from || e.week > total - 1 || entryVariant(e, ex) !== ex.name) return;
+        if (!e || e.week == null || e.week < from || e.week > total - 1 || isDeloadWeek(e.week) || entryVariant(e, ex) !== ex.name) return;
         finSets(e).forEach(function(st) { if (st.w > 0 && st.r >= r0 && (!best || st.w > best.w || (st.w === best.w && st.r > best.r))) best = { w: st.w, r: st.r, week: e.week }; });
       });
       if (best) per.push({ id: ex.id, pct: ex.maxPct, w: best.w, r: best.r, week: best.week, implied: e1rm(best.w, best.r) / e1rm(1, r0) / ex.maxPct });
