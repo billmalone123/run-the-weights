@@ -3922,6 +3922,12 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-links2 .pa-link { font-size: 15px; font-weight: 600; color: var(--s834-muted); text-decoration: underline; text-underline-offset: 3px; }
 .pa-warm { background: var(--cream); border-radius: 18px; padding: 12px 16px; margin: 6px 0 4px; font-size: 15px; color: var(--ink); }
 .pa-warm ol { margin: 4px 0 0 18px; padding: 0; }
+.pa-wu { margin: 0 0 8px; border: 1px solid rgba(20, 20, 20, 0.15); border-radius: 16px; padding: 0 14px; color: var(--ink); background: transparent; }
+.pa-wu summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; cursor: pointer; }
+.pa-wu-why { font-size: 14px; margin: 0 0 4px; color: var(--ink); }
+.pa-wu-set { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; }
+.pa-wu-set input { width: 22px; height: 22px; accent-color: var(--ultramarine); }
+.pa-wu-skip { margin: 0 0 6px; }
 .restore-line { margin: 10px 0 0; font-size: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
 .restore-line.on-blue { color: var(--cream, #F2EEE4); }
 .restore-btn { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -5467,6 +5473,15 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         <span class="maintenance-toggle-knob"></span>
       </button>
     </div>
+    <div class="maintenance-mode-row">
+      <div class="maintenance-mode-label">
+        <div class="maintenance-mode-title">Show warmup sets</div>
+        <div class="maintenance-mode-sub">Lighter sets before your first heavy lift of each kind. They never count as working sets.</div>
+      </div>
+      <button class="maintenance-toggle on" id="warmupToggleBtn" role="switch" aria-checked="true" aria-label="Show warmup sets" onclick="toggleWarmupShown()">
+        <span class="maintenance-toggle-knob"></span>
+      </button>
+    </div>
     <button class="settings-danger-btn" id="changePlanBtn" onclick="openChangePlanModal()">Change Training Plan</button>
     <button class="settings-danger-btn" id="resetMaxesBtn" onclick="resetMaxes()">Reset maxes</button>
     <div class="blk-set" id="blockRow"></div>
@@ -5694,7 +5709,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.45</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.50</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -9336,6 +9351,42 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       return lines;
     }
     return [r5(w * 0.50) + ' × 5', r5(w * 0.75) + ' × 3'];
+  }
+
+  //  8.50 WARMUP SETS before the first heavy lift of each movement pattern,
+  //  as a share of that day's working weight. The one place to edit them.
+  var WARMUP_SCHEME = {
+    barbell: [[0.40, 6], [0.80, 3]],                // heavy barbell lifts
+    barbellLow: [[0.40, 6], [0.60, 4], [0.80, 3]],  // the same when the working set is 5 reps or fewer
+    compound: [[0.50, 8]]                           // dumbbell, machine and cable compounds
+  };                                                // isolation, bodyweight and core: none
+  var WARMUP_SHOW_KEY = 'monk_show_warmup_v1';
+  function warmupShown() { try { return localStorage.getItem(WARMUP_SHOW_KEY) !== '0'; } catch(e) { return true; } }
+  function warmupKind(ex) {
+    var lib = EX_BY_NAME[normName(activeVariant(ex))] || ex, eq = lib.equip || [];
+    if (lib.kind !== 'compound' || /abs|core/.test(lib.muscle || '')) return null;
+    if (eq.indexOf('barbell') >= 0) return 'barbell';
+    return eq.some(function(e) { return e === 'dumbbell' || e === 'machine' || e === 'cable'; }) ? 'compound' : null;
+  }
+  //  Only the first lift of each movement pattern in the workout that takes a warmup.
+  function warmupFirst(ex, list) {
+    if (!warmupKind(ex)) return false;
+    var first = (list || []).filter(function(x) { return x.pattern === ex.pattern && warmupKind(x); })[0];
+    return !first || first.id === ex.id;
+  }
+  //  [{w, r}] in lb, rounded in the lifter's unit, never under the empty bar,
+  //  no step repeated, none at or over the working weight.
+  function warmupPlan(ex, workLb, reps) {
+    var k = warmupKind(ex);
+    if (!k || !(workLb > 0)) return [];
+    var scheme = k === 'barbell' && reps > 0 && reps <= 5 ? WARMUP_SCHEME.barbellLow : WARMUP_SCHEME[k];
+    var bar = k === 'barbell' ? (wUnit() === 'kg' ? wToLb(20) : 45) : 0, out = [], seen = {};
+    scheme.forEach(function(p) {
+      var w = Math.max(bar, roundLoad(workLb * p[0])), key = wNum(w);
+      if (w >= workLb - 0.01 || seen[key]) return;
+      seen[key] = 1; out.push({ w: w, r: p[1] });
+    });
+    return out;
   }
 
   //     DOUBLE PROGRESSION — top of rep range on a true failure set earns the jump
@@ -19489,14 +19540,22 @@ function renderPlanActive() {
     if (lg) rows += '<button type="button" class="pa-set done' + (PA.flash === s ? ' pa-flash' : '') + '" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', ' + paSetTxt(lg, ex) + ', done. Change this set">' + paCk() + '<span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + paSetTxt(lg, ex) + '</span></button>';
     else rows += '<button type="button" class="pa-set next" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', next. Go to this set"><span class="pa-ck" aria-hidden="true"></span><span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + (PA.wLb > 0 ? wNum(PA.wLb) + ' ' + wLbs() + easyTagHTML() + ' · ' : '') + paRange(ex) + ' ' + unit + '</span></button>';
   }
+  var wuWork = PA.wLb > 0 ? PA.wLb : (paTarget(ex).weight || 0);
+  var wuPlan = warmupFirst(ex, paList(day)) ? warmupPlan(ex, wuWork, PA.r || paTarget(ex).reps || 0) : [];
+  var wuKey = warmupKey(ex), wuLog = warmupLogs[wuKey] || [];
+  if (wuPlan.length && warmupShown() && !paLoggedSet(ex, 's1') && !(PA.wuSkip && PA.wuSkip[wuKey])) {
+    var wuN = wuPlan.length;
+    rows = '<details class="pa-wu" id="paWu"' + (PA.wuOpen ? ' open' : '') + ' ontoggle="PA.wuOpen=this.open"><summary>Warmup, ' + wuN + (wuN === 1 ? ' set' : ' sets') + '</summary>'
+      + '<p class="pa-wu-why">Lighter sets that prepare you for your first heavy set. They are not working sets.</p>'
+      + wuPlan.map(function(x, i) { var on = !!(wuLog[i] && wuLog[i].wu);
+          return '<label class="pa-wu-set"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="paWuCheck(' + i + ',this.checked)"><span>' + wNum(x.w) + ' ' + wLbs() + ' × ' + x.r + '</span></label>'; }).join('')
+      + '<button type="button" class="pa-link pa-wu-skip" onclick="paWuSkip()">Skip warmup</button></details>' + rows;
+  }
   var rest = restFor(ex) || 90;
   var restTxt = Math.floor(rest / 60) + ':' + ('0' + (rest % 60)).slice(-2);
-  var warm = null;
-  try { warm = PA.wLb > 0 ? computeWarmups(ex.tag, PA.wLb) : null; } catch(e) {}
-  var warmHTML = PA.warm ? '<div class="pa-warm" id="paWarm">' + (warm && warm.length ? 'Warm up before set 1:<ol>' + warm.map(function(l) {
-      var p = String(l).split('×'); var w = parseFloat(p[0]);
-      return '<li>' + (isFinite(w) ? wTxt(w) : paEsc(p[0])) + ' x ' + paEsc((p[1] || '').trim()) + '</li>'; }).join('') + '</ol>'
-    : 'Two easy sets at about half your working weight, then go.') + '</div>' : '';
+  var warmHTML = PA.warm ? '<div class="pa-warm" id="paWarm">' + (wuPlan.length ? 'Warm up before set 1:<ol>' + wuPlan.map(function(x) {
+      return '<li>' + wTxt(x.w) + ' x ' + x.r + '</li>'; }).join('') + '</ol>'
+    : 'No warmup sets for this lift. Start with your first set.') + '</div>' : '';
   var html = head + '<div class="pa-body">' + finHTML
     + '<section class="pa-card" aria-labelledby="paName">'
     + '<h3 class="pa-name" id="paName">' + paEsc(activeVariant(ex)) + '</h3>'
@@ -19550,6 +19609,25 @@ function paSet(k, v) {
 }
 function paPick(slot) { PA.slot = slot; PA.key = null; renderPlanActive(); var t = document.getElementById('paLogBtn'); if (t) t.focus(); }
 function paToggle(k) { PA[k] = !PA[k]; renderPlanActive(); }
+//  A ticked warmup set is stored apart from working sets, in warmupLogs, flagged
+//  wu: 1. Nothing that reads sets (PRs, volume, done, targets, Progress) sees it.
+function paWuCheck(i, on) {
+  var ex = EX_BY_ID[PA.ex]; if (!ex) return;
+  var plan = warmupPlan(ex, PA.wLb > 0 ? PA.wLb : (paTarget(ex).weight || 0), PA.r || paTarget(ex).reps || 0), x = plan[i];
+  var k = warmupKey(ex), list = (warmupLogs[k] || []).slice();
+  while (list.length < WARMUP_SLOTS) list.push(null);
+  list[i] = on && x ? { w: x.w, r: x.r, wu: 1 } : null;
+  if (list.some(Boolean)) warmupLogs[k] = list; else delete warmupLogs[k];
+  persistWarmupLogs();
+}
+function paWuSkip() { var ex = EX_BY_ID[PA.ex]; if (!ex) return; (PA.wuSkip = PA.wuSkip || {})[warmupKey(ex)] = 1; renderPlanActive(); }
+function toggleWarmupShown() {
+  try { localStorage.setItem(WARMUP_SHOW_KEY, warmupShown() ? '0' : '1'); } catch(e) {}
+  syncWarmupToggle();
+  if (typeof renderPlanActive === 'function') renderPlanActive();
+}
+function syncWarmupToggle() { var b = document.getElementById('warmupToggleBtn'); if (b) { b.setAttribute('aria-checked', String(warmupShown())); b.classList.toggle('on', warmupShown()); } }
+document.addEventListener('DOMContentLoaded', syncWarmupToggle);
 function paRest() { var ex = EX_BY_ID[PA.ex]; if (ex) startTimer(restFor(ex) || 90, activeVariant(ex)); }
 function paAddSet() {
   var ex = EX_BY_ID[PA.ex]; if (!ex) return;
