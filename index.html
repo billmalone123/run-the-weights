@@ -3775,6 +3775,7 @@ html.food-off .today-grid { grid-template-columns: 1fr; }
 .prog-stat-k { color: var(--muted); }
 .prog-stat-v { color: var(--text); font-weight: 600; text-align: right; }
 .prog-suggest { font-size: var(--fs-2); color: var(--text); margin: 8px 0 14px; line-height: 1.5; }
+.prog-blk { font-size: var(--fs-1); color: var(--muted); white-space: nowrap; }
 .prog-del { min-height: 44px; background: none; border: 0; padding: 0 4px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: var(--fs-1); cursor: pointer; }
 /* Links in blue. */
 a:not([class]), .howto-link { color: var(--primary-text); }
@@ -14040,7 +14041,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       + row('Best', fmtNum(wNum(best.weight)) + ' ' + wLb() + ' × ' + (best.reps || 0) + ', ' + shortDate(best.d))
       + row('Last time', fmtNum(wNum(last.weight)) + ' ' + wLb() + ' × ' + (last.reps || 0) + ', ' + shortDate(last.d))
       + (chg == null ? '' : row('Since last session', chg > 0 ? '+' + fmtNum(wNum(chg)) + ' ' + wLb() : chg < 0 ? fmtNum(wNum(-chg)) + ' ' + wLb() + ' lighter' : 'Same weight'))
-      + '</div><div class="prog-suggest">' + nextSuggestion(ex, l) + '</div>';
+      + '</div><div class="prog-suggest">' + nextSuggestion(ex, liftEntries(id, true)) + '</div>';
   }
   //  The smallest delete: one past entry, a plain confirm, then every total
   //  and best is read again from what is left.
@@ -17673,12 +17674,29 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
   //     PROGRESS. Only data the app already stores.
   var _progView = 'lifts', _progEx = null, _progMore = false;
-  function liftEntries(exId) {
-    return (sessions[exId] || []).filter(function(e) { return e && e.d && e.weight > 0; })
-      .slice().sort(function(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  //  Finding B: a started block archives its sets (monk_split_history_v1). Progress
+  //  reads those archived sets too, as read only copies tagged with their block,
+  //  so block 1 lifts stay on Progress after START BLOCK 2. Nothing is moved.
+  var _archMemo = { raw: null, list: [] };
+  function archivedBlocks() {
+    var raw = null;
+    try { raw = localStorage.getItem(SPLIT_HISTORY_KEY); } catch(e) {}
+    if (raw !== _archMemo.raw) { var l = []; try { l = JSON.parse(raw) || []; } catch(e) { l = []; } _archMemo = { raw: raw, list: Array.isArray(l) ? l : [] }; }
+    return _archMemo.list;
+  }
+  function liftEntries(exId, curOnly) {
+    var l = (sessions[exId] || []).filter(function(e) { return e && e.d && e.weight > 0; });
+    if (!curOnly) archivedBlocks().forEach(function(blk, i) {
+      ((blk && blk.sessions && blk.sessions[exId]) || []).forEach(function(e) {
+        if (e && e.d && e.weight > 0) { var c = JSON.parse(JSON.stringify(e)); c._blk = i + 1; l.push(c); }
+      });
+    });
+    return l.sort(function(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   }
   function loggedLiftIds() {
-    return Object.keys(sessions || {}).filter(function(id) { return EX_BY_ID[id] && liftEntries(id).length; })
+    var keys = Object.keys(sessions || {});
+    archivedBlocks().forEach(function(blk) { Object.keys((blk && blk.sessions) || {}).forEach(function(id) { if (keys.indexOf(id) === -1) keys.push(id); }); });
+    return keys.filter(function(id) { return EX_BY_ID[id] && liftEntries(id).length; })
       .sort(function(a, b) { var la = liftEntries(a), lb = liftEntries(b); return la[la.length - 1].d < lb[lb.length - 1].d ? 1 : -1; });
   }
   function entrySetCount(e) { return e.quickLog ? 1 : (ALL_SLOTS.filter(function(sl) { return normSet(e, e[sl]); }).length || 1); }
@@ -17758,7 +17776,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         var hAll = sessions[_progEx] || [];
         html += progTable(['Date', 'Top set', 'Sets', '<span class="sr-only">Delete</span>'], (_progMore ? rows : rows.slice(0, 5)).map(function(e) {
           return [shortDate(e.d), wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
-            '<button type="button" class="prog-del" aria-label="Delete ' + shortDate(e.d) + ' entry" onclick="deleteLiftEntry(\'' + _progEx + '\',' + hAll.indexOf(e) + ',\'' + e.d + '\')">Delete</button>'];
+            e._blk ? '<span class="prog-blk">Block ' + e._blk + '</span>'
+            : '<button type="button" class="prog-del" aria-label="Delete ' + shortDate(e.d) + ' entry" onclick="deleteLiftEntry(\'' + _progEx + '\',' + hAll.indexOf(e) + ',\'' + e.d + '\')">Delete</button>'];
         }), rows.length);
         var nmap = liftNotes[_progEx] || {}, nks = Object.keys(nmap).sort().reverse();
         if (nks.length) html += '<div class="prog-notes"><div class="today-label">Notes</div>'
