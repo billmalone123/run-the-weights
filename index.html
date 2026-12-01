@@ -3856,6 +3856,10 @@ body.tb-on #todaySection > .today-label:first-of-type, body.tb-on #todayGoal { d
 body.pa-on #hero-training, body.pa-on #plan > .section-label, body.pa-on #plan > .lift-hero,
 body.pa-on #plan .plan-day-header, body.pa-on #plan .lift-table-header, body.pa-on #plan .lift-row.pa-cur:not(.pa-details) { display: none !important; }
 body.pa-on #plan .lift-row:not(.pa-cur) .lift-body { display: none !important; }
+/* Notes and details on the Lift card show the current lift's body even when its row is not the open one
+   (only one row is .open, the first with sets left, so lifts 2 and on stayed hidden), with the note in the same tap. */
+body.pa-on #plan .lift-row.pa-cur.pa-details > .lift-body, body.pa-on #plan .lift-row.pa-cur.pa-details .card-panel.detail { display: block !important; }
+body.pa-on #plan .lift-row.pa-cur.pa-details .card-foot-btn[data-panel="show-more"] { display: none !important; }
 body.pa-on #plan .lift-row:not(.pa-cur) .lift-head { min-height: 56px; }
 body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .len-tog { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; margin: 14px 0 0; }
