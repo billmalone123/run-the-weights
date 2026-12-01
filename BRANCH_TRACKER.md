@@ -9,9 +9,9 @@ Updated 2026-11-30 overnight, after the Nov 30 queue (see ~/Desktop/RTW-queue/OV
 | weight-consistency | ff80b4d | 8.44 | v131 | Not merged. Items 2 and 2b. FAILED: t844 week 7 card 90 vs plan 95, needs your rule (see log) | https://runtheweights-5zfdktcz6-billmalone123s-projects.vercel.app |
 | swap-load-ratio | ea1fc8b | 8.45 | v132 | Not merged. Item 3, stacked on item 2 (first version) | https://runtheweights-m1gorgvut-billmalone123s-projects.vercel.app |
 | swap-list-always-complete | 8527a52 | 8.46 | v133 | Not merged. Item 3b, stacked on item 3 | https://runtheweights-c3woyyp2d-billmalone123s-projects.vercel.app |
-| small-fixes | e6b2b55 | 8.47 | v134 | Not merged. Item 5, four fixes, from master | https://runtheweights-htg2g8i8s-billmalone123s-projects.vercel.app |
+| small-fixes | 7941776 | 8.47 | v134 | Not merged. Item 5, four fixes, from master | https://runtheweights-htg2g8i8s-billmalone123s-projects.vercel.app |
 | exercise-details | 367eafa | 8.48 | v135 | Not merged. Item 5b, cues and common mistakes, from master | https://runtheweights-8a2lhx57f-billmalone123s-projects.vercel.app |
-| view-finished-workout | d9d0faf | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master | https://runtheweights-wfsryre7s-billmalone123s-projects.vercel.app |
+| view-finished-workout | bf9a3a9 | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master | https://runtheweights-wfsryre7s-billmalone123s-projects.vercel.app |
 | cloud-backup-design | 45e2acd | | | Document only: CLOUD_BACKUP_DESIGN.md | https://runtheweights-gqhytz201-billmalone123s-projects.vercel.app |
 | warmup-sets | 9fe73d7 | 8.50 | v137 | Not merged. Item 7, stacked on item 3 | https://runtheweights-9ryx4u2s2-billmalone123s-projects.vercel.app |
 | block-rollover | 6611d66 | 8.40.1 | v125 | Merged into master (fast forward). Has master 8.39, the 8.39.1 hotfix, and the block trigger on the date rule | https://runtheweights-85xj8am5b-billmalone123s-projects.vercel.app |
