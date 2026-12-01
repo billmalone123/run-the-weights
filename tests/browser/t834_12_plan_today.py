@@ -39,8 +39,9 @@ with sync_playwright() as p:
     wc=cs(pg,'#tbWork'); dn=cs(pg,'.tb-day'); st=cs(pg,'.tb-start')
     check('workout card is ultramarine with the day in Antonio 56', wc['bg']==ULTRA and dn['fs']==56 and 'Antonio' in dn['ff'], [wc['bg'],dn['fs']])
     check('START WORKOUT is persimmon, 44 px or taller', st['bg']==PERS and st['fg']==INK and st['h']>=44, st)
-    vol=pg.evaluate("lastWeekVolume()"); tiles=pg.evaluate("[...document.querySelectorAll('.tb-tile')].map(t=>t.innerText.replace(/\\s+/g,' '))")
-    check('last week volume tile shows the real total', (vol==0 and not any('Last week' in t for t in tiles)) or any(('{:,}'.format(round(vol)) in t) for t in tiles), [vol,tiles])
+    #  8.47: the tile is this plan week's working set volume (was last calendar week).
+    vol=pg.evaluate("planWeekVolume(currentTrainWeek)"); tiles=pg.evaluate("[...document.querySelectorAll('.tb-tile')].map(t=>t.innerText.replace(/\\s+/g,' '))")
+    check('this week volume tile shows the real total', (vol==0 and not any('This week' in t for t in tiles)) or any(('{:,}'.format(round(vol)) in t) for t in tiles), [vol,tiles])
     run=pg.evaluate("nextPlannedRun()")
     check('run tile only when a run is planned', (run is None)==(not any(t.lower().startswith('run') for t in tiles)), [run,tiles])
     copy=' '.join([hl]+tiles+[pg.evaluate("document.querySelector('.tb-week-copy').textContent"),pg.evaluate("tbWork.innerText")])

@@ -5686,7 +5686,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.43</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.47</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -19626,6 +19626,21 @@ function lastWeekVolume() {
   });
   return v;
 }
+//  Working set volume of plan week w, in the lifter's unit. Plan sets by
+//  their week, Quick Log sets by date inside that week. Warm ups live in
+//  warmupLogs, never here. An old entry with no set rows counts its top set.
+function planWeekVolume(w) {
+  var r = weekRangeKeys(w), v = 0;
+  Object.keys(sessions || {}).forEach(function(id) {
+    (sessions[id] || []).forEach(function(e) {
+      if (!e || (e.quickLog ? !(e.d && e.d >= r[0] && e.d <= r[1]) : e.week !== w)) return;
+      var sl = ALL_SLOTS.map(function(k) { return normSet(e, e[k]); }).filter(Boolean);
+      if (sl.length) sl.forEach(function(s) { if (s.w > 0 && s.r > 0) v += wNum(s.w) * s.r; });
+      else if (e.weight > 0 && e.reps > 0) v += wNum(e.weight) * e.reps * (entrySetCount(e) || 1);
+    });
+  });
+  return v;
+}
 function nextPlannedRun() {
   if (!runningEnabled || !runPlan || !runPlan.raceDate || typeof generateRunPlan !== 'function') return null;
   try {
@@ -19745,8 +19760,8 @@ function renderTodayB() {
   }
   var stats = document.getElementById('tbStats');
   if (stats) {
-    var tiles = [], vol = lastWeekVolume(), run = nextPlannedRun();
-    if (vol > 0) tiles.push('<div class="tb-tile"><p class="tb-tile-k">Last week</p><p class="tb-tile-v">' + fmtInt(wNum(vol)) + ' ' + wLbs() + '</p><p class="tb-tile-l">total volume</p></div>');
+    var tiles = [], vol = planWeekVolume(currentTrainWeek), run = nextPlannedRun();
+    if (vol > 0) tiles.push('<div class="tb-tile"><p class="tb-tile-k">This week</p><p class="tb-tile-v">' + fmtInt(vol) + ' ' + wLbs() + '</p><p class="tb-tile-l">working set volume</p></div>');
     if (!run && runningEnabled && !raceActive() && runGoal()) {
       var rw = runWeekStats();
       tiles.push('<div class="tb-tile tb-run"><p class="tb-tile-k">Runs this week</p><p class="tb-tile-v">' + rw.runs + ' of ' + runGoal() + '</p><p class="tb-tile-l">' + runDistTxt(rw.miles) + '</p>'
