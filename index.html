@@ -3731,6 +3731,10 @@ html.food-off .today-grid { grid-template-columns: 1fr; }
 .edge-intro { margin-bottom: 40px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
 /* 8.26: per lift notes, same look as the workout note. */
 .lift-note-wrap { margin: 4px 0 14px; }
+/* 8.47: the whole Note row is a 44 px tap target that focuses the field, and a
+   focused note scrolls clear of the floating tab bar and the keyboard. */
+.lift-note-wrap .lift-note-label, label[for="workoutNote"] { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 0; cursor: text; }
+.lift-note-input, #workoutNote { scroll-margin-top: 16px; scroll-margin-bottom: 120px; }
 .lift-note-label { display: block; font-size: var(--fs-1); font-weight: 600; color: var(--text); margin-bottom: 6px; }
 .lift-note-input { display: block; width: 100%; box-sizing: border-box; min-height: 72px; resize: vertical; background: var(--bg); border: 1px solid var(--input-border-idle);
   color: var(--text); font-family: var(--font-body); font-size: var(--fs-3); line-height: 1.45; padding: 12px 14px; border-radius: var(--r-s); outline: none; }
@@ -18850,6 +18854,15 @@ document.addEventListener('DOMContentLoaded', function() {
   attachAllTooltips();
   setTimeout(function() { enhanceAllInputs(); attachAllTooltips(); }, 400);
 });
+
+//  Notes: once the keyboard is up, keep the focused note in view.
+function noteField(el) { return !!el && (el.id === 'workoutNote' || (el.classList && el.classList.contains('lift-note-input'))); }
+function keepNoteInView() {
+  var el = document.activeElement;
+  if (noteField(el) && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'auto' });
+}
+document.addEventListener('focusin', function(e) { if (noteField(e.target)) setTimeout(keepNoteInView, 350); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', function() { setTimeout(keepNoteInView, 50); });
 
 // Service worker registration for offline/PWA persistence
 if ('serviceWorker' in navigator) {

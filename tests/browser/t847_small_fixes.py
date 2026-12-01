@@ -1,4 +1,4 @@
-"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit. 2: Progress strip, one stat font and size, nothing cut off or wrapped at 320, 390 and 430."""
+"""8.47 small fixes. 1: the Today volume tile is this plan week's working set volume, in the lifter's unit. 2: Progress strip, one stat font and size, nothing cut off or wrapped at 320, 390 and 430. 3: the Note rows are 44 px tap targets that focus the field, and a focused note stays clear of the tab bar and the keyboard."""
 import sys, os, re; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -45,5 +45,22 @@ with sync_playwright() as p:
             fit = pg.evaluate("[...document.querySelectorAll('.prog-tile')].every(t=>{const r=t.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})")
             check('2: %s tiles stay on screen' % tag, fit)
         check('2: %d no page errors' % W, not errs, errs); ctx.close()
+    # 3. Notes.
+    ctx, pg, errs = page(b, w=390, h=844); go(pg, 'training'); pg.wait_for_timeout(500)
+    pg.evaluate("paToggle('details')"); pg.wait_for_timeout(300)
+    lab = pg.evaluate("(()=>{const l=document.querySelector('label[for=workoutNote]');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [r.height,r.width]})()")
+    check('3: Workout notes row is 44 px tall and full width', lab[0] >= 44 and lab[1] >= 300, lab)
+    lw = pg.evaluate("document.querySelector('label[for=workoutNote]').getBoundingClientRect().width")
+    pg.locator('label[for=workoutNote]').click(position={'x': lw - 12, 'y': 22}); pg.wait_for_timeout(200)
+    check('3: a tap at the far end of the row focuses the note', pg.evaluate("document.activeElement.id") == 'workoutNote')
+    pg.evaluate("document.activeElement.blur();scrollTo(0,0)")
+    btn = pg.evaluate("(()=>{const b=[...document.querySelectorAll('.card-foot-btn[data-panel=show-more]')].filter(x=>x.offsetParent)[0];b.scrollIntoView({block:'center'});b.click();const w=b.closest('.lift-row').querySelector('.lift-note-label');return w?w.getBoundingClientRect().height:0})()")
+    check('3: the lift Your note row is 44 px tall', btn >= 44, btn)
+    # Keyboard: shrink the viewport the way the keyboard does, then focus.
+    pg.set_viewport_size({'width': 390, 'height': 420}); pg.wait_for_timeout(200)
+    pg.evaluate("scrollTo(0,0)"); pg.focus('#workoutNote'); pg.wait_for_timeout(700)
+    r = pg.evaluate("(()=>{const r=workoutNote.getBoundingClientRect(),t=document.querySelector('.tabbar').getBoundingClientRect();return [r.top,r.bottom,innerHeight,t.top]})()")
+    check('3: with the keyboard up the focused note is fully in view and above the tab bar', r[0] >= 0 and r[1] <= r[2] and r[1] <= r[3], r)
+    check('3: no page errors', not errs, errs); ctx.close()
     b.close()
 sys.exit(1 if done() else 0)
