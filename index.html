@@ -5719,7 +5719,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.44</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.45</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -9029,7 +9029,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function persistSwapsToday() { try { localStorage.setItem(SWAPS_TODAY_KEY, JSON.stringify(swapsToday)); } catch(e) {} }
   function loadSwapsToday() { try { swapsToday = cleanSwapsToday(JSON.parse(localStorage.getItem(SWAPS_TODAY_KEY))); } catch(e) { swapsToday = {}; } }
+  var _asVariant = null;   // { id, name }: read a slot as one movement for one call
   function activeVariant(ex) {
+    if (_asVariant && _asVariant.id === ex.id) return _asVariant.name;
     var t = swapsToday[currentTrainWeek + '|' + ex.id];
     if (t) {
       if (t === ex.name || exVariants(ex).indexOf(t) !== -1) return t;
@@ -9116,7 +9118,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var keptOld = hist.some(function(e) { return e.week === currentTrainWeek && entryVariant(e, ex) === before; });
     var fresh = !hist.some(function(e) { return entryVariant(e, ex) === name; });
     showSwapToast('Swapped to ' + name + (mode === 'keep' ? ' from now on.' : ' for today.')
-      + (keptOld ? ' Your ' + before + ' sets are kept.' : '') + (fresh ? ' Weights start blank.' : ''));
+      + (keptOld ? ' Your ' + before + ' sets are kept.' : '') + (fresh && !(effectiveTarget(ex, hist).weight > 0) ? ' Weights start blank.' : ''));
   }
   function undoSwap() {
     var u = _swapUndo;
@@ -9461,12 +9463,6 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     });
     return best;
   }
-  //  Starting weight for a movement with no history anywhere. Its own
-  //  library ratio when it has one; otherwise the slot's ratio adjusted for
-  //  equipment, so a dumbbell swap never inherits a barbell number. No
-  //  load movements get no number at all.
-  var EQUIP_SEED = { dumbbell: { barbell: 0.4, smith: 0.4, machine: 0.45, cable: 0.5 },
-                     barbell: { dumbbell: 2.0, machine: 0.9, cable: 1.0 }, smith: { dumbbell: 2.0 } };
   //  Nothing to go on (no history, no max): a safe, standard first weight
   //  for free weights only. The empty bar for a barbell, light dumbbells.
   //  Machines and cables vary too much to guess.
@@ -9476,24 +9472,39 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (eq === 'dumbbell') return { w: 10, text: 'Start light, ' + wTxt(10) + ' each hand.' };
     return null;
   }
-  function variantSeed(ex) {
-    var name = activeVariant(ex), lib = EX_BY_NAME[normName(name)];
-    if (lib && lib !== ex) {
-      if (!lib.maxKey || !lib.maxPct || !(userMaxes[lib.maxKey] > 0)) return null;
-      return { weight: roundToNearestFive(userMaxes[lib.maxKey] * lib.maxPct), from: MAX_LABELS[lib.maxKey] + ' max' };
-    }
-    if (!ex.maxKey || !ex.maxPct || !(userMaxes[ex.maxKey] > 0)) return null;
-    var to = nameEquip(name), from = (ex.equip && ex.equip[0]) || equipmentOf(ex.name);
-    if (NO_LOAD_EQUIP[to]) return null;
-    var f = to === from ? 1 : ((EQUIP_SEED[to] || {})[from] || 1);
-    var w = roundToNearestFive(userMaxes[ex.maxKey] * ex.maxPct * f);
-    return w > 0 ? { weight: w, from: MAX_LABELS[ex.maxKey] + ' max' + (f !== 1 ? ', adjusted for ' + EQUIP_LABEL[to].toLowerCase() : '') } : null;
-  }
 
   //  THE prescribed weight. effectiveTarget() (this plus Easy week mode) is
   //  the one source every screen reads: carryover from the last working week
   //  of this movement, +3% a week, 15% off on easy weeks, the lifter's unit
   //  and rounding. Easy weeks are skipped as a base, so week 9 builds on week 7.
+  //  SWAP LOAD RATIOS by exercise id, used both ways (the reverse divides).
+  //  Free weight compounds only; machines, cables and isolation never get one.
+  //  pause-squat and trap-bar-deadlift are not in the catalog yet.
+  var SWAP_RATIOS = {
+    'bb-squat>front-squat': 0.80, 'bb-squat>pause-squat': 0.90,
+    'flat-bb-bench>incline-bb-bench': 0.80, 'flat-bb-bench>close-grip-bench': 0.85,
+    'flat-bb-bench>db-bench': 0.37, 'flat-bb-bench>standing-ohp': 0.65,
+    'deadlift>rdl': 0.70, 'deadlift>trap-bar-deadlift': 1.00
+  };
+  function libId(name) { var l = EX_BY_NAME[normName(name)]; return l ? l.id : null; }
+  function swapRatio(fromId, toId) {
+    var lib = EX_BY_ID[toId] || EX_BY_NAME[normName(toId)];
+    if (lib && (lib.kind === 'isolation' || /machine|cable/.test(String((lib.equip || [])[0] || '')))) return null;
+    if (SWAP_RATIOS[fromId + '>' + toId]) return SWAP_RATIOS[fromId + '>' + toId];
+    if (SWAP_RATIOS[toId + '>' + fromId]) return 1 / SWAP_RATIOS[toId + '>' + fromId];
+    return null;
+  }
+  //  The slot's own lift is the source: its prescribed weight this week, from
+  //  the same function every screen uses, so easy weeks carry through.
+  function swapEstimate(ex, hist) {
+    var to = libId(activeVariant(ex)), from = libId(ex.name) || ex.id, r = to && swapRatio(from, to);
+    if (!r) return null;
+    var keep = _asVariant, src;
+    _asVariant = { id: ex.id, name: ex.name };
+    try { src = getSessionTarget(ex, hist); } finally { _asVariant = keep; }
+    if (!src || !(src.weight > 0) || src.mode === 'estimate') return null;
+    return { weight: roundLoad(src.weight * r), from: ex.name };
+  }
   function getSessionTarget(ex, hist) {
     var wk = currentTrainWeek;
     // 1) Roll off your last working week of this movement, this slot or any other
@@ -9529,17 +9540,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //    (prevWeekEntry, already variant-aware) takes over with the real
     //    logged weight + normal progression — no indicator, no change needed.
     var seedIsRough = !isAnchorLift(ex) || activeVariant(ex) !== ex.name;
-    //  A swapped variant seeds as its own movement, never off the slot's number.
+    //  A swapped lift with no history of its own: the slot lift's prescribed
+    //  weight this week times a fixed ratio, else blank. Never a copy.
     if (activeVariant(ex) !== ex.name) {
-      var vs = variantSeed(ex);
-      if (vs) return { mode: 'baseline', weight: vs.weight, reps: ex.repRange[0],
-        msg: 'Suggested start: ' + wTxt(vs.weight) + ' from your ' + vs.from + '. Log it to start the progression.',
-        indicator: SEED_WEIGHT_INDICATOR };
-      var vst = starterWeight(ex);
-      if (vst) return { mode: 'baseline', weight: vst.w, reps: ex.repRange[0], starter: vst.text, msg: vst.text, indicator: SEED_WEIGHT_INDICATOR };
-      return { mode: 'baseline', weight: null, reps: ex.repRange[0],
-        msg: 'First session for ' + activeVariant(ex) + '. Pick a weight you can lift ' + ex.repRange[1] + ' times with good form.',
-        indicator: SEED_WEIGHT_INDICATOR };
+      var est = swapEstimate(ex, hist);
+      if (est) return { mode: 'estimate', weight: est.weight, reps: ex.repRange[0], easy: isDeloadWeek(wk),
+        msg: 'Estimated from ' + est.from + '. Adjust if it feels off.' };
+      return { mode: 'baseline', weight: null, reps: ex.repRange[0], msg: 'No history for this lift. Pick a starting weight.' };
     }
     if (ex.maxKey && ex.maxPct && userMaxes[ex.maxKey] > 0) {
       var mW = roundToNearestFive(userMaxes[ex.maxKey] * ex.maxPct);
@@ -10751,6 +10758,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function simpleTargetText(ex, target, prevRef) {
     var unit = ex.unit || 'reps';
     if (weightOptional(ex) && !(target.weight > 0)) return 'No weight needed. Aim for ' + effectiveRepRangeText(ex) + ' ' + unit + '.';
+    if (target.mode === 'estimate' && target.weight > 0) return 'Use <strong>' + wTxt(target.weight) + '</strong>' + easyTagHTML() + '. ' + target.msg;
+    if (!(target.weight > 0) && activeVariant(ex) !== ex.name) return target.msg;
     if (target.starter) return target.starter.replace(/(\d+(?:\.\d+)?) (lbs|kg)/, '<strong>$1 $2</strong>');
     if (target.weight > 0) {
       return 'Use <strong>' + wTxt(target.weight) + '</strong>' + easyTagHTML() + '.'
@@ -19482,6 +19491,7 @@ function paSoon() {
   }, 0);
 }
 function paCk() { return '<span class="pa-ck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>'; }
+function paTarget(ex) { return effectiveTarget(ex, getHistory(ex.id)); }
 function paSetTxt(lg, ex) { return lg.w > 0 ? wNum(lg.w) + ' ' + wLbs() + ' x ' + lg.r : lg.r + ' ' + (ex.unit || 'reps'); }
 function paMovesText(list) {
   var m = paMoves(list).split(' + ').filter(Boolean);
@@ -19567,7 +19577,7 @@ function renderPlanActive() {
   var unit = ex.unit || 'reps';
   var noLoad = weightOptional(ex) && !(PA.wLb > 0);
   var qs = quickSetsOn(day, ex.id), isAdd = !!(b.added && b.added[ex.id]);
-  var sub = (isAdd ? 'Added to this day · ' : '') + (qs.length ? 'Single sets ' + qs.map(function(x) { return paSetTxt(x, ex); }).join(', ') + ' · ' : '') + (prevRef && prevRef.reps ? 'Last time ' + (prevRef.weight > 0 ? wNum(prevRef.weight) + ' x ' : '') + prevRef.reps : 'First time on this lift') + ' · target ' + paRange(ex) + ' ' + unit;
+  var sub = (isAdd ? 'Added to this day · ' : '') + (qs.length ? 'Single sets ' + qs.map(function(x) { return paSetTxt(x, ex); }).join(', ') + ' · ' : '') + (prevRef && prevRef.reps ? 'Last time ' + (prevRef.weight > 0 ? wNum(prevRef.weight) + ' x ' : '') + prevRef.reps : (activeVariant(ex) !== ex.name && !paLoggedSet(ex, 's1') ? paTarget(ex).msg.replace(/\.$/, '') : 'First time on this lift')) + ' · target ' + paRange(ex) + ' ' + unit;
   var isLogged = !!paLoggedSet(ex, slot);
   var wBox = noLoad
     ? '<div class="pa-box pa-bw"><span class="pa-bwt">Body weight</span></div>'
