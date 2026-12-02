@@ -1,17 +1,19 @@
 # Branch tracker
 
-Updated 2026-11-30 overnight, after the Nov 30 queue (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Rollback tag pre-8.43 = a99bb41. Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-install-notice (5f92cfc, 8.41, v128), pre-launch-8.39 (6611d66, 8.40.1, v125).
+Updated 2026-12-01 evening, group 1 merges (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-group1 (c903bde, 8.43, v130), pre-8.43 (a99bb41), pre-install-notice (5f92cfc), pre-launch-8.39 (6611d66).
 
 | Branch | Commit | Build label | Cache | Status | Preview URL |
 |---|---|---|---|---|---|
-| master | c903bde | 8.43 | v130 | Live, matches origin. Fast forwarded from install-notice (queue item 1). Live site serves monk-mode-v130 | https://runtheweights.vercel.app |
+| master | 9d6fa4b | 8.48 | v146 | Live, matches origin. small-fixes then exercise-details merged. Local master is at 9ced357 (view-finished-workout, v147), held and not pushed: new t8391 failure, a stale text check | https://runtheweights.vercel.app |
+| fix-details-visible | 572c806 | | v144 | Not merged. Notes and details showed nothing on exercise 2 and later on the Lift card (the row body stayed collapsed). t851 20/0 on all four splits | https://runtheweights-m1h1bxcyd-billmalone123s-projects.vercel.app |
+| reopen-workout | 68d4f4f | 8.50 | v148 | Not merged. From local master 9ced357. Undo for 10 s after DONE and Finish, Reopen workout on the summary and Today, disabled after START BLOCK 2. t852 85/0 on all four splits | https://runtheweights-gqv30wyoz-billmalone123s-projects.vercel.app |
 | install-notice | c903bde | 8.43 | v130 | Merged into master. Safe auto reload, two Get the app lines | https://runtheweights-hpun8ox7t-billmalone123s-projects.vercel.app |
 | weight-consistency | 496aedb | 8.44 | v138 | Not merged. Items 2 and 2b. Dec 1 rule: normal weeks keep the last logged weight with a Plan line; easy weeks and the week after use the plan. Also fixes the Down week restore line splitting the tips if and else | https://runtheweights-gfk9u2r7z-billmalone123s-projects.vercel.app |
 | swap-load-ratio | 4e3737b | 8.45 | v140 | Not merged. Item 3, item 2 fixes cherry picked (83d4990, 145db2e), t844 swap check updated | https://runtheweights-7cwpsckvp-billmalone123s-projects.vercel.app |
 | swap-list-always-complete | 9d6ebbb | 8.46 | v141 | Not merged. Item 3b, item 2 fixes cherry picked (7f30c65, 4254bfb); swap usage restore line moved out of the tips if and else | https://runtheweights-jrijax0c2-billmalone123s-projects.vercel.app |
-| small-fixes | 7941776 | 8.47 | v134 | Not merged. Item 5, four fixes, from master. Preview with the fix | https://runtheweights-i07zx6f1f-billmalone123s-projects.vercel.app |
-| exercise-details | 367eafa | 8.48 | v135 | Not merged. Item 5b, cues and common mistakes, from master | https://runtheweights-8a2lhx57f-billmalone123s-projects.vercel.app |
-| view-finished-workout | bf9a3a9 | 8.49 | v136 | Not merged. Item 5c, read only workout summary, from master. Preview with the fix | https://runtheweights-qvwdh10ds-billmalone123s-projects.vercel.app |
+| small-fixes | 7941776 | 8.47 | v134 | Merged into master on 2026-12-01 (9fa5f37, v145, live) | https://runtheweights-i07zx6f1f-billmalone123s-projects.vercel.app |
+| exercise-details | 367eafa | 8.48 | v135 | Merged into master on 2026-12-01 (9d6fa4b, v146, live) | https://runtheweights-8a2lhx57f-billmalone123s-projects.vercel.app |
+| view-finished-workout | bf9a3a9 | 8.49 | v136 | Merged into local master 9ced357 (v147), NOT pushed. Waiting on the t8391 text check | https://runtheweights-qvwdh10ds-billmalone123s-projects.vercel.app |
 | cloud-backup-design | 45e2acd | | | Document only: CLOUD_BACKUP_DESIGN.md | https://runtheweights-gqhytz201-billmalone123s-projects.vercel.app |
 | warmup-sets | 7d244a7 | 8.50 | v142 | Not merged. Item 7, stacked on item 3, item 2 fixes cherry picked (1206321, c1d9503), t850 card weight check updated | https://runtheweights-dqe3fgl19-billmalone123s-projects.vercel.app |
 | block-progress-history | e2fd3eb | none | v139 | Not merged. Finding B: block 1 lifts stay on Progress after START BLOCK 2 (reads the archive, read only), from master | https://runtheweights-nfehep8zf-billmalone123s-projects.vercel.app |
@@ -31,6 +33,8 @@ Updated 2026-11-30 overnight, after the Nov 30 queue (see ~/Desktop/RTW-queue/OV
 | branch-tracker | this commit | | | This file, pushed so it is on GitHub. Not a build | |
 
 ## Notes
+
+- Group 1, 2026-12-01: tag pre-group1 = c903bde. master 9fa5f37 (small-fixes, v145) then 9d6fa4b (exercise-details, v146), both live. Roll back: git push --force origin 'pre-group1^{commit}:master'
 
 - master went from 8.42 (a99bb41) to 8.43 (c903bde) on 2026-11-30, by fast forward from install-notice (queue item 1, approved). Roll back: git push --force origin 'pre-8.43^{commit}:master'
 
