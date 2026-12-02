@@ -1,10 +1,11 @@
 # Branch tracker
 
-Updated 2026-12-01 night: everything shipped to master as 8.51 (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-final-2 (c2cacca, 8.49, v149), pre-final (9d6fa4b, 8.48, v146), pre-group1 (c903bde, 8.43, v130), pre-8.43 (a99bb41), pre-install-notice (5f92cfc), pre-launch-8.39 (6611d66).
+Updated 2026-12-02: fix-reopen-order-runs shipped to master as 8.52 (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-final-2 (c2cacca, 8.49, v149), pre-final (9d6fa4b, 8.48, v146), pre-group1 (c903bde, 8.43, v130), pre-8.43 (a99bb41), pre-install-notice (5f92cfc), pre-launch-8.39 (6611d66).
 
 | Branch | Commit | Build label | Cache | Status | Preview URL |
 |---|---|---|---|---|---|
-| master | 755b2c1 | 8.51 | v151 | Live, matches origin. Holds every branch below marked Merged. Live serves monk-mode-v151 and Version 8.51 | https://runtheweights.vercel.app |
+| master | b210310 | 8.52 | v152 | Live, matches origin. Holds every branch below marked Merged. Live serves monk-mode-v152 and Version 8.52 | https://runtheweights.vercel.app |
+| fix-reopen-order-runs | b210310 | 8.52 | v152 | Merged into master on 2026-12-02 (fast forward from 755b2c1). Reopen on a past day saves sets under that day's date; lifts stay in plan order; Run sheet Day picker (14 days), edit and delete past runs. t853 128/0 on all four splits | https://runtheweights-b7civrcdj-billmalone123s-projects.vercel.app |
 | fix-details-visible | 572c806 | | v144 | Merged into master on 2026-12-01 (8.51, 755b2c1, v151). Notes and details showed nothing on exercise 2 and later on the Lift card (the row body stayed collapsed). t851 20/0 on all four splits | https://runtheweights-m1h1bxcyd-billmalone123s-projects.vercel.app |
 | reopen-workout | 68d4f4f | 8.50 | v148 | Merged into master on 2026-12-01 (8.51, 755b2c1, v151). From local master 9ced357. Undo for 10 s after DONE and Finish, Reopen workout on the summary and Today, disabled after START BLOCK 2. t852 85/0 on all four splits | https://runtheweights-gqv30wyoz-billmalone123s-projects.vercel.app |
 | install-notice | c903bde | 8.43 | v130 | Merged into master. Safe auto reload, two Get the app lines | https://runtheweights-hpun8ox7t-billmalone123s-projects.vercel.app |
@@ -33,6 +34,8 @@ Updated 2026-12-01 night: everything shipped to master as 8.51 (see ~/Desktop/RT
 | branch-tracker | this commit | | | This file, pushed so it is on GitHub. Not a build | |
 
 ## Notes
+
+- 2026-12-02: master 755b2c1 (8.51, v151) to b210310 (8.52, v152), fast forward. Roll back: git push --force origin '755b2c1:master'.
 
 - Final, 2026-12-01: master c2cacca (8.49, v149) to 755b2c1 (8.51, v151): combined-preview, reopen-workout and fix-details-visible merged, conflicts were the cache and version lines only. Roll back: git push --force origin 'pre-final-2^{commit}:master' (pre-final, 9d6fa4b, also undoes view-finished-workout).
 
