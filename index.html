@@ -3974,6 +3974,12 @@ body.fin-open { overflow: hidden; }
 .fin-done { min-height: 56px; border: 0; border-radius: 18px; background: var(--persimmon); color: var(--ink); font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; }
 .fin-share { min-height: 52px; border: 2px solid var(--ink); border-radius: 18px; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
 .fin-switch { margin: 0; }
+/* DONE stands apart from Share, Show weights and View workout. */
+.fin-btns .fin-done { margin-bottom: 18px; }
+.fin-undo { display: none; z-index: 3100; }
+.fin-msg:empty { display: none; }
+.tb-doneday .tb-reopen { margin-left: 14px; }
+.fin-share:disabled { opacity: 0.45; cursor: default; }
 .fin-share:focus-visible, .fin-done:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 3px; }
 .pa-done-btn { display: block; width: 100%; min-height: 52px; margin: 14px 0 0; border: 2px solid var(--ink); border-radius: 18px; background: transparent; color: var(--ink); font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 22px; text-transform: uppercase; cursor: pointer; }
 .pa-done-btn:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 3px; }
@@ -5709,7 +5715,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.49</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.50</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -19049,12 +19055,20 @@ function dayLiftsOn(dayId, w, from, to) {
   return { done: n, total: list.length };
 }
 function dayDoneOn(dayId, w, from, to) {
+  if (dayReopened(dayId, from, to)) return false;
   var p = dayLiftsOn(dayId, w, from, to);
   if (p.total > 0 && p.done >= Math.ceil(p.total * DONE_FRACTION - 1e-9)) return true;
   return p.done > 0 && finDoneTapped(dayId, from, to);
 }
 //  8.41: DONE on the workout screen stores f: 2 on that date and day. Finish
 //  for today and Reset this week store f: 1, which only stops a workout leading.
+function dayReopened(dayId, from, to) {
+  if (typeof finTimes !== 'object' || !finTimes) return false;
+  return Object.keys(finTimes).some(function(k) {
+    var i = k.indexOf('|'), d = k.slice(0, i);
+    return k.slice(i + 1) === dayId && d >= from && d <= to && finTimes[k].o === 1;
+  });
+}
 function finDoneTapped(dayId, from, to) {
   if (typeof finTimes !== 'object' || !finTimes) return false;
   return Object.keys(finTimes).some(function(k) {
@@ -19124,10 +19138,13 @@ function startFresh(dayId) {
   tbSay('New session started. Your earlier sets are kept.');
 }
 function finishForToday(dayId) {
-  var k = todayKey() + '|' + dayId, r = finTimes[k] || (finTimes[k] = {});
-  r.f = 1; finSaveTimes();
+  var k = todayKey() + '|' + dayId;
+  finUndoKeep([k]);
+  var r = finTimes[k] || (finTimes[k] = {});
+  r.f = 1; delete r.o; finSaveTimes();
   if (typeof renderToday === 'function') renderToday();
   tbSay('Finished for today. Your sets are kept.');
+  finUndoShow();
 }
 function continueEarlier(dayId) {
   var r = finRecToday(dayId);
@@ -19846,7 +19863,8 @@ function renderTodayB() {
   if (work && !work.hidden && slotWhen(selSlot()) === 'today' && !/tb-block/.test(work.className) && !(typeof blockEnded === 'function' && blockEnded())) {
     var dt0 = []; try { dt0 = doneToday(); } catch(e) {}
     if (dt0.length) work.innerHTML += dt0.map(function(id) { return '<p class="tb-earlier tb-doneday">Done today: ' + paEsc(dayWorkoutName(id)) + '. '
-      + '<button type="button" class="restore-btn" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: currentTrainWeek, dates: [todayKey()] })" aria-label="View ' + paEsc(dayWorkoutName(id)) + ' from today">View</button></p>'; }).join('');
+      + '<button type="button" class="restore-btn" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: currentTrainWeek, dates: [todayKey()] })" aria-label="View ' + paEsc(dayWorkoutName(id)) + ' from today">View</button>'
+      + (reopenState(id, [todayKey()]) === 'open' ? '<button type="button" class="restore-btn tb-reopen" onclick="reopenWorkout(\'' + paJs(id) + '\', [todayKey()])" aria-label="Reopen ' + paEsc(dayWorkoutName(id)) + '">Reopen</button>' : '') + '</p>'; }).join('');
   }
   var stats = document.getElementById('tbStats');
   if (stats) {
@@ -20099,6 +20117,7 @@ function wsPreviewHTML(sel) {
   }).join('');
   return head + (done ? '<ol class="tb-list">' + done + '</ol>' : '<p class="tb-meta">Nothing logged.</p>')
     + (done ? '<button type="button" class="tb-logfor" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: ' + w + ' })">View workout</button>' : '')
+    + (done && w === homeWeek() && reopenState(id, weekDatesOf(w)) === 'open' ? '<button type="button" class="tb-logfor" onclick="reopenWorkout(\'' + paJs(id) + '\', weekDatesOf(' + w + '))">Reopen workout</button>' : '')
     + '<button type="button" class="tb-logfor" onclick="wsLogFor(' + sel + ')">' + (done ? 'Open in Lift' : 'Log for this day') + '</button>';
 }
 function tbStart(dayId) {
@@ -20144,8 +20163,10 @@ function finCleanTimes(o) {
     if (s > 1e12 && s < 1e13) { r.s = s; if (l >= s && l < s + 864e5) r.l = l; }
     //  8.39.1: f, finished for today. t, this workout is done today in place of the planned one.
     if (v.f === 1 || v.f === 2) r.f = v.f;
+    //  o: reopened after DONE or Finish. The day is not done until DONE again. Older builds drop it.
+    if (v.o === 1 && !r.f) r.o = 1;
     if (v.t === 1) r.t = 1;
-    if (r.s || r.f || r.t) out[k] = r;
+    if (r.s || r.f || r.t || r.o) out[k] = r;
   });
   return out;
 }
@@ -20364,10 +20385,12 @@ function finDone() {
   if (!day) return;
   var s = finSession(day);
   if (!s.sets) return;
-  s.dates.forEach(function(d) { var k = d + '|' + day; (finTimes[k] || (finTimes[k] = {})).f = 2; });
+  finUndoKeep(s.dates.map(function(d) { return d + '|' + day; }));
+  s.dates.forEach(function(d) { var k = d + '|' + day, r = finTimes[k] || (finTimes[k] = {}); r.f = 2; delete r.o; });
   finTimes = finCleanTimes(finTimes); finSaveTimes();
   invalidateBuild();
   openFinish(s);
+  finUndoShow();
 }
 function openFinish(s) {
   if (!s || !s.sets) return;
@@ -20447,9 +20470,11 @@ function wsumData(o) {
     prs: items.length ? finHighlights(items.map(function(it) { return { name: it.name, sets: it.sets.filter(function(s) { return !s.q; }), others: it.others }; }), wk) : [],
     notes: ds.map(function(d) { return workoutNotes[d] || ''; }).filter(Boolean) };
 }
-var _wsumBack = null;
+var _wsumBack = null, _wsumData = null;
 function wsumOpen(o) {
   var s = wsumData(o), el = document.getElementById('wsumSheet');
+  _wsumData = s;
+  var ro = reopenState(s.day || archivedDayOn(o.date), s.dates.length ? s.dates : (o.date ? [o.date] : []));
   if (!el) {
     el = document.createElement('div'); el.className = 'fin wsum'; el.id = 'wsumSheet'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wsumTitle');
@@ -20475,7 +20500,10 @@ function wsumOpen(o) {
     + (s.prs.length ? '<div class="wsum-prs"><h3>PRs that day</h3><ul>' + s.prs.map(function(p) { return '<li>' + paEsc(p.line) + '</li>'; }).join('') + '</ul></div>' : '')
     + body
     + (s.notes.length ? '<div class="wsum-wnote"><h3>Workout notes</h3>' + s.notes.map(function(t) { return '<p>' + workoutNoteEscape(t) + '</p>'; }).join('') + '</div>' : '')
-    + '<div class="fin-btns"><button type="button" class="fin-share" onclick="wsumClose()">Close</button></div></div>';
+    + '<div class="fin-btns">'
+    + (ro === 'open' ? '<button type="button" class="fin-share" id="wsumReopen" onclick="wsumReopen()">Reopen workout</button>' : '')
+    + (ro === 'closed' ? '<button type="button" class="fin-share" id="wsumReopen" disabled aria-describedby="wsumReopenWhy">Reopen workout</button><p class="fin-msg" id="wsumReopenWhy">' + paEsc(reopenClosedMsg()) + '</p>' : '')
+    + '<button type="button" class="fin-share" onclick="wsumClose()">Close</button></div></div>';
   el.hidden = false; el.scrollTop = 0;
   document.body.classList.add('fin-open');
   var t = document.getElementById('wsumTitle'); if (t) t.focus();
@@ -20493,6 +20521,90 @@ function doneToday() {
   if (w !== homeWeek()) return [];
   return splitDayIds().filter(function(id) { return hasLogsForDay(id, w, t, t) && dayDoneOn(id, w, t, t); });
 }
+//  UNDO after DONE or Finish for today: for 10 seconds, on any screen. It puts
+//  back the exact flag records those taps changed. Sets are never touched.
+var FIN_UNDO_MS = 10000, _finUndo = null, _finUndoT = null;
+function finUndoKeep(keys) {
+  var prev = {};
+  keys.forEach(function(k) { prev[k] = finTimes[k] ? JSON.parse(JSON.stringify(finTimes[k])) : null; });
+  _finUndo = { prev: prev, until: Date.now() + FIN_UNDO_MS };
+}
+function finUndoShow() {
+  var t = document.getElementById('finUndo');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'finUndo'; t.className = 'swap-toast fin-undo';
+    t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+    document.body.appendChild(t);
+  }
+  t.innerHTML = '<span>Workout finished.</span><button type="button" class="swap-undo" onclick="finUndo()">Undo</button>';
+  t.style.display = 'flex';
+  clearTimeout(_finUndoT);
+  _finUndoT = setTimeout(finUndoHide, Math.max(0, _finUndo ? _finUndo.until - Date.now() : 0));
+}
+function finUndoHide() { var t = document.getElementById('finUndo'); if (t) t.style.display = 'none'; _finUndo = null; }
+function finUndo() {
+  var u = _finUndo;
+  finUndoHide(); clearTimeout(_finUndoT);
+  if (!u || Date.now() > u.until) return false;
+  Object.keys(u.prev).forEach(function(k) { if (u.prev[k]) finTimes[k] = u.prev[k]; else delete finTimes[k]; });
+  finSaveTimes(); invalidateBuild();
+  if (FIN.sum) finClose(false);
+  finAfterFlags();
+  tbSay('Undone. The workout is open again.');
+  return true;
+}
+function finAfterFlags() {
+  if (typeof renderAllRowStates === 'function') try { renderAllRowStates(); } catch(e) {}
+  if (typeof renderToday === 'function') try { renderToday(); } catch(e) {}
+  if (typeof renderPlanActive === 'function') try { renderPlanActive(); } catch(e) {}
+}
+//  REOPEN. A finished day (f: 1 or f: 2, or done at DONE_FRACTION) becomes
+//  active again: f goes and o: 1 marks it open, so DONE works again. The sets
+//  are never touched. After START BLOCK 2 the block's sets are archived, so its
+//  workouts stay closed.
+function reopenDates(day, dates) {
+  var out = {};
+  (dates || []).forEach(function(d) {
+    if (Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === d && !e.quickLog && entryForDay(e, day); }); })) out[d] = 1;
+  });
+  return Object.keys(out).sort();
+}
+//  'open': can reopen. 'closed': its block has ended. '': nothing to reopen.
+function reopenState(day, dates) {
+  if (!day || !SPLIT_DAYS[day]) return '';
+  if (reopenDates(day, dates).length) {
+    var w = currentTrainWeek, r = weekRangeKeys(w);
+    var mine = reopenDates(day, dates).filter(function(d) { return d >= r[0] && d <= r[1]; });
+    if (!mine.length) return '';
+    return mine.some(function(d) { var x = finTimes[d + '|' + day]; return x && x.f; }) || dayDoneOn(day, w, r[0], r[1]) ? 'open' : '';
+  }
+  return blockArchive().some(function(b) { return Object.keys(b.sessions || {}).some(function(id) { return (b.sessions[id] || []).some(function(e) { return e && (dates || []).indexOf(e.d) >= 0 && entryForDay(e, day); }); }); }) ? 'closed' : '';
+}
+function archivedDayOn(d) {
+  var day = null;
+  if (d) blockArchive().some(function(b) { return Object.keys(b.sessions || {}).some(function(id) { return (b.sessions[id] || []).some(function(e) { return e && e.d === d && !e.quickLog && validDayLabel(e.day) && (day = e.day); }); }); });
+  return day;
+}
+function reopenClosedMsg() { return 'Block ' + (blockNum() - 1) + ' is closed, so this workout cannot be reopened.'; }
+function reopenWorkout(day, dates) {
+  if (reopenState(day, dates) !== 'open') return false;
+  var r = weekRangeKeys(currentTrainWeek);
+  reopenDates(day, dates).filter(function(d) { return d >= r[0] && d <= r[1]; }).forEach(function(d) {
+    var k = d + '|' + day, x = finTimes[k] || (finTimes[k] = {});
+    delete x.f; x.o = 1;
+  });
+  finTimes = finCleanTimes(finTimes); finSaveTimes(); invalidateBuild();
+  finUndoHide(); clearTimeout(_finUndoT);
+  if (FIN.sum) finClose(false);
+  wsumClose();
+  _blk.dismissed = false;
+  finAfterFlags();
+  tbStart(day);
+  tbSay('Workout reopened. Every set is kept.');
+  return true;
+}
+function wsumReopen() { var s = _wsumData; if (s) reopenWorkout(s.day, s.dates); }
+function weekDatesOf(w) { var out = []; for (var i = 0; i < 7; i++) out.push(dateKeyOfRun(slotDate(w, i))); return out; }
 function finClose(done) {
   var el = document.getElementById('finSheet');
   if (el) { el.hidden = true; el.innerHTML = ''; }
@@ -20657,6 +20769,8 @@ function blockEnded() {
   var w = typeof homeWeek === 'function' ? homeWeek() : currentTrainWeek;
   if (w < totalTrainWeeks() - 1 || w !== currentTrainWeek) return false;
   try {
+    var r0 = weekRangeKeys(w);
+    if (splitDayIds().some(function(id) { return dayReopened(id, r0[0], r0[1]); })) return false;
     var m = planWeekMonday(w), mon = addDays(startOfToday(), -mondayIndex(startOfToday()));
     if (m && mon.getTime() > m.getTime()) return true;
     //  8.40.1: fully logged means every planned day done at DONE_FRACTION, on this week's dates.
