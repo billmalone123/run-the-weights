@@ -2410,6 +2410,26 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
   border-top: 1px solid var(--border); padding: 10px 0; font-size: var(--fs-2); color: var(--text);
 }
 .quicklog-recent-row:last-child { border-bottom: 1px solid var(--border); }
+.day-nav { padding: 8px 16px 4px; }
+.dn-nav { display: flex; align-items: center; gap: 4px; }
+.dn-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; flex: 1; min-width: 0; }
+.dn-day { min-height: 52px; min-width: 0; border: 0; border-radius: 14px; background: var(--s834-surface, #fff); color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 4px 0; }
+.dn-day:disabled { opacity: 0.35; cursor: default; }
+.dn-day.today .dn-date { text-decoration: underline; text-underline-offset: 3px; }
+.dn-day.picked { background: var(--ultramarine); color: #fff; }
+.dn-dow { font-size: 12px; font-weight: 700; }
+.dn-date { font-size: 16px; font-weight: 700; }
+.dn-mark { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.dn-day.has .dn-mark { background: currentColor; }
+.dn-arr { min-width: 44px; min-height: 52px; border: 0; background: none; font-size: 26px; color: var(--ultramarine); cursor: pointer; padding: 0; }
+.dn-arr:disabled { opacity: 0.3; cursor: default; }
+.dn-older { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; font-weight: 700; margin-top: 6px; }
+.dn-date-in { min-height: 44px; border: 1px solid var(--input-border-idle); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; padding: 0 8px; }
+.dn-msg { font-size: 14px; margin: 6px 0 0; text-align: right; }
+.log-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--ultramarine); color: #fff; font-weight: 700; }
+.log-banner-btn { min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: var(--ultramarine); font: inherit; font-weight: 700; padding: 0 12px; cursor: pointer; flex: none; }
+.ql-rr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ql-acts { display: flex; flex: none; }
 .quicklog-recent-notes { font-size: var(--fs-1); color: var(--muted); margin-top: 3px; }
 .quicklog-recent-empty { color: var(--muted); font-size: var(--fs-2); padding: 10px 0; }
 /* ── FOOD ─────────────────────────────────────────────────────────────────── */
@@ -3797,14 +3817,17 @@ a:not([class]), .howto-link { color: var(--primary-text); }
    the first thing below it. Every rule waits for the hero to show, so a
    screen whose hero is hidden (a rest day on Today) keeps its old heading. */
 .rtwh:not([hidden]) + section, .rtwh:not([hidden]) + #runOff + #runHome { padding-top: 24px !important; }
+/* 8.53: the day strip sits between the hero and the screen. */
+.rtwh:not([hidden]) + .day-nav { padding-top: 24px; }
+.rtwh:not([hidden]) + .day-nav + section, .rtwh:not([hidden]) + .day-nav + #runOff + #runHome { padding-top: 20px !important; }
 .rtwh:not([hidden]) + #todaySection .today-date { background: none; color: var(--text); font-family: var(--font-body); font-weight: 600;
   font-size: var(--fs-2); line-height: 1.4; text-transform: none; letter-spacing: 0; padding: 0; margin: 0 0 12px; border-radius: 0; }
 .rtwh:not([hidden]) + #todaySection .today-date::before { display: none; }
 .rtwh:not([hidden]) + #plan > .section-label,
 .rtwh:not([hidden]) + #foodSection > .section-label, .rtwh:not([hidden]) + #foodSection > .section-title,
 .rtwh:not([hidden]) + #progressHome > .today-date,
-.rtwh:not([hidden]) + #runOff + #runHome .run-home-top > .today-date { display: none; }
-.rtwh:not([hidden]) + #runOff + #runHome .run-home-top { justify-content: flex-end; margin-bottom: 8px; }
+.rtwh:not([hidden]) + #runOff + #runHome .run-home-top > .today-date, .rtwh:not([hidden]) + .day-nav + #runOff + #runHome .run-home-top > .today-date { display: none; }
+.rtwh:not([hidden]) + #runOff + #runHome .run-home-top, .rtwh:not([hidden]) + .day-nav + #runOff + #runHome .run-home-top { justify-content: flex-end; margin-bottom: 8px; }
 
 /* ── 8.34 PARTS 1 AND 2. Plan active exercise card, Today, floating tab bar.
    Locked palette only: cream, ultramarine, persimmon, ink, surface #FBF9F3,
@@ -5054,6 +5077,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
 <div id="tab-running" class="tab-main" style="background:var(--bg)">
 <div class="rtwh" id="hero-running" data-max="168" data-min="56" hidden><p class="rtwh-word"></p><p class="rtwh-line"></p></div>
+<div class="day-nav" id="dayNavRun" data-kind="run" hidden></div>
 
 <!-- 8.35b: Run is always in the bar. With running off, this is all it shows. -->
 <section id="runOff" class="run-off">
@@ -5326,6 +5350,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
 <div id="tab-quicklog" class="tab-main" style="background:var(--bg)">
 <div class="rtwh" id="hero-quicklog" data-max="168" data-min="56" data-nowrap="1" hidden><p class="rtwh-word"></p><p class="rtwh-line"></p></div>
+<div class="day-nav" id="dayNavQl" data-kind="ql"></div>
 
 <section id="quicklogSection">
   <!-- RECENT WORKOUTS (8.30). The last five sessions logged, plan or Quick
@@ -5371,6 +5396,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <button class="quicklog-back" onclick="openExSheet('form')">&#8249; Choose a different lift</button>
     <div class="quicklog-form-title" id="quicklogFormTitle"></div>
     <div class="quicklog-field">
+      <label for="qlDate">Day</label>
+      <select class="run-input rl-date" id="qlDate" onchange="qlPickDate(this.value)"></select>
+    </div>
+    <div class="quicklog-field">
       <label for="qlWeight">Weight (<span class="wu-lbl">lbs</span>)</label>
       <input class="wu-in" type="number" inputmode="decimal" id="qlWeight" placeholder="e.g. 225">
     </div>
@@ -5387,7 +5416,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <input type="text" id="qlNotes" placeholder="e.g. felt heavy, post-run, cold" maxlength="140">
     </div>
     <div id="qlLiftNoteHost"></div>
-    <button class="quicklog-save-btn" onclick="saveQuickLog()">Save Set</button>
+    <button class="quicklog-save-btn" id="qlSaveBtn" onclick="saveQuickLog()">Save Set</button>
     <div class="quicklog-confirm" id="quicklogConfirm"></div>
   </div>
 
@@ -5756,7 +5785,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.52</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.53</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -7517,12 +7546,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         + n + ' set' + (n === 1 ? '' : 's') + (b.drops[ex.id] ? ' + drop' : '') + '</span></li>';
     }).join('') + '</ol>';
   }
-  var _qlDay = null, _qlShort = null, _qlOthersOpen = false, _qlFrom = 'today';
+  var _qlDay = null, _qlShort = null, _qlOthersOpen = false, _qlFrom = 'today', _qlEdit = null;
   function openQuickLog(min, dayId, shortMode) {
     if (TIME_BOX_CHOICES.indexOf(min) !== -1) { quickMinutes = min; persistQuick(); }
     _qlDay = dayId || null;
     _qlShort = shortMode && dayId ? dayId : null;
-    _qlOthersOpen = false;
+    _qlOthersOpen = false; _qlEdit = null;
     var from = document.body && document.body.dataset.tab;
     if (from && from !== 'quicklog') _qlFrom = from;
     goTab('quicklog');
@@ -11162,11 +11191,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  entry it started on yesterday.
     var idx = -1, yest = (function() { var y = new Date(); y.setDate(y.getDate() - 1); return y.getFullYear() + '-' + (y.getMonth() < 9 ? '0' : '') + (y.getMonth() + 1) + '-' + (y.getDate() < 10 ? '0' : '') + y.getDate(); })();
     var lateNight = !onPast && new Date().getHours() < 5;
+    //  A past plan week shows one entry per lift and day, whatever date it
+    //  carries (back filled sets carry the day they were typed): change that one.
+    var pastWeek = typeof homeWeek === 'function' && currentTrainWeek < homeWeek();
     var lday = rowDayOf(exId);
     for (var i = hist.length - 1; i >= 0; i--) {
       //  Old entries with no variant field read as the exercise's own name.
       if (hist[i].week === currentTrainWeek && !hist[i].quickLog && !hist[i].closed && entryVariant(hist[i], ex) === activeVariant(ex)
-          && (hist[i].d === t || (lateNight && hist[i].d === yest)) && (!lday || entryForDay(hist[i], lday))) { idx = i; break; }
+          && (hist[i].d === t || (lateNight && hist[i].d === yest) || pastWeek) && (!lday || entryForDay(hist[i], lday))) { idx = i; break; }
     }
     var prev = idx >= 0 ? hist[idx] : null;
     if (!anySet) {
@@ -11287,6 +11319,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (form) form.style.display = '';
     var title = document.getElementById('quicklogFormTitle');
     if (title) title.textContent = QUICK_LOG_LIFTS[exId] || ex.name;
+    _qlEdit = null; qlRenderDate();
     ['qlWeight', 'qlReps', 'qlRpe', 'qlNotes'].forEach(function(id) {
       var el = document.getElementById(id);
       if (el) el.value = '';
@@ -11306,14 +11339,16 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (wEl) wEl.focus();
   }
 
-  function quickLogSet(exId, weight, reps, rpe, notes) {
+  function quickLogSet(exId, weight, reps, rpe, notes, dateKey) {
     var ex = EX_BY_ID[exId];
     if (!ex) return null;
     syncFromDisk();
     autoBackupOnce();
     var hist = sessions[exId] = sessions[exId] || [];
-    var entry = { d: todayKey(), ts: Date.now(), week: currentTrainWeek, weight: weight, reps: reps, quickLog: true };
-    var qday = todayDayId();
+    //  A past day picked on the Day picker: its date, its plan week, its workout.
+    var k = dateKey && dateKey < todayKey() && parseDateKey(dateKey) ? dateKey : null;
+    var entry = { d: k || todayKey(), ts: Date.now(), week: k ? trainWeekOfDate(k) : currentTrainWeek, weight: weight, reps: reps, quickLog: true };
+    var qday = k ? qlDayOn(k) : todayDayId();
     if (qday) entry.day = qday;
     if (rpe != null) entry.rpe = rpe;
     if (notes) entry.notes = notes;
@@ -11322,6 +11357,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     renderProgressView();
     if (typeof renderRing === 'function') renderRing();
     renderQuickLogRecent();
+    if (typeof renderDayNavs === 'function') renderDayNavs();
     return entry;
   }
 
@@ -11348,9 +11384,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       return;
     }
     flushLiftNotes();
-    quickLogSet(exId, w, r, rpe, notes);
+    var dk = logDay(), ed = _qlEdit;
+    if (ed && ed.exId === exId) qlReplace(ed, w, r, rpe, notes, dk); else quickLogSet(exId, w, r, rpe, notes, dk);
+    _qlEdit = null; qlRenderDate();
     var label = QUICK_LOG_LIFTS[exId] || ex.name;
-    var msg = 'Logged: ' + label + ' ' + w + 'x' + r + (rpe != null ? ' @ RPE ' + rpe : '');
+    var msg = (ed ? 'Changed: ' : 'Logged: ') + label + ' ' + w + 'x' + r + (rpe != null ? ' @ RPE ' + rpe : '') + (dk !== todayKey() ? ' on ' + fmtRunDate(parseDateKey(dk)) : '');
     if (confirmEl) confirmEl.textContent = '✓ ' + msg;
     wEl.value = ''; rEl.value = ''; rpeEl.value = ''; notesEl.value = '';
     wEl.focus();
@@ -11373,7 +11411,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var yKey = yest.getFullYear() + '-' + String(yest.getMonth() + 1).padStart(2, '0') + '-' + String(yest.getDate()).padStart(2, '0');
       if (d === yKey) return 'Yesterday';
     } catch(e) {}
-    return d;
+    return parseDateKey(d) ? fmtRunDate(parseDateKey(d)) : d;
   }
   function allQuickLogEntries() {
     var out = [];
@@ -11399,9 +11437,76 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var line = quickLogFriendlyDate(e.d) + ' · ' + quickLogEscape(label) + ' ' + e.weight + 'x' + e.reps
         + (e.rpe != null ? ' @ RPE ' + e.rpe : '');
       var notesLine = e.notes ? '<div class="quicklog-recent-notes">' + quickLogEscape(e.notes) + '</div>' : '';
-      return '<div class="quicklog-recent-row">' + line + notesLine + '</div>';
+      var a = '\'' + paJs(item.exId) + '\',' + (+e.ts || 0);
+      return '<div class="quicklog-recent-row" data-d="' + quickLogEscape(e.d || '') + '"><div class="ql-rr"><span>' + line + '</span><span class="ql-acts">'
+        + '<button type="button" class="bw-act" aria-label="Edit ' + quickLogEscape(label) + ', ' + quickLogFriendlyDate(e.d) + '" onclick="qlEditEntry(' + a + ')">Edit</button>'
+        + '<button type="button" class="bw-act" aria-label="Delete ' + quickLogEscape(label) + ', ' + quickLogFriendlyDate(e.d) + '" onclick="qlDeleteEntry(this,' + a + ')">Delete</button>'
+        + '</span></div>' + notesLine + '</div>';
     }).join('');
   }
+  //     QUICK LOG DAY PICKER (8.53). Same days as the run sheet.
+  function qlRenderDate() {
+    var s = document.getElementById('qlDate'), b = document.getElementById('qlSaveBtn');
+    if (s) s.innerHTML = dayPickOptionsHTML(logDay());
+    if (b) b.textContent = _qlEdit ? 'Save changes' : 'Save Set';
+  }
+  function qlPickDate(k) { setLogDay(k, 'ql'); }
+  //  The plan week a date falls in, counted from this week.
+  function trainWeekOfDate(k) {
+    var d = parseDateKey(k), t = startOfToday(), md = addDays(d, -mondayIndex(d)), mt = addDays(t, -mondayIndex(t));
+    return Math.max(0, homeWeek() + Math.round((md - mt) / 6048e5));
+  }
+  //  The workout of a past date: the one logged on it, else the one planned.
+  function qlDayOn(k) {
+    var w = trainWeekOfDate(k), plan = splitWeekOf(w)[mondayIndex(parseDateKey(k))];
+    return dayDoneOnDate(k, w, plan) || (plan && SPLIT_DAYS[plan] && !SPLIT_DAYS[plan].rest ? plan : null);
+  }
+  function qlFind(exId, ts) { var h = sessions[exId] || []; for (var i = 0; i < h.length; i++) if (h[i] && h[i].quickLog && +h[i].ts === ts) return i; return -1; }
+  function qlEditEntry(exId, ts) {
+    var i = qlFind(exId, ts); if (i < 0) return;
+    var e = sessions[exId][i];
+    var form = document.getElementById('quicklogForm');
+    if (!form || form.style.display === 'none' || _quickLogExId !== exId) selectQuickLogLift(exId);
+    if (logDayOk(e.d)) setLogDay(e.d, 'ql');
+    _qlEdit = { exId: exId, ts: ts }; qlRenderDate();
+    var set = function(id, v) { var el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
+    set('qlWeight', e.weight); set('qlReps', e.reps); set('qlRpe', e.rpe); set('qlNotes', e.notes || '');
+    var c = document.getElementById('quicklogConfirm'); if (c) c.textContent = 'Changing the set from ' + quickLogFriendlyDate(e.d) + '.';
+    if (form && form.scrollIntoView) form.scrollIntoView({ block: 'start' });
+  }
+  function qlReplace(ed, w, r, rpe, notes, dk) {
+    syncFromDisk(); autoBackupOnce();
+    var i = qlFind(ed.exId, ed.ts); if (i < 0) return quickLogSet(ed.exId, w, r, rpe, notes, dk);
+    var e = sessions[ed.exId][i], k = dk < todayKey() ? dk : todayKey();
+    e.d = k; e.week = k === todayKey() ? currentTrainWeek : trainWeekOfDate(k); e.weight = w; e.reps = r;
+    var qd = k === todayKey() ? todayDayId() : qlDayOn(k); if (qd) e.day = qd; else delete e.day;
+    if (rpe != null) e.rpe = rpe; else delete e.rpe;
+    if (notes) e.notes = notes; else delete e.notes;
+    qlAfterChange();
+    return e;
+  }
+  //  Deleted at once, with Undo.
+  var _qlUndo = null;
+  function qlDeleteEntry(btn, exId, ts) {
+    syncFromDisk(); autoBackupOnce();
+    var i = qlFind(exId, ts); if (i < 0) { renderQuickLogRecent(); return; }
+    var e = sessions[exId].splice(i, 1)[0];
+    _qlUndo = { exId: exId, i: i, e: e };
+    if (_qlEdit && _qlEdit.exId === exId && _qlEdit.ts === ts) { _qlEdit = null; qlRenderDate(); }
+    qlAfterChange();
+    var c = document.getElementById('quicklogConfirm'); if (c) c.textContent = 'Set deleted.';
+    undoToast('Set from ' + quickLogFriendlyDate(e.d) + ' deleted.', 'qlUndoDelete()', function() { _qlUndo = null; });
+  }
+  function qlUndoDelete() {
+    var u = _qlUndo; _qlUndo = null; undoToastHide();
+    if (!u) return;
+    syncFromDisk();
+    var h = sessions[u.exId] = sessions[u.exId] || [];
+    if (qlFind(u.exId, +u.e.ts) < 0) h.splice(Math.min(u.i, h.length), 0, u.e);
+    qlAfterChange();
+    var c = document.getElementById('quicklogConfirm'); if (c) c.textContent = 'Set restored.';
+  }
+  function qlAfterChange() { saveSessions(); renderProgressView(); if (typeof renderRing === 'function') renderRing(); renderQuickLogRecent(); renderDayNavs(); }
 
     //     ACTIVE SESSION — survives a killed-and-reloaded tab, not just a
     //     hidden one. iOS can reclaim a backgrounded PWA's tab entirely; when
@@ -14665,7 +14770,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     { id: 'wnote', scr: 'training', isNew: 1, t: 'Write how it felt. It saves by date in the full calendar.', a: function() { return document.getElementById('workoutNotesWrap'); }, at: 'before' },
     { id: 'quicklog', scr: 'quicklog', isNew: 1, t: 'Pick any lift or type your own. Log as you go.', a: function() { return document.getElementById('qlAddExBtn'); }, at: 'before' },
     { id: 'progress', scr: 'calendar', isNew: 1, t: 'Your lifts by date. Pick an exercise to see its history.', a: function() { return document.querySelector('#progressHome .prog-seg'); }, at: 'after' },
-    { id: 'body', scr: 'calendar', isNew: 1, t: 'Log your weight here any day. Past days work too.', a: function() { return _progView === 'body' ? document.getElementById('bwForm') : null; }, at: 'before' },
+    { id: 'body', scr: 'calendar', isNew: 1, t: 'Log your weight here any day. Past days work too.', a: function() { return _progView === 'body' ? document.querySelector('#progView .day-nav[data-kind="bw"]') || document.getElementById('bwForm') : null; }, at: 'before' },
     { id: 'run', scr: 'running', t: 'Your running plan lives here. Log each run when you finish it.', a: function() { var h = document.getElementById('runHome'); return h && h.firstElementChild; }, at: 'before' },
     { id: 'food', scr: 'food', t: 'Weigh in here. Add meals below and your totals show under them.', a: function() { return document.getElementById('foodWeighTop'); }, at: 'after' },
     { id: 'style', scr: 'settings', isNew: 1, t: 'Follow a plan or train your own way. Switch under Set your maxes.', a: function() { return document.getElementById('settingsOpenBtn'); }, at: 'after' },
@@ -17251,9 +17356,17 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var u = document.getElementById('runUnits');
     if (!u) return;
     u.innerHTML = unitToggleHTML();
-    var card = document.getElementById('runTodayCard'), todayLog = runLogs[todayKey()], plan = plannedRunToday();
+    var lk = logDay(), past = lk !== todayKey(), kick = past ? logDayName(lk) : 'Today';
+    var card = document.getElementById('runTodayCard'), todayLog = runLogs[lk], plan = past ? null : plannedRunToday();
+    renderDayNavs();
     if (card) {
-      if (todayLog && todayLog.miles > 0) {
+      if (past) {
+        card.innerHTML = todayLog && todayLog.miles > 0
+          ? '<div class="today-card-kicker">' + kick + '</div><div class="today-card-title">' + runTypeLabel(todayLog.type) + ' ' + fmtDist(todayLog.miles) + '</div>'
+            + '<div class="today-card-meta">' + (todayLog.secs ? fmtDur(todayLog.secs) + ', ' + fmtPace(todayLog.secs, todayLog.miles) : 'Logged') + '</div>'
+            + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit this run</button>'
+          : '<button type="button" class="today-start run-log-big" onclick="openRunLog()">Log a run for ' + logDayName(lk) + '</button>';
+      } else if (todayLog && todayLog.miles > 0) {
         card.innerHTML = '<div class="today-card-kicker">Today</div><div class="today-card-title">' + runTypeLabel(todayLog.type) + ' ' + fmtDist(todayLog.miles) + '</div>'
           + '<div class="today-card-meta">' + (todayLog.secs ? fmtDur(todayLog.secs) + ', ' + fmtPace(todayLog.secs, todayLog.miles) : 'Logged') + '</div>'
           + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit today\'s run</button>';
@@ -17322,31 +17435,117 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (title) title.textContent = _rlDate === todayKey() ? 'Log a run' : (runLogs[_rlDate] ? 'Edit run, ' : 'Log a run, ') + fmtRunDate(parseDateKey(_rlDate));
     if (del) { del.hidden = !runLogs[_rlDate]; del.textContent = 'Delete this run'; delete del.dataset.arm; }
     if (!sel) return;
-    var ks = runPickDates(); if (ks.indexOf(_rlDate) < 0) ks.push(_rlDate);
-    sel.innerHTML = ks.map(function(k, i) { return '<option value="' + k + '"' + (k === _rlDate ? ' selected' : '') + '>' + (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtRunDate(parseDateKey(k))) + (runLogs[k] && runLogs[k].miles > 0 ? ', ' + fmtDist(runLogs[k].miles) + ' logged' : '') + '</option>'; }).join('');
+    sel.innerHTML = dayPickOptionsHTML(_rlDate, function(k) { return runLogs[k] && runLogs[k].miles > 0 ? ', ' + fmtDist(runLogs[k].miles) + ' logged' : ''; });
+  }
+  //     DAY NAVIGATION (8.53). Run, Quick Log and Body log for the day picked
+  //  on the strip at the top of the screen: the last 14 days on the strip, an
+  //  older day up to 6 weeks back on the date field. Never a day ahead. Leaving
+  //  the screen goes back to today.
+  var _logDay = null, _logWeekOff = 0, LOG_BACK_DAYS = 42, LOG_STRIP_DAYS = 14;
+  function logDayOk(k) { return !!k && !!parseDateKey(k) && k <= todayKey() && k >= shiftDateKey(todayKey(), -LOG_BACK_DAYS); }
+  function logDay() { return _logDay && logDayOk(_logDay) ? _logDay : todayKey(); }
+  function logDayName(k) { var d = parseDateKey(k); return PA_DOWS[mondayIndex(d)] + ' ' + MON3[d.getMonth()] + ' ' + d.getDate(); }
+  function logWeekOffOf(k) { var d = parseDateKey(k), t = startOfToday(); return Math.round((addDays(d, -mondayIndex(d)) - addDays(t, -mondayIndex(t))) / 6048e5); }
+  function logDayHas(kind, k) {
+    if (kind === 'run') return !!(runLogs[k] && runLogs[k].miles > 0);
+    if (kind === 'bw') return bodyweight[k] > 0;
+    return Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.quickLog && e.d === k; }); });
+  }
+  var LOG_KIND_WORD = { run: 'run logged', bw: 'weight logged', ql: 'sets logged' };
+  function dayNavHTML(kind) {
+    var t = todayKey(), sel = logDay(), t0 = startOfToday(), mon = addDays(t0, 7 * _logWeekOff - mondayIndex(t0));
+    var minStrip = shiftDateKey(t, -LOG_STRIP_DAYS), minOff = logWeekOffOf(minStrip);
+    var cells = WG_DOWS.map(function(dow, i) {
+      var d = addDays(mon, i), k = dateKeyOfRun(d), fut = k > t, old = k < minStrip, has = !fut && logDayHas(kind, k);
+      var say = PA_DOWS[i] + ', ' + WS_MONTHS[d.getMonth()] + ' ' + d.getDate() + (k === t ? ', today' : '') + (has ? ', ' + LOG_KIND_WORD[kind] : '') + (fut ? ', not yet' : '');
+      return '<button type="button" class="dn-day' + (k === sel ? ' picked' : '') + (k === t ? ' today' : '') + (has ? ' has' : '') + '" data-k="' + k + '"'
+        + (fut || old ? ' disabled' : '') + ' aria-pressed="' + (k === sel) + '" aria-label="' + paEsc(say) + '" onclick="setLogDay(\'' + k + '\',\'' + kind + '\')">'
+        + '<span class="dn-dow">' + dow.charAt(0) + '</span><span class="dn-date">' + d.getDate() + '</span><i class="dn-mark" aria-hidden="true"></i></button>';
+    }).join('');
+    return '<div class="dn-nav"><button type="button" class="dn-arr" aria-label="Earlier week" onclick="logWeekStep(-1,\'' + kind + '\')"' + (_logWeekOff <= minOff ? ' disabled' : '') + '>&#8249;</button>'
+      + '<div class="dn-days" role="group" aria-label="Pick the day to log">' + cells + '</div>'
+      + '<button type="button" class="dn-arr" aria-label="Later week" onclick="logWeekStep(1,\'' + kind + '\')"' + (_logWeekOff >= 0 ? ' disabled' : '') + '>&#8250;</button></div>'
+      + '<label class="dn-older">Older day <input type="date" class="dn-date-in" min="' + shiftDateKey(t, -LOG_BACK_DAYS) + '" max="' + t + '" value="' + sel + '" onchange="setLogDay(this.value,\'' + kind + '\')"></label>'
+      + (sel !== t ? '<div class="log-banner" role="status"><span>Logging for ' + logDayName(sel) + '</span><button type="button" class="log-banner-btn" onclick="setLogDay(null,\'' + kind + '\')">Back to today</button></div>' : '');
+  }
+  function renderDayNavs() {
+    document.querySelectorAll('.day-nav[data-kind]').forEach(function(h) {
+      var kind = h.dataset.kind, on = kind !== 'run' || runningEnabled;
+      h.hidden = !on; if (on) h.innerHTML = dayNavHTML(kind);
+    });
+  }
+  function logWeekStep(n, kind) {
+    var minOff = logWeekOffOf(shiftDateKey(todayKey(), -LOG_STRIP_DAYS));
+    _logWeekOff = Math.max(minOff, Math.min(0, _logWeekOff + n));
+    renderDayNavs();
+  }
+  //  A day ahead, or older than 6 weeks, is refused and today stays.
+  function setLogDay(k, kind) {
+    var msg = '';
+    if (k && !logDayOk(k)) { msg = k > todayKey() ? 'That day has not happened yet.' : 'Pick a day in the last 6 weeks.'; k = null; }
+    _logDay = k && k !== todayKey() ? k : null;
+    _logWeekOff = logWeekOffOf(logDay());
+    logDayChanged(kind);
+    if (msg) { var b = document.querySelector('.day-nav[data-kind="' + kind + '"] .dn-older'); if (b) b.insertAdjacentHTML('afterend', '<p class="dn-msg" role="alert">' + msg + '</p>'); }
+  }
+  function logDayChanged(kind) {
+    if (kind === 'ql') { var o = document.getElementById('qlOld'); if (o && o.style.display === 'none' && _logDay) toggleOldQuickLog(); if (typeof qlRenderDate === 'function') qlRenderDate(); }
+    if (kind === 'bw') { var k = logDay(); _bwForm = { d: k, v: bodyweight[k] > 0 ? String(bwShow(+bodyweight[k])) : '' }; renderProgressHome(); }
+    if (kind === 'run') renderRunHome();
+    renderDayNavs();
+  }
+  //  Leaving a screen goes back to today.
+  function logDayLeave() { if (_logDay || _logWeekOff) { _logDay = null; _logWeekOff = 0; _bwForm = null; } }
+  //  The Day picker's options: today and the 14 days before it, plus `sel`
+  //  when it is older (an entry being edited). Shared by Run, Quick Log, Body.
+  function dayPickOptionsHTML(sel, note) {
+    var ks = runPickDates(); if (sel && ks.indexOf(sel) < 0) ks.push(sel);
+    return ks.map(function(k, i) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtRunDate(parseDateKey(k))) + (note ? note(k) : '') + '</option>'; }).join('');
   }
   //  A day with a run loads it to edit. A day without keeps what was typed.
   function rlPickDate(k) {
     if (!parseDateKey(k) || runDateIsFuture(k)) return;
     saveRunNote();
+    if (logDayOk(k)) { _logDay = k === todayKey() ? null : k; _logWeekOff = logWeekOffOf(logDay()); renderDayNavs(); }
     if (runLogs[k]) { openRunLog(null, k); return; }
     _rlDate = k; renderRunLogDate(); renderRunNote();
   }
   function deleteQuickRun() {
     var k = _rlDate, del = document.getElementById('rlDel');
     if (!k || !runLogs[k]) return;
-    //  Two taps, so a stray tap never deletes a run. Its note stays stored.
-    if (del && !del.dataset.arm) { del.dataset.arm = '1'; del.textContent = 'Tap again to delete the ' + fmtRunDate(parseDateKey(k)) + ' run'; return; }
+    //  Deleted at once, with Undo. Its note stays stored.
+    _runUndo = { k: k, v: runLogs[k] };
     delete runLogs[k];
     persistRunLogs();
     closeRunLog(true);
     var sv = document.getElementById('runSaved'); if (sv) sv.textContent = 'Run deleted.';
+    runAfterChange();
+    undoToast('Deleted the ' + fmtRunDate(parseDateKey(k)) + ' run.', 'runUndoDelete()', function() { _runUndo = null; });
+  }
+  var _runUndo = null;
+  function runAfterChange() {
     if (typeof rerenderRunSurfaces === 'function') { try { rerenderRunSurfaces(); } catch(e) {} }
+    if (typeof renderRunHome === 'function') { try { renderRunHome(); } catch(e) {} }
     if (typeof renderToday === 'function') renderToday();
   }
+  function runUndoDelete() {
+    var u = _runUndo; _runUndo = null; undoToastHide();
+    if (!u || runLogs[u.k]) return;
+    runLogs[u.k] = u.v; persistRunLogs(); runAfterChange();
+  }
+  //  One Undo bar for Run and Quick Log deletes, 5 seconds.
+  var _undoT = 0;
+  function undoToast(text, call, gone) {
+    var t = document.getElementById('swapToast'); if (!t) return;
+    t.innerHTML = '<span>' + paEsc(text) + '</span><button type="button" class="swap-undo" onclick="' + call + '">Undo</button>';
+    t.style.display = 'flex';
+    clearTimeout(_undoT); clearTimeout(_swapToastT);
+    _undoT = setTimeout(function() { t.style.display = 'none'; if (gone) gone(); }, 5000);
+  }
+  function undoToastHide() { clearTimeout(_undoT); var t = document.getElementById('swapToast'); if (t) t.style.display = 'none'; }
   function openRunLog(type, dateKey) {
     if (!runningEnabled) return;
-    _rlDate = dateKey && parseDateKey(dateKey) ? dateKey : todayKey();
+    _rlDate = dateKey && parseDateKey(dateKey) ? dateKey : logDay();
     renderRunLogDate();
     var today = runLogs[_rlDate], plan = _rlDate === todayKey() ? plannedRunToday() : null;
     _rlType = type || (today && today.type) || (plan && plan.type) || runLastType || 'easy';
@@ -18024,7 +18223,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       + (best ? tile('+' + fmtNum(wNum(best.gain)) + ' ' + wLbs(), best.name) : tile('None yet', 'Log a lift to see this', true))
       + (bwTxt ? tile(bwTxt.v, 'Bodyweight ' + bwTxt.l) : tile('None yet', 'Add your weight to see this', true, 'progAddWeight()'));
   }
-  function setProgView(v) { _progView = v; _progMore = false; renderProgressHome(); }
+  function setProgView(v) { if (v !== _progView) logDayLeave(); _progView = v; _progMore = false; renderProgressHome(); }
   function setProgEx(id) { _progEx = id; _progMore = false; renderProgressHome(); }
   function toggleProgMore() { _progMore = !_progMore; renderProgressHome(); }
   function toggleProgAll() {
@@ -18081,7 +18280,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       //  8.31: weight history. Add or fix any past day; one weight per date.
       var bw = bwSeries(), U = bwUnit();
       var conv = bw.map(function(p) { return { k: p.k, y: bwShow(p.y) }; });
-      html = bwFormHTML();
+      html = '<div class="day-nav" id="dayNavBw" data-kind="bw">' + dayNavHTML('bw') + '</div>' + bwFormHTML();
       if (!bw.length) html += '<div class="prog-empty bw-none">No weight logged yet. Add one above.</div>';
       else {
         var avg = bwAvg7(conv), f = conv[0], z = conv[conv.length - 1];
@@ -18133,13 +18332,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function bwShow(lb) { return bwUnit() === 'kg' ? Math.round(lb / LB_PER_KG * 10) / 10 : Math.round(lb * 10) / 10; }
   function bwRangeText() { return bwUnit() === 'kg' ? Math.ceil(BW_MIN_LB / LB_PER_KG) + ' and ' + Math.floor(BW_MAX_LB / LB_PER_KG) + ' kg' : BW_MIN_LB + ' and ' + BW_MAX_LB + ' lb'; }
   function bwFormHTML() {
-    var f = _bwForm || { d: todayKey(), v: '' };
+    var f = _bwForm || { d: logDay(), v: '' };
     if (f.v === '' && bodyweight[f.d] > 0) f.v = String(bwShow(+bodyweight[f.d]));
     _bwForm = f;
     var has = bodyweight[f.d] > 0;
     return '<form class="bw-form" id="bwForm" onsubmit="event.preventDefault();bwSave()" novalidate>'
       + '<div class="today-label bw-h">Add weight</div>'
-      + '<div class="bw-fields"><div class="quicklog-field"><label for="bwDate">Date</label><input type="date" id="bwDate" max="' + todayKey() + '" value="' + f.d + '" onchange="bwPickDate(this.value)"></div>'
+      + '<div class="bw-fields"><div class="quicklog-field"><label for="bwDate">Day</label><select class="run-input rl-date" id="bwDate" onchange="bwPickDate(this.value)">' + dayPickOptionsHTML(f.d, function(k) { return bodyweight[k] > 0 ? ', ' + fmtNum(bwShow(+bodyweight[k])) + ' ' + bwUnit() : ''; }) + '</select></div>'
       + '<div class="quicklog-field"><label for="bwVal">Weight (' + bwUnit() + ')</label><input type="number" inputmode="decimal" step="0.1" id="bwVal" value="' + styleEsc(f.v) + '" oninput="_bwForm.v=this.value" aria-describedby="bwMsg"></div></div>'
       + '<button type="submit" class="today-start bw-save">Save</button>'
       + '<div class="bw-msg" id="bwMsg" role="status" aria-live="polite">' + (has ? 'This date has ' + fmtNum(bwShow(+bodyweight[f.d])) + ' ' + bwUnit() + '. Save replaces it.' : '') + '</div>'
@@ -18151,6 +18350,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function bwPickDate(v) {
     var d = parseDateKey(v) ? v : todayKey();
+    if (logDayOk(d)) { _logDay = d === todayKey() ? null : d; _logWeekOff = logWeekOffOf(logDay()); }
     _bwForm = { d: d, v: bodyweight[d] > 0 ? String(bwShow(+bodyweight[d])) : '' };
     bwRerender('bwDate');
     if (d > todayKey()) bwSay('That day has not happened yet. Pick today or an earlier day.');
@@ -18168,12 +18368,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (lb < BW_MIN_LB - 0.05 || lb > BW_MAX_LB + 0.05) return bwSay('Enter a weight between ' + bwRangeText() + '.');
     bodyweight[d] = Math.round(Math.min(BW_MAX_LB, Math.max(BW_MIN_LB, lb)) * 10) / 10;
     persistBodyweight();
-    _bwForm = { d: todayKey(), v: '' };
+    _bwForm = null;
     bwAfterChange();
     bwSay('Saved ' + fmtNum(bwShow(bodyweight[d])) + ' ' + bwUnit() + ' for ' + shortDate(d) + '.');
   }
   function bwEdit(k) {
     if (!(bodyweight[k] > 0)) return;
+    if (logDayOk(k)) { _logDay = k === todayKey() ? null : k; _logWeekOff = logWeekOffOf(logDay()); }
     _bwForm = { d: k, v: String(bwShow(+bodyweight[k])) };
     bwRerender('bwVal');
     var f = document.getElementById('bwForm'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
@@ -19045,6 +19246,7 @@ function goTab(t) {
     return;
   }
   if (MAIN_TABS.indexOf(t) === -1) t = 'today';
+  if (document.body && document.body.dataset.tab !== t && typeof logDayLeave === 'function') { logDayLeave(); setTimeout(function() { try { renderDayNavs(); } catch(e) {} }, 0); }
   //  Run is hidden unless switched on in Settings.
   var owner = tabBarOwner(t);
   document.querySelectorAll('.tabbar-btn[data-tab]').forEach(function(b) {
@@ -19705,7 +19907,7 @@ function renderPlanActive() {
   var day = paOn() ? paViewedDay() : null;
   var list = day ? paList(day) : [];
   document.querySelectorAll('#plan .lift-row.pa-cur, #plan .lift-row.pa-fin, #plan .lift-row.pa-listed').forEach(function(r) { r.classList.remove('pa-cur', 'pa-details', 'pa-fin', 'pa-listed'); });
-  if (!day || !list.length) { paWeekHome(); host.hidden = true; host.innerHTML = ''; PA.html = null; document.body.classList.remove('pa-on'); return; }
+  if (!day || !list.length) { paAfterPlace(''); paWeekHome(); host.hidden = true; host.innerHTML = ''; PA.html = null; document.body.classList.remove('pa-on'); return; }
   document.body.classList.add('pa-on');
   if (PA.day !== day) { PA.day = day; PA.ex = null; PA.slot = null; PA.key = null; PA.warm = false; PA.details = false; }
   var ex = PA.ex && list.filter(function(x) { return x.id === PA.ex; })[0];
@@ -19724,7 +19926,7 @@ function renderPlanActive() {
     + (downWeekOpen() ? '<p class="pa-down">Down week. Weights are about 15 percent lighter this week on purpose.</p>' : '')
     + restoreLineHTML(day, 'on-blue')
     + '<p class="pa-sum">' + [mins ? mins + ' min' : '', list.length + (list.length === 1 ? ' lift' : ' lifts'), moves].filter(Boolean).join(' · ') + '</p>'
-    + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>';
+    + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>' + liftBannerHTML();
   //  Every lift in plan order, always: a finished lift with its check mark,
   //  the open lift as the card, the rest a tap away. A tap never moves a lift.
   var liftHTML = function(x) {
@@ -19745,6 +19947,7 @@ function renderPlanActive() {
   var at = ex ? list.indexOf(ex) : list.length;
   var finHTML = list.slice(0, at).map(liftHTML).join(''), afterHTML = list.slice(at + 1).map(liftHTML).join('');
   if (!ex) {
+    paAfterPlace('');
     paWeekHome();
     host.innerHTML = head + '<div class="pa-body">' + finHTML + '<div class="pa-done"><h3 class="pa-name">Every set is in</h3><p>' + list.length + ' lifts logged for ' + paEsc(d.title || 'this day') + '. Tap any lift to change a set.</p><button type="button" class="pa-log pa-fin-btn" id="paFinishBtn" onclick="finDone()">Done</button></div></div>';
     PA.html = null;
@@ -19817,14 +20020,25 @@ function renderPlanActive() {
     + '</div>' + warmHTML
     + '<div class="pa-links2">' + (isLogged ? '<button type="button" class="pa-link" onclick="paDelete()">Delete set ' + n + '</button>' : '')
     + '<button type="button" class="pa-link" aria-expanded="' + PA.details + '" onclick="paToggle(\'details\')">' + (PA.details ? 'Hide details' : 'Notes and details') + '</button></div>'
-    + '</section>' + afterHTML
-    + (finSession(day).sets ? '<button type="button" class="pa-done-btn" id="paDoneBtn" onclick="finDone()" aria-label="Done. Finish this workout">Done</button>' : '')
-    + '</div>';
+    + '</section>';
+  var tail = afterHTML + (finSession(day).sets ? '<button type="button" class="pa-done-btn" id="paDoneBtn" onclick="finDone()" aria-label="Done. Finish this workout">Done</button>' : '');
+  //  Notes and details open: the lifts after this one follow the details
+  //  row, so the details sit right under their own lift.
+  var split = !!(PA.details && row);
+  html += (split ? '' : tail) + '</div>';
   if (html !== PA.html || host.hidden) { paWeekHome(); host.innerHTML = html; PA.html = html; }
+  paAfterPlace(split ? tail : '', row);
   host.hidden = false;
   paWeekUp();
   PA.msg = '';
   if (PA.flash) { var f = PA.flash; setTimeout(function() { if (PA.flash === f) PA.flash = null; }, 400); }
+}
+function paAfterPlace(h, row) {
+  var a = document.getElementById('paAfter');
+  if (!h || !row) { if (a) a.remove(); return; }
+  if (!a) { a = document.createElement('div'); a.id = 'paAfter'; a.className = 'pa pa-after'; }
+  if (row.nextSibling !== a) row.parentNode.insertBefore(a, row.nextSibling);
+  if (a.innerHTML !== h) a.innerHTML = h;
 }
 function paStep(k, dir) {
   PA.draft = true;
@@ -20178,7 +20392,18 @@ function setNotSavedMsg() {
   var d = parseDateKey(liftLogDate()), name = d ? PA_DOWS[mondayIndex(d)] : 'this day';
   return 'That set did not save to ' + name + ', because this screen shows a different day. Pick ' + name + ' on the week strip and log it again.';
 }
-function liftLogDate() { var i = _selSlot; return i != null && currentTrainWeek === homeWeek() && slotWhen(i) === 'past' ? dateKeyOfRun(slotDate(currentTrainWeek, i)) : todayKey(); }
+function liftLogDate() {
+  //  This week: the picked past day. A past week: its picked day, or the same weekday as today there.
+  var w = currentTrainWeek, i = w === homeWeek() ? _selSlot : w < homeWeek() ? selSlot() : null;
+  if (i == null) return todayKey();
+  var k = dateKeyOfRun(slotDate(w, i));
+  return k < todayKey() ? k : todayKey();
+}
+function liftBannerHTML() {
+  var k = liftLogDate();
+  return k === todayKey() ? '' : '<div class="log-banner" role="status"><span>Logging for ' + logDayName(k) + '</span><button type="button" class="log-banner-btn" onclick="liftBackToToday()">Back to today</button></div>';
+}
+function liftBackToToday() { _selSlot = null; viewWeek(homeWeek()); if (typeof wsSyncLift === 'function') wsSyncLift(); renderPlanActive(); }
 function splitWeekOf(w) {
   var t = SPLIT_TEMPLATES[activeSplitId] || SPLIT_TEMPLATES.arnold, mv = (typeof weekMoves === 'object' && weekMoves) ? weekMoves[w] : null;
   return Array.isArray(mv) && mv.length === 7 && mv.slice().sort().join() === t.week.slice().sort().join() ? mv : t.week;
@@ -20196,7 +20421,28 @@ function wsTodayDay() {
   return n;
 }
 //  On a rest day too, as Today offers the next workout under the rest line.
-function slotDayId(i) { return slotWhen(i) === 'today' ? (wsTodayDay() || splitWeekOf(currentTrainWeek)[i]) : splitWeekOf(currentTrainWeek)[i]; }
+function slotDayId(i) { return slotWhen(i) === 'today' ? (wsTodayDay() || splitWeekOf(currentTrainWeek)[i]) : slotShow(i).id; }
+//  The workout logged on a date of this week, the planned one first. Null when none.
+function dayDoneOnDate(k, w, plan) {
+  var any = Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === k && e.week === w && !e.quickLog; }); });
+  if (!any) return null;
+  var ids = []; try { ids = splitDayIds(); } catch(e) {}
+  if (plan && ids.indexOf(plan) > 0) { ids.splice(ids.indexOf(plan), 1); ids.unshift(plan); }
+  return ids.filter(function(d) { return SPLIT_DAYS[d] && !SPLIT_DAYS[d].rest && hasLogsForDay(d, w, k, k); })[0] || null;
+}
+//  What a slot shows: on a day gone by this week, the workout really done on
+//  that date (a rest day or a moved day included), counted on that date only.
+//  A planned day done on another past date shows as not done here (done
+//  today, it keeps its mark here until today is over, as in 8.39.1). Other weeks
+//  keep the plan, as back filled sets there carry the date they were typed.
+function slotShow(i) {
+  var w = currentTrainWeek, plan = splitWeekOf(w)[i], a = dateKeyOfRun(slotDate(w, 0)), z = dateKeyOfRun(slotDate(w, 6));
+  if (w !== homeWeek() || slotWhen(i) !== 'past') return { id: plan, k0: a, k1: z };
+  var k = dateKeyOfRun(slotDate(w, i)), real = dayDoneOnDate(k, w, plan);
+  if (real) return { id: real, k0: k, k1: k, off: real !== plan };
+  var elsewhere = plan && plan !== 'rest' && weekDatesOf(w).some(function(d, j) { return j !== i && d < todayKey() && dayDoneOnDate(d, w, splitWeekOf(w)[j]) === plan; });
+  return elsewhere ? { id: plan, k0: k, k1: k } : { id: plan, k0: a, k1: z };
+}
 function dayWord(dayId) {
   if (currentTrainWeek === homeWeek() && dayId === todayDayId()) return 'today';
   var i = splitWeekOf(currentTrainWeek).indexOf(dayId);
@@ -20265,10 +20511,12 @@ function renderWeekGlance() {
   var a = slotDate(w, 0), z = slotDate(w, 6);
   var range = MON3[a.getMonth()] + ' ' + a.getDate() + ' to ' + (a.getMonth() === z.getMonth() ? '' : MON3[z.getMonth()] + ' ') + z.getDate();
   var cells = week.map(function(id, i) {
-    var d = SPLIT_DAYS[id] || {}, rest = id === 'rest' || d.rest, when = slotWhen(i), dt = slotDate(w, i);
+    var when = slotWhen(i), dt = slotDate(w, i), sh = when === 'today' ? null : slotShow(i);
+    if (sh) id = sh.id;
+    var d = SPLIT_DAYS[id] || {}, rest = id === 'rest' || d.rest;
     var done = false, short = false, part = false;
     //  A mark needs sets logged on this week's dates, and today's only on today.
-    var k0 = when === 'today' ? todayKey() : dateKeyOfRun(a), k1 = when === 'today' ? todayKey() : dateKeyOfRun(z);
+    var k0 = sh ? sh.k0 : todayKey(), k1 = sh ? sh.k1 : todayKey();
     try {
       done = !rest && dayDoneOn(id, w, k0, k1);
       part = !rest && !done && hasLogsForDay(id, w, k0, k1);
@@ -20384,7 +20632,7 @@ document.addEventListener('keydown', function(e) {
 //  The card for a day that is not today: the plan for a day ahead, what was
 //  logged on a day gone by, or rest.
 function wsPreviewHTML(sel) {
-  var w = currentTrainWeek, id = splitWeekOf(w)[sel], dd = SPLIT_DAYS[id] || {}, rest = id === 'rest' || dd.rest;
+  var w = currentTrainWeek, sh = slotShow(sel), id = sh.id, dd = SPLIT_DAYS[id] || {}, rest = id === 'rest' || dd.rest;
   var when = slotWhen(sel), dt = slotDate(w, sel);
   var kick = '<p class="tb-kick">' + PA_DOWS[sel] + ', ' + MON3[dt.getMonth()] + ' ' + dt.getDate() + '</p>';
   if (rest) {
@@ -20400,7 +20648,7 @@ function wsPreviewHTML(sel) {
       + '<p class="tb-quiet">Planned for ' + PA_DOWS[sel] + '</p>';
   }
   var done = list.map(function(x) {
-    var e = null; try { var wr = weekRangeKeys(w); e = (getHistory(x.id) || []).filter(function(h) { return h.week === w && !h.quickLog && h.weight != null && entryForDay(h, id) && (w !== homeWeek() || (h.d && h.d >= wr[0] && h.d <= wr[1])); }).pop() || null; } catch(err) {}
+    var e = null; try { e = (getHistory(x.id) || []).filter(function(h) { return h.week === w && !h.quickLog && h.weight != null && entryForDay(h, id) && (w !== homeWeek() || (h.d && h.d >= sh.k0 && h.d <= sh.k1)); }).pop() || null; } catch(err) {}
     var n = e && entryForDay(e, id) ? finSets(e).length : 0;
     return n ? '<li>' + paEsc(activeVariant(x)) + ' <span>' + n + (n === 1 ? ' set' : ' sets') + '</span></li>' : '';
   }).join('');

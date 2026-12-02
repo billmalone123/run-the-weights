@@ -163,13 +163,14 @@ with sync_playwright() as p:
         pg.fill('#rlDist', '5'); pg.click('#runLogSheet button:text-is("Save")'); pg.wait_for_timeout(300)
         runs = pg.evaluate("JSON.parse(localStorage.monk_run_logs_v1)")
         check(L + ': the edit saves under Monday, week now 9.5 miles', runs['2026-11-16']['miles'] == 5 and len(runs) == 2 and abs(pg.evaluate("runWeekStats().miles") - 9.5) < 1e-9, runs)
-        # Delete Tuesday's run: two taps.
+        # Delete Tuesday's run (8.53: deleted at once, with Undo).
         pg.click('.run-edit[aria-label*="Nov 17"]'); pg.wait_for_timeout(200)
-        pg.click('#rlDel'); pg.wait_for_timeout(100)
-        check(L + ': one tap on Delete asks again and deletes nothing', '2026-11-17' in pg.evaluate("JSON.parse(localStorage.monk_run_logs_v1)"))
         pg.click('#rlDel'); pg.wait_for_timeout(300)
         runs = pg.evaluate("JSON.parse(localStorage.monk_run_logs_v1)")
-        check(L + ': the second tap deletes only Tuesday, week back to 1 run, 5 miles', list(runs) == ['2026-11-16'] and pg.evaluate("runWeekStats()") == {'runs': 1, 'miles': 5}, runs)
+        check(L + ': Delete removes only Tuesday, week back to 1 run, 5 miles, Undo offered', list(runs) == ['2026-11-16'] and pg.evaluate("runWeekStats()") == {'runs': 1, 'miles': 5} and pg.is_visible('#swapToast .swap-undo'), runs)
+        pg.click('#swapToast .swap-undo'); pg.wait_for_timeout(200)
+        check(L + ': Undo brings Tuesday back', '2026-11-17' in pg.evaluate("JSON.parse(localStorage.monk_run_logs_v1)") and pg.evaluate("runWeekStats().runs") == 2)
+        pg.click('.run-edit[aria-label*="Nov 17"]'); pg.wait_for_timeout(200); pg.click('#rlDel'); pg.wait_for_timeout(300); pg.evaluate("undoToastHide()")
         check(L + ': a future date cannot be saved', pg.evaluate("rlPickDate('2026-11-20'),_rlDate") != '2026-11-20')
         check(L + ': no page errors', not errs, errs)
         ctx.close()

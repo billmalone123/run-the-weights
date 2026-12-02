@@ -17,7 +17,7 @@ with sync_playwright() as p:
     check('Progress stat card None yet is a button, 44 px or more', t and t[0]=='BUTTON' and 'None yet' in t[1] and t[2]>=44, t)
     pg.click('#progTiles .prog-tile-btn'); pg.wait_for_timeout(400)
     check('stat card opens the Add weight form on Body', pg.evaluate("_progView==='body' && document.activeElement.id==='bwVal' && !!document.getElementById('bwForm').offsetParent"))
-    f=pg.evaluate("[document.getElementById('bwDate').value,document.getElementById('bwDate').max,document.getElementById('bwVal').value,document.querySelector('label[for=bwVal]').innerText]")
+    f=pg.evaluate("[document.getElementById('bwDate').value,[...document.querySelectorAll('#bwDate option')].map(o=>o.value).sort().pop(),document.getElementById('bwVal').value,document.querySelector('label[for=bwVal]').innerText]")
     check('form: date defaults to today, no later than today, weight in lb', f==['2026-11-19','2026-11-19','','Weight (lb)'], f)
     sz=pg.evaluate("[...document.querySelectorAll('#bwDate,#bwVal,#bwForm .bw-save')].map(e=>Math.round(e.getBoundingClientRect().height))")
     check('form fields and Save are 44 px', all(x>=44 for x in sz), sz)
@@ -61,7 +61,8 @@ with sync_playwright() as p:
     w3=pg.evaluate("document.querySelector('.bw-week').innerText")
     check('week to week line updates when a past week is added', 'down 3.6 lb from last week' in w3, w3)
     # future and range
-    pg.evaluate("document.getElementById('bwDate').value='2026-11-25'"); pg.fill('#bwVal','180'); pg.click('#bwForm .bw-save'); pg.wait_for_timeout(200)
+    #  8.53: the Day picker offers no day ahead; a future date sent to the form is still refused.
+    pg.evaluate("bwPickDate('2026-11-25')"); pg.fill('#bwVal','180'); pg.click('#bwForm .bw-save'); pg.wait_for_timeout(200)
     check('future date blocked with a plain message', '2026-11-25' not in pg.evaluate(BW) and 'not happened yet' in pg.evaluate("document.getElementById('bwMsg').innerText"), pg.evaluate("document.getElementById('bwMsg').innerText"))
     for v,ok in (('49',0),('701',0),('abc',0),('50',1),('700',1)):
         pg.evaluate("bwPickDate('2026-11-05')"); pg.fill('#bwVal',v) if v!='abc' else pg.evaluate("document.getElementById('bwVal').value=''"); pg.click('#bwForm .bw-save'); pg.wait_for_timeout(150)
@@ -116,7 +117,7 @@ with sync_playwright() as p:
     check('no Body tip on the Lifts view', not pg.evaluate("!!document.getElementById('tipBox')"))
     pg.click('#progTabBody'); pg.wait_for_timeout(200); pg.evaluate("tipSchedule(0)"); pg.wait_for_timeout(300)
     tip=pg.evaluate("(()=>{const t=document.getElementById('tipBox');return t?[t.innerText,t.nextElementSibling&&t.nextElementSibling.id]:null})()")
-    check('Body tip shows once on first visit, by the form', tip and tip[0].startswith('Log your weight here any day. Past days work too.') and tip[1]=='bwForm', tip)
+    check('Body tip shows once on first visit, by the form', tip and tip[0].startswith('Log your weight here any day. Past days work too.') and tip[1] in ('bwForm','dayNavBw'), tip)  # 8.53: above the Body day strip
     txt='Log your weight here any day. Past days work too.'
     check('tip under 15 words, no dashes', len(txt.split())<15 and '-' not in txt and '—' not in txt)
     pg.click('#tipBox .tip-ok'); pg.wait_for_timeout(200)
