@@ -1,10 +1,11 @@
 # Branch tracker
 
-Updated 2026-12-02: fix-reopen-order-runs shipped to master as 8.52 (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-final-2 (c2cacca, 8.49, v149), pre-final (9d6fa4b, 8.48, v146), pre-group1 (c903bde, 8.43, v130), pre-8.43 (a99bb41), pre-install-notice (5f92cfc), pre-launch-8.39 (6611d66).
+Updated 2026-12-02: fix-backfill-offplan shipped to master as 8.53 (see ~/Desktop/RTW-queue/OVERNIGHT_LOG.md). Live site: runtheweights.vercel.app (master). Previews sit behind Vercel login. Rollback tags: pre-final-2 (c2cacca, 8.49, v149), pre-final (9d6fa4b, 8.48, v146), pre-group1 (c903bde, 8.43, v130), pre-8.43 (a99bb41), pre-install-notice (5f92cfc), pre-launch-8.39 (6611d66).
 
 | Branch | Commit | Build label | Cache | Status | Preview URL |
 |---|---|---|---|---|---|
-| master | b210310 | 8.52 | v152 | Live, matches origin. Holds every branch below marked Merged. Live serves monk-mode-v152 and Version 8.52 | https://runtheweights.vercel.app |
+| master | c16db60 | 8.53 | v153 | Live, matches origin. Holds every branch below marked Merged. Live serves monk-mode-v153 and Version 8.53 | https://runtheweights.vercel.app |
+| fix-backfill-offplan | c16db60 | 8.53 | v153 | Merged into master on 2026-12-02 (fast forward from b210310). Day strip and Logging for banner on Run, Quick Log, Body and Lift; off plan days show their real workout with View and Reopen; Notes and details under its lift. t854 220/0 on all four splits. Rollback: git push --force origin 'b210310:master' | https://runtheweights-5ng0lehcx-billmalone123s-projects.vercel.app |
 | fix-reopen-order-runs | b210310 | 8.52 | v152 | Merged into master on 2026-12-02 (fast forward from 755b2c1). Reopen on a past day saves sets under that day's date; lifts stay in plan order; Run sheet Day picker (14 days), edit and delete past runs. t853 128/0 on all four splits | https://runtheweights-b7civrcdj-billmalone123s-projects.vercel.app |
 | fix-details-visible | 572c806 | | v144 | Merged into master on 2026-12-01 (8.51, 755b2c1, v151). Notes and details showed nothing on exercise 2 and later on the Lift card (the row body stayed collapsed). t851 20/0 on all four splits | https://runtheweights-m1h1bxcyd-billmalone123s-projects.vercel.app |
 | reopen-workout | 68d4f4f | 8.50 | v148 | Merged into master on 2026-12-01 (8.51, 755b2c1, v151). From local master 9ced357. Undo for 10 s after DONE and Finish, Reopen workout on the summary and Today, disabled after START BLOCK 2. t852 85/0 on all four splits | https://runtheweights-gqv30wyoz-billmalone123s-projects.vercel.app |
