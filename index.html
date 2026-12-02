@@ -3372,6 +3372,8 @@ html.food-off .tabbar { grid-template-columns: repeat(4, 1fr) !important; }
 .rl-field { margin-bottom: 12px; }
 .rl-field label { display: block; font-size: var(--fs-2); font-weight: 600; margin-bottom: 6px; }
 .rl-row { display: flex; align-items: center; gap: 8px; }
+.rl-date { width: 100%; min-height: 44px; box-sizing: border-box; }
+.run-edit { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; font: inherit; color: var(--ultramarine); text-decoration: underline; cursor: pointer; }
 .rl-row .run-input { flex: 1; min-width: 0; min-height: 48px; font-size: var(--fs-3); }
 .rl-colon { font-size: var(--fs-4); font-weight: 700; }
 .rl-pace { font-size: var(--fs-3); font-weight: 700; min-height: 1.4em; margin-bottom: 10px; }
@@ -3970,6 +3972,9 @@ body:not(.running) #tab-running > :not(#runOff):not(.rtwh) { display: none !impo
 .pa-done { background: var(--s834-surface); border-radius: 24px; padding: 18px; font-size: 15px; color: var(--ink); }
 .pa-done .pa-name { margin-bottom: 6px; }
 body.pa-on #plan .lift-row.pa-fin { display: none !important; }
+/* The card area lists every lift in plan order, so the day's own rows only show for Notes and details. */
+body.pa-on #plan .lift-row.pa-listed:not(.pa-cur.pa-details) { display: none !important; }
+.pa-lift-next .pa-ck { border: 2px solid var(--s834-muted); background: transparent; }
 .pa-week { padding-top: 16px; }
 .pa-week .lift-toolbar { margin-top: 0; }
 /* 8.34 Part 3: finish card */
@@ -4230,6 +4235,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   <div class="settings-modal-card run-log-sheet" role="dialog" aria-modal="true" aria-labelledby="runLogTitle">
     <div class="settings-modal-title" id="runLogTitle">Log a run</div>
     <div class="rl-field">
+      <label for="rlDate">Day</label>
+      <select class="run-input rl-date" id="rlDate" onchange="rlPickDate(this.value)"></select>
+    </div>
+    <div class="rl-field">
       <label for="rlDist">Distance</label>
       <div class="rl-row"><input class="run-input" id="rlDist" type="text" inputmode="decimal" autocomplete="off" oninput="updateRunLogPace()" placeholder="3.1">
         <div class="run-units" role="group" aria-label="Distance unit" id="rlUnits"></div></div>
@@ -4255,6 +4264,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="rl-msg" id="rlMsg" role="alert"></div>
     <button type="button" class="today-start" onclick="saveQuickRun()">Save</button>
     <button type="button" class="settings-cancel-btn" onclick="closeRunLog()">Cancel</button>
+    <button type="button" class="settings-cancel-btn" id="rlDel" hidden onclick="deleteQuickRun()">Delete this run</button>
   </div>
 </div>
 <!-- SWAP SHEET. Three like for like options first, everything else one tap away. -->
@@ -5746,7 +5756,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.51</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.52</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -8178,7 +8188,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     wEl.value = w > 0 ? w : ''; rEl.value = r;
     clearTimeout(_autoSaveT[ex.id]);
     autoSaveExercise(ex.id, false);
-    if (!slotLogged(ex, slot)) { renderGuided('That set did not save. Check the weight and try again.'); return; }
+    if (!slotLogged(ex, slot)) { renderGuided(setNotSavedMsg()); return; }
     renderLiftRowState(ex);
     //  Rest after every set except the very last one of the workout.
     var lastSetOfEx = _g.n >= shownSets(ex.id), lastEx = _g.i >= _g.list.length - 1;
@@ -11135,7 +11145,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     syncFromDisk();
     autoBackupOnce();
     var hist = sessions[exId] = sessions[exId] || [];
-    var t = todayKey();
+    //  A past day picked on the week strip (Log for this day, or a reopened
+    //  workout) saves under that day's own date, never today's.
+    var t = typeof liftLogDate === 'function' ? liftLogDate() : todayKey(), onPast = t !== todayKey();
     // Key the entry by TRAINING WEEK, not by date — so logging one week never
     // overwrites another (even when you back-fill several weeks on the same day).
     // Quick Log entries (quickLog: true) are skipped here — they're appended,
@@ -11149,7 +11161,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  session still going after midnight (before 5 am) keeps writing to the
     //  entry it started on yesterday.
     var idx = -1, yest = (function() { var y = new Date(); y.setDate(y.getDate() - 1); return y.getFullYear() + '-' + (y.getMonth() < 9 ? '0' : '') + (y.getMonth() + 1) + '-' + (y.getDate() < 10 ? '0' : '') + y.getDate(); })();
-    var lateNight = new Date().getHours() < 5;
+    var lateNight = !onPast && new Date().getHours() < 5;
     var lday = rowDayOf(exId);
     for (var i = hist.length - 1; i >= 0; i--) {
       //  Old entries with no variant field read as the exercise's own name.
@@ -14692,7 +14704,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     return tipsSeen;
   }
   function tipFirstLift() {
-    var rows = document.querySelectorAll('#tab-training .lift-row');
+    //  On the card layout the lifts are the card list (8.52), the day rows stay hidden.
+    var rows = document.querySelectorAll('#planActive .pa-lift-done, #planActive .pa-card, #tab-training .lift-row');
     for (var i = 0; i < rows.length; i++) if (rows[i].offsetParent) return rows[i];
     return null;
   }
@@ -17285,7 +17298,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         tb.innerHTML = '<table class="prog-table run-table"><thead><tr><th scope="col">Date</th><th scope="col">Distance</th><th scope="col">Time</th><th scope="col">Pace</th><th scope="col">Type</th></tr></thead><tbody>'
           + shown.map(function(k) { var e = runLogs[k];
               var nt = runNoteFor(k);
-              return '<tr' + (nt ? ' class="has-note"' : '') + '><td>' + shortDate(k) + '</td><td>' + fmtDist(e.miles) + '</td><td>' + (e.secs ? fmtDur(e.secs) : '—') + '</td><td>' + (e.secs ? fmtPace(e.secs, e.miles).replace(' per ', '/') : '—') + '</td><td>' + runTypeLabel(e.type) + '</td></tr>'
+              return '<tr' + (nt ? ' class="has-note"' : '') + '><td><button type="button" class="run-edit" onclick="openRunLog(null, \'' + k + '\')" aria-label="Edit the run on ' + shortDate(k) + '">' + shortDate(k) + '</button></td><td>' + fmtDist(e.miles) + '</td><td>' + (e.secs ? fmtDur(e.secs) : '—') + '</td><td>' + (e.secs ? fmtPace(e.secs, e.miles).replace(' per ', '/') : '—') + '</td><td>' + runTypeLabel(e.type) + '</td></tr>'
                 + (nt ? '<tr class="run-note-row"><td colspan="5"><span class="run-note-tag">Note</span> ' + styleEsc(nt) + '</td></tr>' : ''); }).join('')
           + '</tbody></table>'
           + (rr.length > 5 ? '<button type="button" class="prog-more" aria-expanded="' + _runMore + '" onclick="toggleRunMore()">' + (_runMore ? 'Show less' : 'See all (' + rr.length + ')') + '</button>' : '');
@@ -17301,11 +17314,40 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var f = document.getElementById('rlFeel');
     if (f) f.innerHTML = RUN_FEELS.map(function(x) { var on = _rlFeel === x[2]; return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" onclick="_rlFeel=' + x[2] + ';renderRunLogChoices()">' + x[1] + '</button>'; }).join('');
   }
+  //  Today and the 14 days before it, newest first. No future dates.
+  var RUN_BACK_DAYS = 14;
+  function runPickDates() { var out = []; for (var i = 0; i <= RUN_BACK_DAYS; i++) out.push(dateKeyOfRun(addDays(startOfToday(), -i))); return out; }
+  function renderRunLogDate() {
+    var sel = document.getElementById('rlDate'), title = document.getElementById('runLogTitle'), del = document.getElementById('rlDel');
+    if (title) title.textContent = _rlDate === todayKey() ? 'Log a run' : (runLogs[_rlDate] ? 'Edit run, ' : 'Log a run, ') + fmtRunDate(parseDateKey(_rlDate));
+    if (del) { del.hidden = !runLogs[_rlDate]; del.textContent = 'Delete this run'; delete del.dataset.arm; }
+    if (!sel) return;
+    var ks = runPickDates(); if (ks.indexOf(_rlDate) < 0) ks.push(_rlDate);
+    sel.innerHTML = ks.map(function(k, i) { return '<option value="' + k + '"' + (k === _rlDate ? ' selected' : '') + '>' + (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtRunDate(parseDateKey(k))) + (runLogs[k] && runLogs[k].miles > 0 ? ', ' + fmtDist(runLogs[k].miles) + ' logged' : '') + '</option>'; }).join('');
+  }
+  //  A day with a run loads it to edit. A day without keeps what was typed.
+  function rlPickDate(k) {
+    if (!parseDateKey(k) || runDateIsFuture(k)) return;
+    saveRunNote();
+    if (runLogs[k]) { openRunLog(null, k); return; }
+    _rlDate = k; renderRunLogDate(); renderRunNote();
+  }
+  function deleteQuickRun() {
+    var k = _rlDate, del = document.getElementById('rlDel');
+    if (!k || !runLogs[k]) return;
+    //  Two taps, so a stray tap never deletes a run. Its note stays stored.
+    if (del && !del.dataset.arm) { del.dataset.arm = '1'; del.textContent = 'Tap again to delete the ' + fmtRunDate(parseDateKey(k)) + ' run'; return; }
+    delete runLogs[k];
+    persistRunLogs();
+    closeRunLog(true);
+    var sv = document.getElementById('runSaved'); if (sv) sv.textContent = 'Run deleted.';
+    if (typeof rerenderRunSurfaces === 'function') { try { rerenderRunSurfaces(); } catch(e) {} }
+    if (typeof renderToday === 'function') renderToday();
+  }
   function openRunLog(type, dateKey) {
     if (!runningEnabled) return;
     _rlDate = dateKey && parseDateKey(dateKey) ? dateKey : todayKey();
-    var title = document.getElementById('runLogTitle');
-    if (title) title.textContent = _rlDate === todayKey() ? 'Log a run' : 'Log a run, ' + fmtRunDate(parseDateKey(_rlDate));
+    renderRunLogDate();
     var today = runLogs[_rlDate], plan = _rlDate === todayKey() ? plannedRunToday() : null;
     _rlType = type || (today && today.type) || (plan && plan.type) || runLastType || 'easy';
     _rlFeel = today && today.feel ? (today.feel <= 4 ? 3 : today.feel <= 7 ? 6 : 9) : null;
@@ -19662,7 +19704,7 @@ function renderPlanActive() {
   PA.at = Date.now();
   var day = paOn() ? paViewedDay() : null;
   var list = day ? paList(day) : [];
-  document.querySelectorAll('#plan .lift-row.pa-cur, #plan .lift-row.pa-fin').forEach(function(r) { r.classList.remove('pa-cur', 'pa-details', 'pa-fin'); });
+  document.querySelectorAll('#plan .lift-row.pa-cur, #plan .lift-row.pa-fin, #plan .lift-row.pa-listed').forEach(function(r) { r.classList.remove('pa-cur', 'pa-details', 'pa-fin', 'pa-listed'); });
   if (!day || !list.length) { paWeekHome(); host.hidden = true; host.innerHTML = ''; PA.html = null; document.body.classList.remove('pa-on'); return; }
   document.body.classList.add('pa-on');
   if (PA.day !== day) { PA.day = day; PA.ex = null; PA.slot = null; PA.key = null; PA.warm = false; PA.details = false; }
@@ -19683,9 +19725,15 @@ function renderPlanActive() {
     + restoreLineHTML(day, 'on-blue')
     + '<p class="pa-sum">' + [mins ? mins + ' min' : '', list.length + (list.length === 1 ? ' lift' : ' lifts'), moves].filter(Boolean).join(' · ') + '</p>'
     + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>';
-  //  Finished lifts sit above the card, each one a tap away from editing.
-  var fin = list.filter(function(x) { return x !== ex && !paOpenSlot(x); });
-  var finHTML = fin.map(function(x) {
+  //  Every lift in plan order, always: a finished lift with its check mark,
+  //  the open lift as the card, the rest a tap away. A tap never moves a lift.
+  var liftHTML = function(x) {
+    var r = document.getElementById('row-' + x.id); if (r) r.classList.add('pa-listed');
+    if (paOpenSlot(x)) return '<button type="button" class="pa-lift-done pa-lift-next" onclick="paPickEx(\'' + paJs(x.id) + '\')" aria-label="' + paEsc(activeVariant(x)) + ', ' + shownSets(x.id) + ' sets. Open this lift">'
+      + '<span class="pa-ck" aria-hidden="true"></span><span class="t"><b>' + paEsc(activeVariant(x)) + '</b><span class="d">' + shownSets(x.id) + ' sets · ' + paRange(x) + ' ' + paEsc(x.unit || 'reps') + '</span></span></button>';
+    return finOne(x);
+  };
+  var finOne = function(x) {
     var n = shownSets(x.id), done = [];
     for (var i = 1; i <= n; i++) { var lg = paLoggedSet(x, 's' + i); if (lg) done.push(lg.w > 0 ? wNum(lg.w) + ' x ' + lg.r : String(lg.r)); }
     quickSetsOn(day, x.id).forEach(function(q) { done.push(q.w > 0 ? wNum(q.w) + ' x ' + q.r : String(q.r)); });
@@ -19693,7 +19741,9 @@ function renderPlanActive() {
     var r = document.getElementById('row-' + x.id); if (r) r.classList.add('pa-fin');
     return '<button type="button" class="pa-lift-done" onclick="paPickEx(\'' + paJs(x.id) + '\')" aria-label="' + paEsc(activeVariant(x)) + ', done, ' + done.length + ' of ' + n + ' sets. Change a set">'
       + paCk() + '<span class="t"><b>' + paEsc(activeVariant(x)) + '</b><span class="d">' + done.length + ' of ' + n + ' sets · ' + done.join(', ') + '</span></span></button>';
-  }).join('');
+  };
+  var at = ex ? list.indexOf(ex) : list.length;
+  var finHTML = list.slice(0, at).map(liftHTML).join(''), afterHTML = list.slice(at + 1).map(liftHTML).join('');
   if (!ex) {
     paWeekHome();
     host.innerHTML = head + '<div class="pa-body">' + finHTML + '<div class="pa-done"><h3 class="pa-name">Every set is in</h3><p>' + list.length + ' lifts logged for ' + paEsc(d.title || 'this day') + '. Tap any lift to change a set.</p><button type="button" class="pa-log pa-fin-btn" id="paFinishBtn" onclick="finDone()">Done</button></div></div>';
@@ -19708,7 +19758,8 @@ function renderPlanActive() {
   if (!PA.slot || PA.ex !== ex.id || parseInt(PA.slot.slice(1), 10) > sets) PA.slot = paOpenSlot(ex) || 's' + sets;
   PA.ex = ex.id;
   var slot = PA.slot, n = parseInt(slot.slice(1), 10);
-  if (PA.key !== ex.id + '|' + slot + '|' + currentTrainWeek) paSeed(ex, slot);
+  //  An empty weight seeds again, so a start that loads after the card (maxes, a reopened day) still fills it.
+  if (PA.key !== ex.id + '|' + slot + '|' + currentTrainWeek || (!(PA.wLb > 0) && !PA.draft)) paSeed(ex, slot);
   var hist = getHistory(ex.id), prevRef = movementPrevEntry(hist, currentTrainWeek, ex);
   var unit = ex.unit || 'reps';
   var noLoad = weightOptional(ex) && !(PA.wLb > 0);
@@ -19766,7 +19817,7 @@ function renderPlanActive() {
     + '</div>' + warmHTML
     + '<div class="pa-links2">' + (isLogged ? '<button type="button" class="pa-link" onclick="paDelete()">Delete set ' + n + '</button>' : '')
     + '<button type="button" class="pa-link" aria-expanded="' + PA.details + '" onclick="paToggle(\'details\')">' + (PA.details ? 'Hide details' : 'Notes and details') + '</button></div>'
-    + '</section>'
+    + '</section>' + afterHTML
     + (finSession(day).sets ? '<button type="button" class="pa-done-btn" id="paDoneBtn" onclick="finDone()" aria-label="Done. Finish this workout">Done</button>' : '')
     + '</div>';
   if (html !== PA.html || host.hidden) { paWeekHome(); host.innerHTML = html; PA.html = html; }
@@ -19843,7 +19894,7 @@ function paLog() {
   wEl.value = w > 0 ? w : ''; wEl.dataset.dirty = 1; rEl.value = r;
   clearTimeout(_autoSaveT[ex.id]);
   autoSaveExercise(ex.id, true);
-  if (!slotLogged(ex, slot)) { PA.msg = 'That set did not save. Check the weight and try again.'; renderPlanActive(); return; }
+  if (!slotLogged(ex, slot)) { PA.msg = setNotSavedMsg(); renderPlanActive(); return; }
   try { markDoneBtn(ex.id, slot, true); renderLiftRowState(ex); } catch(e) {}
   PA.flash = slot;
   //  Next open set on this lift, else the next lift with work left.
@@ -20121,6 +20172,13 @@ var _selSlot = null, _homeWeek = null, _weekPreview = false;
 function homeWeek() { if (_homeWeek == null) _homeWeek = currentTrainWeek; return _homeWeek; }
 function wsToday() { return mondayIndex(startOfToday()); }
 function selSlot() { return _selSlot == null ? wsToday() : _selSlot; }
+//  The date a lift set saves under: the picked past day of this week, else today.
+//  Says why a set did not show as saved: the set was written, but under a date this screen does not show.
+function setNotSavedMsg() {
+  var d = parseDateKey(liftLogDate()), name = d ? PA_DOWS[mondayIndex(d)] : 'this day';
+  return 'That set did not save to ' + name + ', because this screen shows a different day. Pick ' + name + ' on the week strip and log it again.';
+}
+function liftLogDate() { var i = _selSlot; return i != null && currentTrainWeek === homeWeek() && slotWhen(i) === 'past' ? dateKeyOfRun(slotDate(currentTrainWeek, i)) : todayKey(); }
 function splitWeekOf(w) {
   var t = SPLIT_TEMPLATES[activeSplitId] || SPLIT_TEMPLATES.arnold, mv = (typeof weekMoves === 'object' && weekMoves) ? weekMoves[w] : null;
   return Array.isArray(mv) && mv.length === 7 && mv.slice().sort().join() === t.week.slice().sort().join() ? mv : t.week;
@@ -20512,6 +20570,8 @@ function finDayIds(day) {
 //  Today, plus yesterday when that session was still going under RECENT_HOURS ago.
 function finSessionDates(day) {
   var t = todayKey(), y = dateKeyOfRun(addDays(startOfToday(), -1)), r = finTimes[y + '|' + day];
+  //  A past day open on Lift (reopened, or Log for this day) finishes under its own date.
+  if (typeof liftLogDate === 'function' && liftLogDate() !== t) return [liftLogDate()];
   return r && r.f !== 2 && r.l > Date.now() - RECENT_HOURS * 36e5 ? [t, y] : [t];
 }
 function finSession(day) {
@@ -20821,10 +20881,14 @@ function reopenClosedMsg() { return 'Block ' + (blockNum() - 1) + ' is closed, s
 function reopenWorkout(day, dates) {
   if (reopenState(day, dates) !== 'open') return false;
   var r = weekRangeKeys(currentTrainWeek);
-  reopenDates(day, dates).filter(function(d) { return d >= r[0] && d <= r[1]; }).forEach(function(d) {
+  var ds = reopenDates(day, dates).filter(function(d) { return d >= r[0] && d <= r[1]; });
+  ds.forEach(function(d) {
     var k = d + '|' + day, x = finTimes[k] || (finTimes[k] = {});
     delete x.f; x.o = 1;
   });
+  //  A past day: Lift shows that date, so sets save under it and the card resumes where it stopped.
+  var last = ds[ds.length - 1], si = weekDatesOf(currentTrainWeek).indexOf(last);
+  _selSlot = last && last < todayKey() && si >= 0 ? si : null;
   finTimes = finCleanTimes(finTimes); finSaveTimes(); invalidateBuild();
   finUndoHide(); clearTimeout(_finUndoT);
   if (FIN.sum) finClose(false);

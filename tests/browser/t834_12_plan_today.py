@@ -143,10 +143,11 @@ with sync_playwright() as p:
     # finish the lift: card moves on
     pg.evaluate("paPick(paOpenSlot(EX_BY_ID['%s']))"%ex); pg.click('#paLogBtn'); pg.wait_for_timeout(400)
     check('after the last set the card moves to the next lift', pg.evaluate("PA.ex")!=ex and pg.evaluate("document.querySelectorAll('.pa-meta span')[1].textContent").startswith('Exercise 2 of'), pg.evaluate("PA.ex"))
-    fd=pg.evaluate("[...document.querySelectorAll('.pa-lift-done')].map(b=>[b.innerText.replace(/\\s+/g,' '),b.getBoundingClientRect().bottom<=document.querySelector('.pa-card').getBoundingClientRect().top+1])")
+    #  8.52: every lift is listed in plan order; finished ones are .pa-lift-done without .pa-lift-next.
+    fd=pg.evaluate("[...document.querySelectorAll('.pa-lift-done:not(.pa-lift-next)')].map(b=>[b.innerText.replace(/\\s+/g,' '),b.getBoundingClientRect().bottom<=document.querySelector('.pa-card').getBoundingClientRect().top+1])")
     check('the finished lift sits above the card with its sets', len(fd)==1 and ' of ' in fd[0][0] and ' sets · ' in fd[0][0] and fd[0][1], fd)
     check('the finished lift has no second row in the list', not pg.evaluate("!!document.getElementById('row-%s').offsetParent"%ex))
-    nxt=pg.evaluate("PA.ex"); pg.click('.pa-lift-done'); pg.wait_for_timeout(200)
+    nxt=pg.evaluate("PA.ex"); pg.click('.pa-lift-done:not(.pa-lift-next)'); pg.wait_for_timeout(200)
     check('tapping the finished lift opens it again to change a set', pg.evaluate("PA.ex")==ex and pg.evaluate("paLogBtn.textContent").startswith('Save set'), pg.evaluate("PA.ex"))
     pg.evaluate("paPickEx('%s')"%nxt); pg.wait_for_timeout(150)
     # keypad open, then LOG SET straight away: the tap must land and save the typed number
@@ -154,13 +155,13 @@ with sync_playwright() as p:
     pg.click('#paLogBtn'); pg.wait_for_timeout(400)
     got=pg.evaluate("(()=>{const e=entryForWeek(getHistory('%s'),currentTrainWeek,EX_BY_ID['%s']);return e?normSet(e,e['%s']):null})()"%(exn,exn,sl))
     check('typing a weight then tapping LOG SET logs that weight', got and abs(got['w']-140)<0.01, got)
-    # other rows
-    rows=pg.evaluate("[...document.querySelectorAll('#plan .lift-row')].filter(r=>r.offsetParent).map(r=>[r.id,Math.round(r.querySelector('.lift-head').getBoundingClientRect().height),!!r.querySelector('.lift-body').offsetParent])")
-    check('other lifts are collapsed rows of 56 px or more', rows and all(h>=56 and not open_ for _,h,open_ in rows), rows[:3])
-    check('the active lift has no second row in the list', not any(r[0]=='row-'+pg.evaluate("PA.ex") for r in rows))
-    other=[r[0] for r in rows if r[0]!='row-'+ex][-1]
-    pg.click('#'+other+' .lift-head'); pg.wait_for_timeout(300)
-    check('tapping a row makes that lift the card', pg.evaluate("'row-'+PA.ex")==other)
+    # other lifts: 8.52 lists them in plan order in the card area, a button each; the day rows stay hidden
+    rows=pg.evaluate("[...document.querySelectorAll('#planActive .pa-lift-next')].map(r=>[r.querySelector('b').textContent,Math.round(r.getBoundingClientRect().height)])")
+    check('other lifts are collapsed rows of 56 px or more', rows and all(h>=56 for _,h in rows), rows[:3])
+    check('the active lift has no second row in the list', not pg.evaluate("[...document.querySelectorAll('#plan .lift-row')].some(r=>r.offsetParent&&!r.classList.contains('pa-details'))"))
+    other=rows[-1][0]
+    pg.click('#planActive .pa-lift-next >> nth=-1'); pg.wait_for_timeout(300)
+    check('tapping a row makes that lift the card', pg.evaluate("activeVariant(EX_BY_ID[PA.ex])")==other)
     # links
     pg.click('.pa-links .pa-link >> nth=1'); pg.wait_for_timeout(150)
     check('Warm up opens the warm up list', pg.evaluate("!!document.getElementById('paWarm')"))
