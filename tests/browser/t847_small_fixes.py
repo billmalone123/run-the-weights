@@ -54,7 +54,8 @@ with sync_playwright() as p:
     pg.locator('label[for=workoutNote]').click(position={'x': lw - 12, 'y': 22}); pg.wait_for_timeout(200)
     check('3: a tap at the far end of the row focuses the note', pg.evaluate("document.activeElement.id") == 'workoutNote')
     pg.evaluate("document.activeElement.blur();scrollTo(0,0)")
-    btn = pg.evaluate("(()=>{const b=[...document.querySelectorAll('.card-foot-btn[data-panel=show-more]')].filter(x=>x.offsetParent)[0];b.scrollIntoView({block:'center'});b.click();const w=b.closest('.lift-row').querySelector('.lift-note-label');return w?w.getBoundingClientRect().height:0})()")
+    #  8.51: with details open, Show more is hidden (the details already show), so the note row is measured where it is.
+    btn = pg.evaluate("(()=>{const b=[...document.querySelectorAll('.card-foot-btn[data-panel=show-more]')].filter(x=>x.offsetParent)[0];let w;if(b){b.scrollIntoView({block:'center'});b.click();w=b.closest('.lift-row').querySelector('.lift-note-label')}else w=[...document.querySelectorAll('.lift-row .lift-note-label')].filter(x=>x.offsetParent)[0];return w?w.getBoundingClientRect().height:0})()")
     check('3: the lift Your note row is 44 px tall', btn >= 44, btn)
     # Keyboard: shrink the viewport the way the keyboard does, then focus.
     pg.set_viewport_size({'width': 390, 'height': 420}); pg.wait_for_timeout(200)
