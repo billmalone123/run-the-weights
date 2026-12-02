@@ -173,7 +173,7 @@ with sync_playwright() as p:
           const part=splitDayExercises('chest')[0], skip=splitDayExercises('chest')[5], full=splitDayExercises('arms-b')[0];
           for (const [k,ex] of [['one set, unfinished day',part],['skipped lift',skip],['full day',full]]) {
             const h=getHistory(ex.id), last=h.filter(e=>e.week<6&&e.weight).sort((a,b)=>a.week-b.week||(a.d<b.d?-1:1)).pop();
-            out[k]=[getSessionTarget(ex,h).weight, last.week, last.weight, roundToNearestFive(last.weight*(1+WEEKLY_PCT))];}
+            out[k]=[getSessionTarget(ex,h).weight, last.week, last.weight, roundLoad(last.weight*(1+WEEKLY_PCT))];}
           return out})()""")
         for k, v in r.items(): check('%s carryover, %s: target from the latest logged top set (week %d, %s) plus progression' % (unit, k, v[1] + 1, v[2]), v[0] == max(v[2], v[3]), v)
         ctx.close()
