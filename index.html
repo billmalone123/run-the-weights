@@ -2308,6 +2308,12 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
 .variant-hide:hover { color: var(--text); border-color: var(--muted); }
 .variant-fav { min-width: 40px; background: transparent; border: 1px solid var(--field); color: var(--muted); border-radius: var(--r-p); font-size: var(--fs-3); cursor: pointer; padding: 0 8px; }
 .variant-fav.on { color: var(--text); border-color: var(--fill); }
+.cx-list { width: 100%; }
+.cx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); }
+.cx-g { color: var(--muted); font-size: var(--fs-1); margin-left: 4px; }
+.cx-off { display: block; margin-top: 12px; }
+.cx-say { margin: 4px 0; font-size: var(--fs-1); color: var(--muted); }
+.cx-say:empty { display: none; }
 .hidden-ex-list { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .hidden-ex-chip {
   background: transparent; border: 1px dashed var(--field); color: var(--muted); border-radius: var(--r-p);
@@ -5367,7 +5373,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="ex-results" id="freeResults"></div>
     <div class="today-label">Recent</div>
     <div class="ex-results" id="freeRecent"></div>
-    <div class="quicklog-field"><label for="freeNewName">Add your own exercise</label><input type="text" id="freeNewName" maxlength="60" placeholder="Name"></div>
+    <div class="quicklog-field"><label for="freeNewName">Add your own exercise</label><input type="text" id="freeNewName" maxlength="60" placeholder="Name" list="cxNames" autocomplete="off" oninput="cxNameTyped('free', this.value)"></div>
     <div id="freeMuscleHost"></div>
     <button type="button" class="today-secondary" onclick="freeAddTyped()">Add and log it</button>
     <div class="add-ex-hint" id="freeNewHint"></div>
@@ -5737,6 +5743,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <span class="liftdays-label">Hidden exercises</span>
       <div class="hidden-ex-list" id="hiddenExList"></div>
     </div>
+    <div class="liftdays-wrap" style="margin-bottom:24px;">
+      <span class="liftdays-label">Your exercises</span>
+      <div class="cx-list" id="cxLibList"></div>
+    </div>
+    <datalist id="cxNames"></datalist>
     <div class="liftdays-wrap" id="moveSec" style="margin-bottom:16px;">
       <span class="liftdays-label">Moving to the Home Screen</span>
       <span class="liftdays-desc">On iPhone, Safari and the Home Screen app do not share data.</span>
@@ -5785,7 +5796,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.53</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.55</div>
   </div>
 </div>
 <!-- RUN SETUP MODAL — onboarding step 2. Its fields are a front end for the Run
@@ -6162,9 +6173,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         idbSet('setCounts', setCounts);
       }
     });
+    idbGet('cxLib').then(function(v) {
+      if (v && !(cxLib || []).length && cleanCxLib(v).length) { cxMerge(v); if (typeof renderDaySections === 'function') { renderDaySections(); renderAllRowStates(); } }
+      else idbSet('cxLib', { v: 1, list: cxLib });
+    });
     idbGet('customEx').then(function(idbCx) {
       if (idbCx && Object.keys(idbCx).length && !Object.keys(customEx).length) {
-        customEx = idbCx; persistCustomExercises(); registerCustomExercises();
+        customEx = idbCx; persistCustomExercises(); if (cxAdopt()) persistCxLib(); registerCustomExercises();
         if (typeof renderDaySections === 'function') { renderDaySections(); renderAllRowStates(); }
       } else {
         idbSet('customEx', customEx);
@@ -8897,7 +8912,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  Custom exercises for the same muscle, so your own movements swap in too.
     allCustomRecs().forEach(function(rec) {
       var k = normName(rec.name);
-      if (seen[k] || !rec.muscle || rec.muscle !== ex.muscle || rec.id === ex.id || isHiddenName(rec.name)) return;
+      var g = rec.group || MUSCLE_GROUP[rec.muscle];
+      if (seen[k] || !g || g !== MUSCLE_GROUP[ex.muscle] || rec.id === ex.id || isHiddenName(rec.name)) return;
       seen[k] = 1; more.push(rec.name);
     });
     //  Favorites first: any favorite from the More list moves up into the
@@ -9025,7 +9041,110 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var customEx = {};
   function loadCustomExercises() {
     try { customEx = JSON.parse(localStorage.getItem(CUSTOM_EX_KEY)) || {}; } catch(e) { customEx = {}; }
+    loadCxLib();
     registerCustomExercises();
+  }
+  //     REMEMBERED EXERCISES (8.55). Every exercise name typed anywhere is kept
+  //  once, by name (case, spaces and punctuation ignored), with a muscle group
+  //  asked once. monk_custom_exercises_v1 = { v: 1, list: [{ id, name, group,
+  //  created, del }] }. id is the exercise id its sets log under. del marks a
+  //  soft delete: hidden from search and swaps, kept, restorable in Settings.
+  //  The per day records in monk_custom_ex_v1 stay as they were, so a backup
+  //  still loads in the build before this one.
+  const CX_LIB_KEY = 'monk_custom_exercises_v1';
+  var CX_GROUPS = [['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['arms','Arms'],['legs','Legs'],['core','Core'],['other','Other']];
+  var CX_GROUP_MUSCLE = { chest: 'chest', back: 'lats', shoulders: 'delts', arms: 'biceps', legs: 'quads', core: 'core', other: null };
+  var MUSCLE_GROUP = { chest: 'chest', lats: 'back', 'upper-back': 'back', delts: 'shoulders', 'side-delts': 'shoulders', 'rear-delts': 'shoulders',
+    biceps: 'arms', triceps: 'arms', quads: 'legs', hamstrings: 'legs', glutes: 'legs', calves: 'legs', core: 'core', 'full-body': 'other' };
+  var cxLib = [];
+  function cxGroupLabel(g) { var x = CX_GROUPS.filter(function(c) { return c[0] === g; })[0]; return x ? x[1] : 'Other'; }
+  function cleanCxLib(v) {
+    var src = Array.isArray(v) ? v : (v && Array.isArray(v.list) ? v.list : []), out = [], seen = {};
+    src.forEach(function(r) {
+      if (!r || typeof r !== 'object') return;
+      var id = String(r.id || ''), name = String(r.name || '').replace(/[<>]/g, '').trim().slice(0, 60), k = normName(name);
+      if (!/^[A-Za-z0-9_-]{1,60}$/.test(id) || !k || seen[k]) return;
+      seen[k] = 1;
+      var g = CX_GROUP_MUSCLE.hasOwnProperty(r.group) ? r.group : 'other';
+      var c = typeof r.created === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.created) ? r.created : todayKey();
+      var o = { id: id, name: name, group: g, created: c };
+      if (r.del) o.del = 1;
+      out.push(o);
+    });
+    return out;
+  }
+  function persistCxLib() {
+    try { localStorage.setItem(CX_LIB_KEY, JSON.stringify({ v: 1, list: cxLib })); } catch(e) {}
+    idbSet('cxLib', { v: 1, list: cxLib });
+    renderCxNames();
+  }
+  //  Names already typed before 8.55 (the per day records) join the list, with
+  //  the group their muscle gives, so nothing typed before is asked again.
+  function cxAdopt() {
+    var changed = false;
+    Object.keys(customEx || {}).forEach(function(k) { (customEx[k] || []).forEach(function(r) {
+      if (!r || !r.id || !r.name || cxFind(r.name)) return;
+      cxLib.push({ id: r.id, name: String(r.name).slice(0, 60), group: MUSCLE_GROUP[r.muscle] || 'other', created: todayKey() }); changed = true;
+    }); });
+    return changed;
+  }
+  function loadCxLib() {
+    try { cxLib = cleanCxLib(JSON.parse(localStorage.getItem(CX_LIB_KEY))); } catch(e) { cxLib = []; }
+    if (cxAdopt()) persistCxLib(); else renderCxNames();
+  }
+  function cxFind(name) { var k = normName(name); return k ? cxLib.filter(function(r) { return normName(r.name) === k; })[0] || null : null; }
+  //  The one place a typed name becomes an exercise. A known name comes back
+  //  as it is (a deleted one is restored); a new one needs its group.
+  function cxRemember(name, group) {
+    name = String(name || '').replace(/[<>]/g, '').trim().slice(0, 60);
+    if (!normName(name)) return null;
+    var e = cxFind(name);
+    if (e) { if (e.del) { delete e.del; persistCxLib(); } return e; }
+    if (!CX_GROUP_MUSCLE.hasOwnProperty(group)) return null;
+    e = { id: customExId(name), name: name, group: group, created: todayKey() };
+    cxLib.push(e); persistCxLib(); registerCustomExercises();
+    return e;
+  }
+  //  A name typed in an add field: a known one hides the group chips.
+  function cxNameTyped(key, v) {
+    var e = cxFind(v), mp = document.getElementById('mp-' + key), say = document.getElementById('cxsay-' + key);
+    if (mp) mp.hidden = !!e;
+    if (say) say.textContent = e ? 'Saved before as ' + cxGroupLabel(e.group) + '.' : '';
+  }
+  function renderCxNames() {
+    var dl = document.getElementById('cxNames');
+    if (dl) dl.innerHTML = cxLib.filter(function(r) { return !r.del; }).map(function(r) { return '<option value="' + styleEsc(r.name) + '"></option>'; }).join('');
+  }
+  //  Settings: saved exercises, delete with Undo, restore a deleted one.
+  var _cxUndo = null;
+  function renderCxLibList() {
+    var host = document.getElementById('cxLibList');
+    if (!host) return;
+    var on = cxLib.filter(function(r) { return !r.del; }), off = cxLib.filter(function(r) { return r.del; });
+    host.innerHTML = (on.length ? on.map(function(r) {
+        return '<div class="cx-row"><span>' + styleEsc(r.name) + ' <span class="cx-g">' + cxGroupLabel(r.group) + '</span></span><button type="button" class="bw-act" data-id="' + r.id + '" aria-label="Delete ' + styleEsc(r.name) + '" onclick="cxDelete(this.dataset.id)">Delete</button></div>';
+      }).join('') : '<span class="liftdays-desc">None yet. Any exercise you type is saved here.</span>')
+      + (off.length ? '<span class="liftdays-label cx-off">Deleted</span>' + off.map(function(r) {
+        return '<div class="cx-row"><span>' + styleEsc(r.name) + '</span><button type="button" class="bw-act" data-id="' + r.id + '" aria-label="Restore ' + styleEsc(r.name) + '" onclick="cxRestore(this.dataset.id)">Restore</button></div>';
+      }).join('') : '');
+  }
+  function cxById(id) { return cxLib.filter(function(r) { return r.id === id; })[0] || null; }
+  function cxDelete(id) {
+    var e = cxById(id); if (!e || e.del) return;
+    e.del = 1; persistCxLib(); renderCxLibList();
+    _cxUndo = id;
+    undoToast('Deleted ' + e.name + '. It stays in your history.', 'cxUndoDelete()', function() { _cxUndo = null; });
+  }
+  function cxUndoDelete() { var id = _cxUndo; _cxUndo = null; undoToastHide(); if (id) cxRestore(id); }
+  function cxRestore(id) { var e = cxById(id); if (!e || !e.del) return; delete e.del; persistCxLib(); renderCxLibList(); }
+  //  A restore adds the backup's names to these; it never removes one.
+  function cxMerge(list) {
+    var n = 0;
+    cleanCxLib(list).forEach(function(r) { if (!cxFind(r.name)) { cxLib.push(r); n++; } });
+    if (cxAdopt()) n++;
+    if (n) persistCxLib();
+    registerCustomExercises();
+    return n;
   }
   function persistCustomExercises() {
     try { localStorage.setItem(CUSTOM_EX_KEY, JSON.stringify(customEx)); } catch(e) {}
@@ -9062,6 +9181,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           if (typeof EX_BY_NAME === 'object' && !EX_BY_NAME[normName(rec.name)]) EX_BY_NAME[normName(rec.name)] = EX_BY_ID[rec.id];
         }
       });
+    });
+    //  Remembered names with no day of their own, deleted ones too, so their sets always show.
+    (cxLib || []).forEach(function(r) {
+      if (!EX_BY_ID[r.id]) EX_BY_ID[r.id] = makeCustomEx('any', { id: r.id, name: r.name, muscle: CX_GROUP_MUSCLE[r.group] || undefined });
+      EX_BY_ID[r.id].group = r.group;
+      if (typeof EX_BY_NAME === 'object' && !EX_BY_NAME[normName(r.name)]) EX_BY_NAME[normName(r.name)] = EX_BY_ID[r.id];
     });
   }
   function customExercisesFor(dayId) {
@@ -9647,6 +9772,16 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     'flat-bb-bench>db-bench': 0.37, 'flat-bb-bench>standing-ohp': 0.65,
     'deadlift>rdl': 0.70, 'deadlift>trap-bar-deadlift': 1.00
   };
+  //  The last weight logged for a remembered lift, on its own or swapped in anywhere.
+  function cxLastWeight(cx) {
+    var k = normName(cx.name), best = null;
+    Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) {
+      if (!e || !(e.weight > 0) || !e.d) return;
+      if (id !== cx.id && normName(e.variant || '') !== k) return;
+      if (!best || e.d > best.d || (e.d === best.d && (e.ts || 0) >= (best.ts || 0))) best = e;
+    }); });
+    return best ? best.weight : null;
+  }
   function libId(name) { var l = EX_BY_NAME[normName(name)]; return l ? l.id : null; }
   function swapRatio(fromId, toId) {
     var lib = EX_BY_ID[toId] || EX_BY_NAME[normName(toId)];
@@ -9704,7 +9839,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  A swapped lift with no history of its own: the slot lift's prescribed
     //  weight this week times a fixed ratio, else blank. Never a copy.
     if (activeVariant(ex) !== ex.name) {
-      var est = swapEstimate(ex, hist);
+      var est = swapEstimate(ex, hist), cx = cxFind(activeVariant(ex));
+      //  Your own lift has no ratio: its last logged weight, else blank.
+      if (cx) {
+        var lw = cxLastWeight(cx);
+        return lw > 0 ? { mode: 'baseline', weight: lw, reps: ex.repRange[0], msg: 'Last time ' + wTxt(lw) + '.' }
+          : { mode: 'baseline', weight: null, reps: ex.repRange[0], msg: 'No history for this lift. Pick a starting weight.' };
+      }
       if (est) return { mode: 'estimate', weight: est.weight, reps: ex.repRange[0], easy: isDeloadWeek(wk),
         msg: 'Estimated from ' + est.from + '. Adjust if it feels off.' };
       return { mode: 'baseline', weight: null, reps: ex.repRange[0], msg: 'No history for this lift. Pick a starting weight.' };
@@ -9726,7 +9867,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (st) return { mode: 'baseline', weight: st.w, reps: ex.repRange[0], starter: st.text,
       msg: st.text, indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null };
     return { mode: 'baseline', weight: null, reps: ex.repRange[0],
-      msg: 'First session — establish a baseline in the ' + repRangeText(ex) + ' ' + (ex.unit || 'rep') + ' range.',
+      msg: 'First session. Set a baseline in the ' + repRangeText(ex) + ' ' + (ex.unit || 'rep') + ' range.',
       indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null };
   }
 
@@ -9949,7 +10090,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       + '<div class="add-ex-form" id="addex-form-' + dayId + '">'
       + '<div class="add-ex-row">'
       + '<div class="log-inline-group" style="flex:1;min-width:180px"><span class="log-inline-label">Exercise Name</span>'
-      + '<input class="log-inline-input add-ex-name" type="text" id="addex-name-' + dayId + '" placeholder="Farmer\'s Carry"></div>'
+      + '<input class="log-inline-input add-ex-name" type="text" id="addex-name-' + dayId + '" list="cxNames" autocomplete="off" placeholder="Farmer\'s Carry" oninput="cxNameTyped(\'addex-' + dayId + '\', this.value)"></div>'
       + '<div class="log-inline-group"><span class="log-inline-label">Reps From</span>'
       + '<input class="log-inline-input" type="number" inputmode="numeric" min="1" id="addex-lo-' + dayId + '" placeholder="8"></div>'
       + '<div class="log-inline-group"><span class="log-inline-label">To</span>'
@@ -9958,7 +10099,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       + musclePickHTML('addex-' + dayId)
       + '<div class="add-ex-row">'
       + '<button class="add-ex-go" data-day="' + dayId + '" onclick="addCustomExercise(this.dataset.day)">Add</button>'
-      + '<span class="add-ex-hint" id="addex-hint-' + dayId + '">Name and muscle are all you need. Rep range is optional.</span>'
+      + '<span class="add-ex-hint" id="addex-hint-' + dayId + '">Name and muscle group are all you need. Rep range is optional.</span>'
       + '</div></div></div>';
   }
 
@@ -9983,8 +10124,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       return;
     }
     function num(id) { var el = document.getElementById(id); var v = el ? parseInt(el.value, 10) : NaN; return isNaN(v) ? null : v; }
-    var rec = { id: customExId(name), name: name, repRange: [num('addex-lo-' + dayId), num('addex-hi-' + dayId)] };
-    if (_musclePick['addex-' + dayId]) rec.muscle = _musclePick['addex-' + dayId];
+    //  The group is optional here, as the muscle always was: none picked is Other.
+    var e = cxRemember(name, _musclePick['addex-' + dayId] || 'other');
+    if (!e) return;
+    _musclePick['addex-' + dayId] = null;
+    if ((customEx[dayId] || []).some(function(r) { return r && r.id === e.id; })) { if (hint) hint.textContent = e.name + ' is already on this day.'; return; }
+    var rec = { id: e.id, name: e.name, repRange: [num('addex-lo-' + dayId), num('addex-hi-' + dayId)] };
+    if (CX_GROUP_MUSCLE[e.group]) rec.muscle = CX_GROUP_MUSCLE[e.group];
     customEx[dayId] = (customEx[dayId] || []).concat([rec]);
     persistCustomExercises();
     //  Register before rendering — the row's inputs are useless until EX_BY_ID
@@ -10007,6 +10153,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function removeCustomExercise(exId, dayId) {
     var ex = EX_BY_ID[exId];
     if (!ex || !ex.custom) return;         // never a programmed exercise
+    //  8.55: a remembered exercise only leaves this day. Its sets and name stay.
+    if (cxById(exId)) {
+      customEx[dayId] = (customEx[dayId] || []).filter(function(r) { return r.id !== exId; });
+      if (!customEx[dayId].length) delete customEx[dayId];
+      persistCustomExercises(); registerCustomExercises();
+      renderDaySections(); renderAllRowStates();
+      return;
+    }
     var hist = getHistory(exId);
     var msg = 'Remove "' + ex.name + '" from this day?';
     if (hist.length) msg += '\n\nThe ' + hist.length + ' logged session' + (hist.length === 1 ? '' : 's')
@@ -12135,6 +12289,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     applyAdvanced();
     setRunning(runningEnabled);
     renderHiddenExList();
+    renderCxLibList();
     renderSessionPrefs();
     var m = document.getElementById('settingsModal');
     if (m) m.style.display = 'flex';
@@ -13334,7 +13489,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       weightUnit: wUnit(), userName: userName,
       aboutSeen: aboutSeen(), introSeen: introSeen(), dayMode: currentDayMode(), dayAdded: dayAdded,
       planStart: planStart(),
-      downWeek: downWeekSeen(), swapUsage: loadSwapUsage()
+      downWeek: downWeekSeen(), swapUsage: loadSwapUsage(),
+      customLib: { v: 1, list: cxLib }
     };
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
@@ -13488,6 +13644,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           customEx = data.customEx; persistCustomExercises(); registerCustomExercises();
           if (typeof renderDaySections === 'function') renderDaySections();
         }
+        //  8.55: remembered exercises merge in; none is ever removed. Absent on older backups.
+        cxMerge(data.customLib && typeof data.customLib === 'object' ? data.customLib : []);
         //  Absent on every backup older than the food log — leaves it as is.
         if (data.foodLogs && typeof data.foodLogs === 'object') { foodLogs = data.foodLogs; persistFoodLogs(); }
         if (data.foodTargets && typeof data.foodTargets === 'object') { foodTargets = data.foodTargets; persistFoodTargets(); }
@@ -14079,8 +14237,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (typeof invalidateBuild === 'function') invalidateBuild();
   }
   function allCustomRecs() {
-    var out = [];
-    Object.keys(customEx || {}).forEach(function(k) { (customEx[k] || []).forEach(function(r) { if (r && r.id && r.name) out.push(r); }); });
+    var out = [], ids = {}, gone = {};
+    (cxLib || []).forEach(function(r) { if (r.del) gone[normName(r.name)] = 1; });
+    Object.keys(customEx || {}).forEach(function(k) { (customEx[k] || []).forEach(function(r) { if (r && r.id && r.name && !ids[r.id] && !gone[normName(r.name)]) { ids[r.id] = 1; out.push(r); } }); });
+    (cxLib || []).forEach(function(r) { if (!r.del && !ids[r.id]) { ids[r.id] = 1; out.push({ id: r.id, name: r.name, group: r.group, muscle: CX_GROUP_MUSCLE[r.group] || undefined }); } });
     return out;
   }
   function latestEntry(exId) {
@@ -14093,11 +14253,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function styleEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   //  One tap on a primary muscle. Stored on the custom exercise.
-  var MUSCLE_PICKS = [['chest','Chest'],['lats','Back'],['delts','Shoulders'],['biceps','Biceps'],['triceps','Triceps'],
-    ['quads','Quads'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['core','Core']];
+  //  8.55: the seven groups, asked once per name.
+  var MUSCLE_PICKS = CX_GROUPS;
   var _musclePick = {};
   function musclePickHTML(key) {
-    return '<div class="muscle-pick" role="group" aria-label="Primary muscle" id="mp-' + key + '"><span class="log-inline-label">Primary muscle</span><div class="muscle-pick-row">'
+    return '<p class="cx-say" id="cxsay-' + key + '" role="status"></p><div class="muscle-pick" role="group" aria-label="Muscle group" id="mp-' + key + '"><span class="log-inline-label">Muscle group</span><div class="muscle-pick-row">'
       + MUSCLE_PICKS.map(function(m) { var on = _musclePick[key] === m[0];
         return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-k="' + key + '" data-m="' + m[0] + '" onclick="pickMuscle(this.dataset.k, this.dataset.m)">' + m[1] + '</button>'; }).join('')
       + '</div></div>';
@@ -14108,14 +14268,19 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (host) host.querySelectorAll('button').forEach(function(b) { var on = b.dataset.m === _musclePick[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   //  A typed exercise that lives outside any plan day ("any" group).
-  function addAnyDayExercise(name, muscle, lo, hi) {
-    name = String(name || '').replace(/[<>]/g, '').trim().slice(0, 60);
-    if (!name) return null;
-    var rec = { id: customExId(name), name: name, repRange: [lo || null, hi || null] };
-    if (muscle) rec.muscle = muscle;
-    customEx.any = (customEx.any || []).concat([rec]);
-    persistCustomExercises(); registerCustomExercises();
-    return rec.id;
+  function addAnyDayExercise(name, group, lo, hi) {
+    //  A muscle id (older callers, backups) maps to its group and stays the record's muscle.
+    var mus = MUSCLE_GROUP[group] ? group : null;
+    var e = cxRemember(name, mus ? MUSCLE_GROUP[group] : group);
+    if (!e) return null;
+    //  Also kept as an any day record, as before 8.55, so older builds see it.
+    if (!(customEx.any || []).some(function(r) { return r && r.id === e.id; })) {
+      var rec = { id: e.id, name: e.name, repRange: [lo || null, hi || null] };
+      if (mus || CX_GROUP_MUSCLE[e.group]) rec.muscle = mus || CX_GROUP_MUSCLE[e.group];
+      customEx.any = (customEx.any || []).concat([rec]);
+      persistCustomExercises(); registerCustomExercises();
+    }
+    return e.id;
   }
   //  Library and custom exercises by name. Custom ones first; among
   //  exercises sharing a name, the one with history wins.
@@ -14280,7 +14445,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var nEl = document.getElementById('opNewName'), hint = document.getElementById('opNewHint');
     var name = nEl ? nEl.value : '';
     if (!String(name).trim()) { if (hint) hint.textContent = 'Give it a name first.'; if (nEl) nEl.focus(); return; }
-    if (!_musclePick.op) { if (hint) hint.textContent = 'Tap its primary muscle.'; return; }
+    if (!cxFind(name) && !_musclePick.op) { if (hint) hint.textContent = 'Tap its muscle group.'; return; }
     var id = addAnyDayExercise(name, _musclePick.op);
     _musclePick.op = null;
     if (id) opPick(id);
@@ -14312,7 +14477,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
             ? '<div class="op-add-panel"><div class="quicklog-field"><label for="opSearch">Find an exercise</label>'
               + '<input type="text" id="opSearch" autocomplete="off" placeholder="Bench, row, squat" oninput="opSearch(this.value)"></div>'
               + '<div class="ex-results" id="opResults"></div>'
-              + '<div class="quicklog-field"><label for="opNewName">Or add your own</label><input type="text" id="opNewName" maxlength="60" placeholder="Name"></div>'
+              + '<div class="quicklog-field"><label for="opNewName">Or add your own</label><input type="text" id="opNewName" maxlength="60" placeholder="Name" list="cxNames" autocomplete="off" oninput="cxNameTyped(\'op\', this.value)"></div>'
               + musclePickHTML('op')
               + '<button type="button" class="today-secondary" onclick="opAddTyped()">Add to ' + styleEsc(d.name) + '</button><div class="add-ex-hint" id="opNewHint"></div>'
               + '<button type="button" class="today-link" onclick="opOpenAdd(' + i + ')">Close</button></div>'
@@ -14363,12 +14528,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var nEl = document.getElementById('freeNewName'), hint = document.getElementById('freeNewHint');
     var name = nEl ? nEl.value : '';
     if (!String(name).trim()) { if (hint) hint.textContent = 'Give it a name first.'; if (nEl) nEl.focus(); return; }
-    if (!_musclePick.free) { if (hint) hint.textContent = 'Tap its primary muscle.'; return; }
+    if (!cxFind(name) && !_musclePick.free) { if (hint) hint.textContent = 'Tap its muscle group.'; return; }
     var id = addAnyDayExercise(name, _musclePick.free);
     _musclePick.free = null;
     if (nEl) nEl.value = '';
     if (hint) hint.textContent = '';
-    var mp = document.getElementById('mp-free'); if (mp) mp.outerHTML = musclePickHTML('free');
+    var mp = document.getElementById('mp-free'), sy = document.getElementById('cxsay-free'); if (sy) sy.remove(); if (mp) mp.outerHTML = musclePickHTML('free');
     if (id) freePick(id);
   }
   function freeTodayHTML() {
@@ -14718,8 +14883,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!host) return;
     var q = String(v || '').replace(/[<>]/g, '').trim(), k = normName(q), html = '';
     if (_sheetNew) {
-      host.innerHTML = '<div class="ex-sheet-new">Primary muscle for <strong>' + styleEsc(_sheetNew) + '</strong></div>'
-        + '<div class="muscle-pick-row" role="group" aria-label="Primary muscle">' + MUSCLE_PICKS.map(function(m) {
+      host.innerHTML = '<div class="ex-sheet-new">Muscle group for <strong>' + styleEsc(_sheetNew) + '</strong></div>'
+        + '<div class="muscle-pick-row" role="group" aria-label="Muscle group">' + MUSCLE_PICKS.map(function(m) {
           return '<button type="button" class="liftdays-btn" data-m="' + m[0] + '" onclick="exSheetMuscle(this.dataset.m)">' + m[1] + '</button>'; }).join('') + '</div>'
         + '<button type="button" class="today-link" onclick="_sheetNew=null;renderExSheet(document.getElementById(\'exSheetQ\').value)">Back to search</button>';
       return;
@@ -14740,9 +14905,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     host.innerHTML = html;
   }
-  function exSheetNewStart(name) { _sheetNew = String(name || '').slice(0, 60); renderExSheet(''); }
+  function exSheetNewStart(name) {
+    //  A name saved before (a deleted one included) is used as it is, never asked again.
+    var e = cxFind(name); if (e) { var id = addAnyDayExercise(e.name); if (id) exSheetPick(id); return; }
+    _sheetNew = String(name || '').slice(0, 60); renderExSheet('');
+  }
   function exSheetMuscle(m) {
-    if (!_sheetNew || !MUSCLE_LABEL[m]) return;
+    if (!_sheetNew || !CX_GROUP_MUSCLE.hasOwnProperty(m)) return;
     var id = addAnyDayExercise(_sheetNew, m);
     _sheetNew = null;
     if (id) exSheetPick(id);

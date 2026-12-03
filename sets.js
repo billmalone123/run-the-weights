@@ -587,13 +587,13 @@ ok('a programmed exercise has no remove button',
    ev('liftRowHTML(EX_BY_ID["' + prog + '"])').indexOf('removeCustomExercise') === -1);
 eq('a programmed exercise keeps its id', prog, ev('splitDayExercises("' + DAY + '")[0].id'));
 
-// Removal takes the log with it, deliberately.
+// 8.55: removal takes it off the day only. The name is remembered and no set is ever deleted.
 ctx.removeCustomExercise(custom.id, DAY);   // stub confirm() returns true
 eq('gone from the day', ctx.splitDayExercises(DAY).length, beforeCount);
-eq('gone from EX_BY_ID', ev('EX_BY_ID["' + custom.id + '"] === undefined'), true);
-eq('its logged sessions were deleted too', ctx.sessions[custom.id], undefined);
-eq('and that deletion reached storage',
-   JSON.parse(storage.getItem('monk_sessions_v1'))[custom.id], undefined);
+eq('still known by id, so its sets show', ev('!!EX_BY_ID["' + custom.id + '"]'), true);
+eq('its logged sessions are kept', ctx.sessions[custom.id][0].weight, 115);
+eq('and kept in storage',
+   JSON.parse(storage.getItem('monk_sessions_v1'))[custom.id][0].weight, 115);
 eq('empty day key cleaned up rather than left as []', ctx.customEx[DAY], undefined);
 noThrow('renders fine after removal', function () { ctx.renderAllRowStates(); ctx.renderProgressView(); });
 // Removal must refuse to touch a programmed exercise.

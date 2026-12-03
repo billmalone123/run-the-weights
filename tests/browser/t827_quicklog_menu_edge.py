@@ -41,7 +41,7 @@ with sync_playwright() as p:
     fr=pg.locator('#exSheetList .ex-row').first.inner_text()
     check('no exact match: first row offers to add the typed text', fr=='Add "Zercher Hold" as a new exercise', fr)
     pg.locator('#exSheetList .ex-row').first.click(); pg.wait_for_timeout(200)
-    check('asks one tap for the primary muscle', pg.locator('#exSheetList .muscle-pick-row button').count()==10)
+    check('asks one tap for the muscle group (8.55: seven groups)', pg.locator('#exSheetList .muscle-pick-row button').count()==7)
     pg.locator('#exSheetList .muscle-pick-row button', has_text='Core').click(); pg.wait_for_timeout(300)
     cid=ev("_qs.items[2]&&_qs.items[2].exId")
     rec=ev("(customEx.any||[]).find(r=>r.id==='%s')"%cid)
