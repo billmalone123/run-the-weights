@@ -13,7 +13,8 @@ with sync_playwright() as p:
     ex = pg.evaluate("EXERCISES.map(e=>({id:e.id,name:e.name,day:e.day,muscle:e.muscle,cue:EX_CUES[e.id]||'',equip:e.equip||[]}))")
     check('about 400 lifts in the library', 380 <= len(ex) <= 500, len(ex))
     have = {e['id']: e['name'] for e in ex}
-    check('the 143 ids from before are all there with the same names', all(have.get(i) == n for i, n in OLD), [x for x in OLD if have.get(x[0]) != x[1]][:3])
+    #  8.60: names lost their dashes (Single-Arm Cable Row is Single Arm Cable Row); ids never change.
+    check('the 143 ids from before are all there with the same names', all(have.get(i) == n.replace('-', ' ') for i, n in OLD), [x for x in OLD if have.get(x[0]) != x[1].replace('-', ' ')][:3])
     check('the first 143 keep their order', [e['id'] for e in ex[:143]] == [i for i, n in OLD])
     norm = lambda n: re.sub(r's$', '', re.sub(r'[^a-z0-9]', '', n.lower()))
     names = [norm(e['name']) for e in ex]

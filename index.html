@@ -54,7 +54,7 @@
        3:1 WCAG 1.4.11 minimum on their own (3.70:1). --dim is decorative only. */
     --field:       #78736A;
     /* Default (unfocused) border for every text/number input, app-wide. A
-       literal 20% opacity white — the value first suggested for this — works
+       literal 20% opacity white, the value first suggested for this, works
        out to roughly 3.05:1 against --bg/--surface, right at the edge of
        dropping below the 3:1 floor --field was deliberately tuned to just
        above (see the comment on it). 35% keeps that same margin instead. */
@@ -182,13 +182,13 @@
   ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: var(--r-s); }
 
   /* SPLASH — seamlessness over brand moment: this exists only to cover real
-     load time, never to add any of its own. Pure CSS, no JS gate — visible
+     load time, never to add any of its own. Pure CSS, no JS gate, visible
      from the very first paint because it's just there, the same way the
      mark PNG's own baked-in dark background needs var(--bg) here (not a
      literal black) to sit flush with no seam. inset:0 on a fixed element
      already bleeds full-screen under any safe area with no separate
      handling needed, since html/body share this same background everywhere
-     behind it. No fade-in — opacity starts at 1 so there's never a
+     behind it. No fade-in, opacity starts at 1 so there's never a
      transparent frame the still-initializing app could show through. */
   .splash-screen {
     position: fixed; inset: 0; z-index: 9999;
@@ -203,7 +203,7 @@
      and is removed with no transition at all. */
   .splash-screen.out { opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
   /* vmin is exactly "% of the shorter viewport dimension" — the unit this
-     was specified in — with a generous px ceiling only so it doesn't become
+     was specified in, with a generous px ceiling only so it doesn't become
      enormous on a large desktop monitor; it never engages on phones/tablets. */
   .splash-logo { width: min(45vmin, 420px); height: auto; display: block; }
 
@@ -258,11 +258,11 @@
   /* The wordmark is the desktop mark; the square is the compact one. Only one
      is ever shown. */
   /* Needs to out-specify .nav-logo img above, which sets display:block on
-     every mark — (0,1,1) beats a bare class. */
+     every mark, (0,1,1) beats a bare class. */
   .nav-logo img.nav-logo-mark { display: none; border-radius: var(--r-s); }
   /* Affordance so the pill obviously reads as a menu trigger, not just a
      static logo. Rotates via the aria-expanded the open/close functions
-     already set — no separate JS state to keep in sync. */
+     already set, no separate JS state to keep in sync. */
   .nav-logo-chevron {
     /* Spacing comes from the parent's flex gap now, not a one-sided margin —
        a margin-left only pushed the visual center of icon+wordmark right of
@@ -736,8 +736,8 @@
   }
   /* Why this movement uses this rep range. A caption: it should lose every
      contest for attention against the log inputs, which are the actionable part
-     of the row. The hierarchy comes from SIZE and position — 11px sitting under
-     the 13px rep count — not from colour. This was --dim first, which measured
+     of the row. The hierarchy comes from SIZE and position, 11px sitting under
+     the 13px rep count, not from colour. This was --dim first, which measured
      2.05:1 against the row and is unreadable body copy at 11px on a phone in a
      gym; --muted is 5.41:1 and clears AA while still reading as a caption. */
   .lift-rep-why {
@@ -1994,12 +1994,12 @@ body.training-mode footer { display: none; }
 .asm span.sp { width: 0.3em; }
 /* ── VARIANT EQUIPMENT TAGS ──────────────────────────────────────────────── */
 /* Chips are flex items, so they were shrinking below their content width and
-   wrapping the exercise name mid-phrase into three-line blobs. Don't shrink —
+   wrapping the exercise name mid-phrase into three-line blobs. Don't shrink,
    wrap to the next line instead, which is what flex-wrap is already there for. */
 .variant-chip { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 100%; }
 @media (max-width: 520px) {
   /* The row is a 4-column grid, so at phone width the name column was down to
-     ~136px and everything inside it — variants, warm-ups, targets, log inputs —
+     ~136px and everything inside it, variants, warm ups, targets, log inputs,
      was being squeezed into that. Stack the row instead: one column, the
      chevron pulled out of flow, and the column headers dropped since they no
      longer label anything once the columns are gone. */
@@ -2343,7 +2343,7 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
 .liftdays-btn.on { background: var(--fill); color: var(--on-accent); }
 .liftdays-desc { font-size: var(--fs-1); color: var(--muted); }
 /* Reuses .liftdays-group/.liftdays-btn as-is (same pill look, same .on active
-   state) — this modifier only adds wrapping, since five modes including two
+   state), this modifier only adds wrapping, since five modes including two
    two-word labels (Carb Load, Race Prep) can run past .food-block's width on
    a phone, unlike the shorter day-count/split pickers that group serves. */
 .goal-mode-group { flex-wrap: wrap; }
@@ -2458,7 +2458,7 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
 /* Filled, not dashed — these three are the primary way in, and a dashed
    outline read as too subtle to notice. Tag-qualified selectors
    (label.food-photo-btn / button.food-photo-btn) so this reliably beats
-   .run-setup-toggle's own dashed styling regardless of source order — that
+   .run-setup-toggle's own dashed styling regardless of source order, that
    base class is shared with several plain toggle buttons elsewhere
    (race setup, Strava connect, + Add item, Repeat a meal) that keep the
    dashed look on purpose, so the override only targets these three. */
@@ -2494,7 +2494,7 @@ label.food-photo-btn.food-photo-primary:hover, button.food-photo-btn.food-photo-
 .more-list-item:active { background: var(--surface-2); }
 /* Apply is a primary action (it commits the recommended targets) that used
    to be styled like the plain Cancel/Discard links next to it, with no fill
-   at all — worse than any of the other primary buttons, not just quieter.
+   at all, worse than any of the other primary buttons, not just quieter.
    Same accent + inner-glow treatment as .quicklog-save-btn, just inline and
    compact rather than full width, since it sits mid-sentence next to the
    recommendation text, not on its own line. */
@@ -2531,7 +2531,7 @@ label.food-photo-btn.food-photo-primary:hover, button.food-photo-btn.food-photo-
 .onb-flow-bullets li:first-child { border-top: none; }
 /* Taller than the shared .quicklog-field input style (an ID beats that
    class regardless of order), so it reads as a real input, not a search
-   bar — this is the only field that needed it, so the shared style for
+   bar, this is the only field that needed it, so the shared style for
    every other .quicklog-field input elsewhere is untouched. */
 #foodNote { height: 80px; }
 .food-barcode-wrap { max-width: 480px; margin-bottom: 14px; }
@@ -2668,7 +2668,7 @@ label.food-photo-btn.food-photo-primary:hover, button.food-photo-btn.food-photo-
 
 /* ── LOGO DROPDOWN ───────────────────────────────────────────────────────── */
 /* Same entrance as .vtip — fade plus a slight scale from a top anchor, same
-   duration and easing — so the two panels in this app open the same way. Also
+   duration and easing, so the two panels in this app open the same way. Also
    appended to document.body for the same reason the tooltip is: nav is a fixed,
    clipping ancestor and a panel parented inside it would be cut off. */
 .navmenu {
@@ -2707,7 +2707,7 @@ label.food-photo-btn.food-photo-primary:hover, button.food-photo-btn.food-photo-
 .navmenu-tick { font-size: var(--fs-1); color: var(--accent); opacity: 0; }
 .navmenu-item.current .navmenu-tick { opacity: 1; }
 /* The letter-roll from the main tabs, reused here so a destination behaves the
-   same whichever surface it is on — including being driven by a .rolling class
+   same whichever surface it is on, including being driven by a .rolling class
    rather than :hover, because a touchscreen never dispatches hover and would
    otherwise never see this at all. This is the pattern the old nav tabs used,
    kept when they were removed because the dropdown items need it too. */
@@ -2742,7 +2742,7 @@ button.has-vtip, input.has-vtip { cursor: pointer; }
    shrink-to-fit sized the wrapper to the input's intrinsic width, which the
    input's own `width: 100%` then resolved against, collapsing every full-width
    text field to the browser default ~169px. The PR fields on the Run tab and
-   in onboarding step 2 both rendered at half their column because of this —
+   in onboarding step 2 both rendered at half their column because of this,
    caught on screen at 390px, never by an assertion, since the classes and
    values were all correct and only the rendered box was wrong. Block fills the
    containing block, so the wrapper is layout-neutral, which is the whole
@@ -2915,7 +2915,7 @@ input.smooth-input { caret-color: transparent; }
   letter-spacing: 0.01em;  color: var(--accent);
 }
 /* The race week is a different clock from the training week, so it is toned
-   down rather than shown in the same weight — two peers would read as one. */
+   down rather than shown in the same weight, two peers would read as one. */
 .cal-head-race { color: var(--muted); font-size: var(--fs-2); }
 .cal-head-dates { font-size: var(--fs-1); color: var(--muted); margin-left: auto; }
 .cal-grid {
@@ -3081,7 +3081,7 @@ body.training-mode #calendarfull { background: var(--bg); border-top: none; padd
 .run-log-pace.refused { color: var(--accent); opacity: 1; }
 
 /* Race setup collapse. Same visual language as the missed-run toggle below it,
-   on purpose — two collapsibles on one tab should not look like two ideas. */
+   on purpose, two collapsibles on one tab should not look like two ideas. */
 .run-setup-bar {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   margin-bottom: 20px;
@@ -4660,7 +4660,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <div style="font-family:var(--font-body);font-weight:900;font-size:var(--fs-2);letter-spacing:0.01em;color:var(--accent);margin-bottom:20px;">Mental Edge</div>
       <div style="font-family:var(--font-display);font-weight:900;font-size:var(--fs-6);letter-spacing:0.02em;color:var(--accent);line-height:1.1;margin-bottom:20px;">Confidence<br>Is Not Born.<br>It's Built.</div>
       <p style="font-size:var(--fs-2);color:var(--muted);line-height:1.8;margin-bottom:16px;">
-        Every rep you finish when you wanted to stop is a deposit into your self-belief. Finish this program and you will walk into rooms differently. Not because you told yourself to. Because your body knows what you put into it.
+        Every rep you finish when you wanted to stop is a deposit into your self belief. Finish this program and you will walk into rooms differently. Not because you told yourself to. Because your body knows what you put into it.
       </p>
       <p style="font-size:var(--fs-2);color:var(--muted);line-height:1.8;">
         Feeling strong changes how you carry yourself, at work, with friends and everywhere in between. <strong style="color:var(--text-soft);">That ease comes from the work you do in here.</strong>
@@ -4907,14 +4907,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('chest'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-chest', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-chest', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-chest">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min incline walk or row machine</div><div class="warmup-step-why">Raise core temp and get blood to the chest and back before loading.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Band pull-aparts — 2×20</div><div class="warmup-step-why">Wake up the rear delts and external rotators before any pressing.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Shoulder CARs — 10 slow circles each arm</div><div class="warmup-step-why">Opens the shoulder joint through full range before loading. Non-negotiable on chest day.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Bench ramp-up: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Never jump straight to work sets. Progressive load to working weight.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Band pull aparts, 2×20</div><div class="warmup-step-why">Wake up the rear delts and external rotators before any pressing.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Shoulder CARs: 10 slow circles each arm</div><div class="warmup-step-why">Opens the shoulder joint through full range before loading. Not optional on chest day.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Bench ramp up: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Never jump straight to work sets. Progressive load to working weight.</div></div></div>
       </div>
     </div>
     <div class="lift-table-header adv"><span>Exercise</span><span>Rest</span><span>Time</span><span></span></div>
@@ -4934,14 +4934,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('arms'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-arms', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-arms', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-arms">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min incline walk or bike</div><div class="warmup-step-why">Core temp up before overhead work.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Shoulder CARs — 10 each arm</div><div class="warmup-step-why">Full range shoulder joint prep. Do this every shoulder day.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Face pulls — 2×20 light</div><div class="warmup-step-why">Activate external rotators before pressing overhead.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">OHP ramp-up: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Overhead pressing demands more from the shoulder than bench. Ramp carefully.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Shoulder CARs: 10 each arm</div><div class="warmup-step-why">Full range shoulder joint prep. Do this every shoulder day.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Face pulls: 2×20 light</div><div class="warmup-step-why">Activate external rotators before pressing overhead.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">OHP ramp up: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Overhead pressing demands more from the shoulder than bench. Ramp carefully.</div></div></div>
       </div>
     </div>
     <div class="lift-table-header adv"><span>Exercise</span><span>Rest</span><span>Time</span><span></span></div>
@@ -4961,13 +4961,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('legs'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-legs', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-legs', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-legs">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min bike (low resistance)</div><div class="warmup-step-why">Gets hips and knees moving without taxing CNS before heavy leg work.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Hip 90/90 switches — 2×10 each side</div><div class="warmup-step-why">Internal + external hip rotation. Direct squat depth prep.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Couch stretch — 60 sec each side</div><div class="warmup-step-why">Hip flexor release. Tightness here limits depth and loads the lower back.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Hip 90/90 switches, 2×10 each side</div><div class="warmup-step-why">Internal + external hip rotation. Direct squat depth prep.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Couch stretch: 60 sec each side</div><div class="warmup-step-why">Hip flexor release. Tightness here limits depth and loads the lower back.</div></div></div>
         <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Squat ramp: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Groove the pattern, open the hips, activate quads before working weight.</div></div></div>
       </div>
     </div>
@@ -4988,13 +4988,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('chest-b'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-chest-b', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-chest-b', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-chest-b">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min incline walk or row machine</div><div class="warmup-step-why">Core temp up before incline pressing.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Band pull-aparts — 2×20</div><div class="warmup-step-why">Rear delt activation before pressing.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Shoulder CARs — 10 slow circles each arm</div><div class="warmup-step-why">Full range joint prep. Non-negotiable before any pressing.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Band pull aparts, 2×20</div><div class="warmup-step-why">Rear delt activation before pressing.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Shoulder CARs: 10 slow circles each arm</div><div class="warmup-step-why">Full range joint prep. Not optional before any pressing.</div></div></div>
         <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Incline bench ramp: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Groove the incline path before hitting working weight.</div></div></div>
       </div>
     </div>
@@ -5015,13 +5015,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('arms-b'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-arms-b', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-arms-b', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-arms-b">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min bike or treadmill</div><div class="warmup-step-why">Core temp up before pressing overhead.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Shoulder CARs — 10 each arm</div><div class="warmup-step-why">Full range joint prep before the Arnold press rotation pattern.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Cable face pulls — 2×15 light</div><div class="warmup-step-why">Activate external rotators before any overhead loading.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Shoulder CARs: 10 each arm</div><div class="warmup-step-why">Full range joint prep before the Arnold press rotation pattern.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Cable face pulls: 2×15 light</div><div class="warmup-step-why">Activate external rotators before any overhead loading.</div></div></div>
         <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Arnold press ramp: 25%×10, 40%×5</div><div class="warmup-step-why">Groove the rotation pattern before working weight.</div></div></div>
       </div>
     </div>
@@ -5034,7 +5034,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="plan-day-header">
       <div>
         <div class="plan-day-title">MOBILITY + CORE</div>
-        <div class="plan-day-focus">Basement day — dumbbell and bodyweight legs for mobility, depth and contraction, plus heavy loaded core. No machines required.</div>
+        <div class="plan-day-focus">Basement day: dumbbell and bodyweight legs for mobility, depth and contraction, plus heavy loaded core. No machines required.</div>
       </div>
       <div class="plan-badges">
         <span class="badge badge-day">3B</span>
@@ -5042,13 +5042,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       </div>
       <button class="clear-day-btn adv" onclick="clearDayLogs('legs-b'); return false;">Clear Logs</button>
     </div>
-    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-legs-b', this)" aria-expanded="false">Warm-up</button>
+    <button class="warmup-toggle-btn" onclick="toggleWarmup('wu-legs-b', this)" aria-expanded="false">Warm up</button>
     <div class="warmup-panel" id="wu-legs-b">
-      <div class="warmup-panel-title">Warm-Up. Complete Before First Work Set</div>
+      <div class="warmup-panel-title">Warm Up. Complete Before First Work Set</div>
       <div class="warmup-steps">
         <div class="warmup-step"><div class="warmup-num">1</div><div><div class="warmup-step-text">5 min bike (low resistance)</div><div class="warmup-step-why">Get hips and knees moving before heavy barbell squatting.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Hip 90/90 switches — 2×10 each side</div><div class="warmup-step-why">Opens internal and external hip rotation before high-bar squatting.</div></div></div>
-        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Couch stretch — 60 sec each side</div><div class="warmup-step-why">Hip flexor release directly improves squat depth and lower back health.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">2</div><div><div class="warmup-step-text">Hip 90/90 switches, 2×10 each side</div><div class="warmup-step-why">Opens internal and external hip rotation before high bar squatting.</div></div></div>
+        <div class="warmup-step"><div class="warmup-num">3</div><div><div class="warmup-step-text">Couch stretch: 60 sec each side</div><div class="warmup-step-why">Hip flexor release directly improves squat depth and lower back health.</div></div></div>
         <div class="warmup-step"><div class="warmup-num">4</div><div><div class="warmup-step-text">Squat ramp: bar×10, 50%×5, 65%×3</div><div class="warmup-step-why">Groove the pattern, own the depth before adding working weight.</div></div></div>
       </div>
     </div>
@@ -5070,7 +5070,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <button class="clear-day-btn adv" onclick="clearDayLogs('rest'); return false;">Clear Logs</button>
     </div>
     <div style="padding:24px 28px;background:rgba(var(--ink-rgb),0.05);border:1px solid rgba(var(--ink-rgb),0.18);border-left:4px solid var(--fill);border-radius:0 var(--r-c) var(--r-c) 0;margin-bottom:32px">
-      <div style="font-size:var(--fs-1);font-weight:700;letter-spacing:0.01em;color:var(--text-soft);margin-bottom:16px">Start with 5 min foam rolling: quads, hip flexors, t-spine. Then 10 deep diaphragmatic breaths.</div>
+      <div style="font-size:var(--fs-1);font-weight:700;letter-spacing:0.01em;color:var(--text-soft);margin-bottom:16px">Start with 5 min foam rolling: quads, hip flexors, t spine. Then 10 deep diaphragmatic breaths.</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <span style="font-size:var(--fs-2);color:var(--muted)">No heavy loading.</span>
         <span style="font-size:var(--fs-2);color:var(--muted)">Hip work is the priority.</span>
@@ -5082,8 +5082,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="lift-row"><div><div class="lift-name">Hip Flexor Stretch (couch stretch)</div><div class="lift-sets-reps">2 sets × 60 sec/side</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~7 min</div></div>
     <div class="lift-row"><div><div class="lift-name">Hip 90/90 Switches</div><div class="lift-sets-reps">2 sets × 10/side</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~5 min</div></div>
     <div class="lift-row"><div><div class="lift-name">Pigeon Pose</div><div class="lift-sets-reps">2 sets × 60 sec/side</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~7 min</div></div>
-    <div class="lift-row"><div><div class="lift-name">T-Spine Rotation (foam roller)</div><div class="lift-sets-reps">2 sets × 10/side</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~4 min</div></div>
-    <div class="lift-row"><div><div class="lift-name">Band Pull-Aparts</div><div class="lift-sets-reps">2 sets × 20 reps</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~5 min</div></div>
+    <div class="lift-row"><div><div class="lift-name">T Spine Rotation (foam roller)</div><div class="lift-sets-reps">2 sets × 10/side</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~4 min</div></div>
+    <div class="lift-row"><div><div class="lift-name">Band Pull Aparts</div><div class="lift-sets-reps">2 sets × 20 reps</div></div><div class="lift-rest">30 sec</div><div class="lift-time">~5 min</div></div>
     <div class="lift-row"><div><div class="lift-name">Face Pull with External Rotation</div><div class="lift-sets-reps">2 sets × 20 reps</div></div><div class="lift-rest">45 sec</div><div class="lift-time">~5 min</div></div>
     <div class="lift-row"><div><div class="lift-name">Jefferson Curl (very light)</div><div class="lift-sets-reps">2 sets × 8 reps</div></div><div class="lift-rest">60 sec</div><div class="lift-time">~4 min</div></div>
   </div>
@@ -5157,7 +5157,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div>
       <div class="run-field-label">Race Date</div>
       <input class="run-input" type="date" id="run-race-date" onchange="onRunInput()">
-      <div class="run-hint" id="run-weeks-hint">Pick a date — total weeks come from it.</div>
+      <div class="run-hint" id="run-weeks-hint">Pick a date: total weeks come from it.</div>
     </div>
     <div>
       <div class="run-field-label">Race Distance</div>
@@ -5203,12 +5203,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div>
       <div class="run-field-label">Current PR / Recent Race <span style="color:var(--muted);font-size:var(--fs-1)">Optional</span></div>
       <input class="run-input" type="text" id="run-pr" placeholder="22:30 5k" oninput="onRunInput()" style="font-size:var(--fs-3)">
-      <div class="run-hint">Leave blank for effort-based zones and a time trial prompt.</div>
+      <div class="run-hint">Leave blank for effort based zones and a time trial prompt.</div>
     </div>
     <div>
       <div class="run-field-label">Lifting Days Per Week</div>
       <div class="run-readonly" id="run-lift-days-readout">6 days</div>
-      <div class="run-hint">Shared with the Train tab — set it there so the split and the merge can never disagree.</div>
+      <div class="run-hint">Shared with the Train tab, set it there so the split and the merge can never disagree.</div>
     </div>
     <div>
       <div class="run-field-label">Lifting Rest Day</div>
@@ -5437,12 +5437,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <input type="number" inputmode="numeric" id="qlReps" placeholder="e.g. 5">
     </div>
     <div class="quicklog-field">
-      <label for="qlRpe">RPE <span style="opacity:0.6;font-weight:400;text-transform:none;letter-spacing:0">(optional, 1–10)</span></label>
+      <label for="qlRpe">RPE <span style="opacity:0.6;font-weight:400;text-transform:none;letter-spacing:0">(optional, 1 to 10)</span></label>
       <input type="number" inputmode="numeric" id="qlRpe" placeholder="e.g. 8" min="1" max="10">
     </div>
     <div class="quicklog-field">
       <label for="qlNotes">Notes <span style="opacity:0.6;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
-      <input type="text" id="qlNotes" placeholder="e.g. felt heavy, post-run, cold" maxlength="140">
+      <input type="text" id="qlNotes" placeholder="e.g. felt heavy, post run, cold" maxlength="140">
     </div>
     <div id="qlLiftNoteHost"></div>
     <button class="quicklog-save-btn" id="qlSaveBtn" onclick="saveQuickLog()">Save Set</button>
@@ -5460,7 +5460,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
 <!-- MORE — replaces Home/About/The Edge/Week Overview/Progression/Quick Log
      in the top-level nav. Each link is a plain call into goTab()/goSec(),
-     the same functions those destinations always used — nothing about how
+     the same functions those destinations always used, nothing about how
      they render changed, only how you get to them. -->
 <div id="tab-more" class="tab-main" style="display:none">
 <section id="moreSection">
@@ -5545,7 +5545,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         </div>
       </div>
       <div class="maxes-est-1rm" id="est-1rm-bench"></div>
-      <div class="settings-input-hint">Alt: Incline Barbell Bench or Smith Machine Bench — enter the max for whichever you press</div>
+      <div class="settings-input-hint">Alt: Incline Barbell Bench or Smith Machine Bench, enter the max for whichever you press</div>
     </div>
     <div class="settings-input-group">
       <div class="settings-input-label">Dumbbell Shoulder Press <span class="wu-lbl">lbs</span></div>
@@ -5572,7 +5572,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="maintenance-mode-row" id="maintenanceModeRow">
       <div class="maintenance-mode-label">
         <div class="maintenance-mode-title">Easy week mode</div>
-        <div class="maintenance-mode-sub">Reduced volume &amp; weight for taper, deload, or a recovery week — never restricts logging.</div>
+        <div class="maintenance-mode-sub">Reduced volume &amp; weight for taper, deload, or a recovery week, never restricts logging.</div>
       </div>
       <button class="maintenance-toggle" id="maintenanceToggleBtn" role="switch" aria-checked="false" onclick="toggleMaintenanceMode()">
         <span class="maintenance-toggle-knob"></span>
@@ -5656,7 +5656,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
      status) moved here so the training day opens straight into training, not
      a stack of configuration. Same ids as before, so updateMaxChips(),
      updateLiftDaysUI() and reportStoragePersistence() keep working untouched
-     — they already update by id regardless of where the element lives or
+    , they already update by id regardless of where the element lives or
      whether it's currently visible, the same as every other modal here. -->
 <div class="settings-modal-overlay" id="settingsModal" style="display:none;">
   <div class="settings-modal-card" id="settingsModalCard">
@@ -5819,7 +5819,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.59</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.60</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -5833,13 +5833,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <img src="assets/brand/rtw-wordmark-solid-stack.svg" alt="" aria-hidden="true">
       <div class="settings-modal-title">Your Race</div>
     </div>
-    <div class="settings-modal-sub">Running is the other half. Give it a race and a starting point and the plan builds itself around your lifting week. Weekly mileage starts at the suggested numbers for your level — adjust them anytime on the Run tab.</div>
+    <div class="settings-modal-sub">Running is the other half. Give it a race and a starting point and the plan builds itself around your lifting week. Weekly mileage starts at the suggested numbers for your level, adjust them anytime on the Run tab.</div>
 
     <div class="onb-run-form">
       <div>
         <div class="run-field-label">Race Date</div>
         <input class="run-input" type="date" id="onb-run-race-date" onchange="onbRunSync()">
-        <div class="run-hint" id="onb-run-weeks-hint">Pick a date — total weeks come from it.</div>
+        <div class="run-hint" id="onb-run-weeks-hint">Pick a date: total weeks come from it.</div>
       </div>
       <div>
         <div class="run-field-label">Race Distance</div>
@@ -5867,7 +5867,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <div>
         <div class="run-field-label">Current PR / Recent Race <span style="color:var(--muted);font-size:var(--fs-1)">Optional</span></div>
         <input class="run-input" type="text" id="onb-run-pr" placeholder="22:30 5k" oninput="onbRunSync()" style="font-size:var(--fs-3)">
-        <div class="run-hint">Leave blank for effort-based zones and a time trial prompt.</div>
+        <div class="run-hint">Leave blank for effort based zones and a time trial prompt.</div>
       </div>
       <div class="run-hint" id="onb-run-mileage-hint"></div>
     </div>
@@ -5926,7 +5926,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <div class="timer-left">
       <div>
         <div class="timer-label">Rest Timer</div>
-        <div class="timer-lift-name" id="timerLiftName">—</div>
+        <div class="timer-lift-name" id="timerLiftName"></div>
       </div>
       <div class="timer-display" id="timerDisplay">0:00</div>
     </div>
@@ -6175,7 +6175,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     });
     idbGet('variants').then(function(idbVariants) {
       if (idbVariants && Object.keys(idbVariants).length && !Object.keys(variantChoice).length) {
-        variantChoice = idbVariants; persistVariants();
+        variantChoice = canonMap(idbVariants); persistVariants();
         if (typeof renderDaySections === 'function') { renderDaySections(); renderAllRowStates(); }
       } else {
         idbSet('variants', variantChoice);
@@ -6360,7 +6360,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  Backup/Restore buttons if it's on screen when this resolves.
   function reportStoragePersistence(granted) {
     var msg = granted === true ? 'Storage: persistent (protected from eviction)'
-      : granted === false ? 'Storage: NOT persistent — this device may clear app data'
+      : granted === false ? 'Storage: NOT persistent, this device may clear app data'
       : 'Storage: persistence API unavailable on this browser';
     console.log('[' + msg.split(':')[0] + ']', msg);
     //  Users only see this when it matters: storage not protected AND the app
@@ -6502,20 +6502,20 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     'upper-a': { tag:'UA', title:'Upper A', focus:'Horizontal press and pull, vertical press, arms. One exercise per pattern.',
       ex:['flat-bb-bench','lat-pulldown','seated-ohp','seated-cable-row','lateral-raise-mach','ez-bar-curl','tricep-pushdown','face-pulls'] },
-    'upper-b': { tag:'UB', title:'Upper B', focus:'Incline and Arnold variants — the same muscles from different angles than Upper A.',
+    'upper-b': { tag:'UB', title:'Upper B', focus:'Incline and Arnold variants, the same muscles from different angles than Upper A.',
       ex:['incline-bb-bench','machine-row','arnold-press','sa-cable-row','cable-face-pull','incline-db-curl','machine-dip'] },
     'lower-a': { tag:'LA', title:'Lower A', pool:'legs' },
     'lower-b': { tag:'LB', title:'Lower B', pool:'legs-b' },
 
     'push':    { tag:'P',  title:'Push', focus:'Chest, shoulders, triceps. One exercise per pressing pattern.',
       ex:['flat-bb-bench','incline-mach-press','seated-ohp','lateral-raise-mach','tricep-pushdown','oh-tricep-ext'] },
-    'push-b':  { tag:'P2', title:'Push B', focus:'Second push session — incline and Arnold-press angles, different stimulus than Push A.',
+    'push-b':  { tag:'P2', title:'Push B', focus:'Second push session: incline and Arnold press angles, different stimulus than Push A.',
       ex:['incline-bb-bench','machine-chest-press','arnold-press','cable-lat-raise','machine-dip','skull-crusher'] },
     'pull':    { tag:'PL', title:'Pull', focus:'Back and biceps, with the rear-delt work every pressing week needs.',
       ex:['lat-pulldown','seated-cable-row','chest-supp-row','ez-bar-curl','cable-curl','face-pulls'] },
-    'pull-b':  { tag:'PL2',title:'Pull B', focus:'Second pull session — row and pulldown angles from Pull A, plus rear delts and arms.',
+    'pull-b':  { tag:'PL2',title:'Pull B', focus:'Second pull session: row and pulldown angles from Pull A, plus rear delts and arms.',
       ex:['machine-row','sa-cable-row','straight-arm-pd','rear-delt-fly','incline-db-curl','hammer-curl'] },
-    'upper':   { tag:'U',  title:'Upper', focus:'Second upper session — incline and Arnold variants, different angles from Push and Pull.',
+    'upper':   { tag:'U',  title:'Upper', focus:'Second upper session: incline and Arnold variants, different angles from Push and Pull.',
       ex:['incline-bb-bench','machine-row','arnold-press','sa-cable-row','cable-face-pull','incline-db-curl','machine-dip'] },
     'lower':   { tag:'L',  title:'Lower', pool:'legs-b' },
 
@@ -7036,7 +7036,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
   function restRange(restStr) {
     var t = String(restStr || '').toLowerCase();
-    var m = t.match(/^(\d+)\s*[–\-]\s*(\d+)\s*min/);
+    var m = t.match(/^(\d+)\s*(?:[–\-]|to)\s*(\d+)\s*min/);
     if (m) return [parseInt(m[1], 10) * 60, parseInt(m[2], 10) * 60];
     var one = parseRestToSeconds(restStr);
     return [one, one];
@@ -8539,43 +8539,43 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //     WEEK ARC — the ten-week narrative, previously ten hardcoded markup
   //     blocks. Generated from here so any week number can render.
   var WEEK_ARC = [
-    { wave: "Wave 1", phase: "BUILD", intensity: "65–70%",
+    { wave: "Wave 1", phase: "BUILD", intensity: "65 to 70%",
       explosive: "Intro explosive work, box jumps 3x5 before leg days",
       focus: "Baseline, establish working weights, own the movement",
       mindset: "Log every set. This is your benchmark. Don't ego load." },
-    { wave: "Wave 1", phase: "LOAD", intensity: "72–76%",
+    { wave: "Wave 1", phase: "LOAD", intensity: "72 to 76%",
       explosive: "Box jumps 3x5, broad jumps 3x5 before leg days",
-      focus: "Load — add weight to every main lift, volume goes up",
-      mindset: "Hit every rep before adding weight. Form is non-negotiable." },
-    { wave: "Wave 1", phase: "OVERLOAD", intensity: "78–83%",
+      focus: "Load: add weight to every main lift, volume goes up",
+      mindset: "Hit every rep before adding weight. Form is not optional." },
+    { wave: "Wave 1", phase: "OVERLOAD", intensity: "78 to 83%",
       explosive: "Box jumps 4x5, lateral bounds 3x6 before leg days",
-      focus: "Overload — heaviest week of wave 1, push hard",
+      focus: "Overload: heaviest week of wave 1, push hard",
       mindset: "Leave 1 rep in the tank on main lifts. Grind accessories." },
     { wave: "Wave 1", phase: "DELOAD", intensity: "~60%",
       explosive: "Light movement prep only, no heavy explosive work",
       focus: "Deload, back off, move perfectly, let the body adapt",
       mindset: "Full ROM every rep. Feel every muscle. CNS recovery." },
-    { wave: "Wave 2", phase: "BUILD", intensity: "70–74%",
+    { wave: "Wave 2", phase: "BUILD", intensity: "70 to 74%",
       explosive: "Box jumps 4x5, depth jumps 3x4 before leg days",
       focus: "Wave 2 Base, return heavier than wave 1 started",
       mindset: "You are stronger than week 1. Prove it. New baseline." },
-    { wave: "Wave 2", phase: "LOAD", intensity: "75–79%",
+    { wave: "Wave 2", phase: "LOAD", intensity: "75 to 79%",
       explosive: "Depth jumps 3x5, broad jumps 3x6, lateral bounds 3x6",
       focus: "Build, volume and load climbing, accessories intensify",
       mindset: "Every main lift heavier than the same position in wave 1." },
-    { wave: "Wave 2", phase: "LOAD", intensity: "79–83%",
+    { wave: "Wave 2", phase: "LOAD", intensity: "79 to 83%",
       explosive: "Full explosive circuit before each leg day, 15 min",
-      focus: "Load — highest volume week of the program",
+      focus: "Load: highest volume week of the program",
       mindset: "The hardest week of the block. Take it one session at a time." },
-    { wave: "Wave 2", phase: "OVERLOAD", intensity: "83–88%",
+    { wave: "Wave 2", phase: "OVERLOAD", intensity: "83 to 88%",
       explosive: "Reduced, box jumps 3x3 only, save CNS for main lifts",
-      focus: "Overload — push into new territory, heaviest sets yet",
+      focus: "Overload: push into new territory, heaviest sets yet",
       mindset: "Beat every week 3 number. This is the point of the whole program." },
-    { wave: "Wave 2", phase: "PEAK", intensity: "88–93%",
+    { wave: "Wave 2", phase: "PEAK", intensity: "88 to 93%",
       explosive: "None, full CNS focus on peak lifts",
-      focus: "Peak — near-max effort, minimal volume, maximum intensity",
+      focus: "Peak: near max effort, minimal volume, maximum intensity",
       mindset: "Heaviest sets only. Two or three heavy sets on the main lifts. This is your test week." },
-    { wave: "Wave 2", phase: "DELOAD", intensity: "~55–60%",
+    { wave: "Wave 2", phase: "DELOAD", intensity: "~55 to 60%",
       explosive: "Mobility only, foam roll, stretch, move well",
       focus: "Final Deload, recover, reflect, come back and test maxes",
       mindset: "You finished. Now recover completely. Test maxes next week fresh." }
@@ -8585,25 +8585,25 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  go test new maxes, so week 11 cannot open by introducing you to the bar.
   //  One variant per slot, reused on every lap after the first.
   var WEEK_ARC_LAP2 = [
-    { focus: 'Second lap baseline — re-establish working weights on numbers that are already heavier',
+    { focus: 'Second lap baseline: reestablish working weights on numbers that are already heavier',
       mindset: 'Same baseline week. Except your baseline is heavier than it was the first time.' },
     { focus: 'Load again, from a higher floor than the last lap started on',
       mindset: 'You know what this week feels like now. That is not a reason to take less weight.' },
-    { focus: 'Overload — beat the lap-one numbers for this slot, not just last week',
+    { focus: 'Overload: beat the first lap numbers for this slot, not just last week',
       mindset: 'Last lap this week was your ceiling. This lap it is your starting point.' },
-    { focus: 'Deload — you have earned it twice over, take it properly',
+    { focus: 'Deload: you have earned it twice over, take it properly',
       mindset: 'Backing off is what let you add weight last lap. Do it again. Do not be clever.' },
-    { focus: 'Wave 2 base, second lap — return heavier than this lap started',
+    { focus: 'Wave 2 base, second lap, return heavier than this lap started',
       mindset: 'Two full waves in. Compare against your own log, not against week 1.' },
-    { focus: 'Build — volume climbing on top of everything the last lap added',
+    { focus: 'Build: volume climbing on top of everything the last lap added',
       mindset: 'The numbers on the bar are the only honest record. Beat the ones already there.' },
-    { focus: 'Load — highest volume week again, at a weight the last lap could not carry',
+    { focus: 'Load: highest volume week again, at a weight the last lap could not carry',
       mindset: 'This is the week that separated people last lap. You already got through it once.' },
-    { focus: 'Overload — push past the territory the last lap called new',
+    { focus: 'Overload: push past the territory the last lap called new',
       mindset: "Beat your week 8 numbers this time, not just week 3's." },
-    { focus: "Peak — test week, measured against your own best, not the program's",
+    { focus: "Peak: test week, measured against your own best, not the program's",
       mindset: 'Heaviest sets only. The number to beat is the one you set last peak.' },
-    { focus: 'Final deload of this lap — recover, then test maxes and go again',
+    { focus: 'Final deload of this lap, recover, then test maxes and go again',
       mindset: 'You finished another one. Recover completely, retest, and start the next lap heavier.' }
   ];
 
@@ -8630,48 +8630,48 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
   const DAY_ORDER = ['chest','arms','legs','chest-b','arms-b','legs-b']; // 6-day pools
   const EXERCISES = [
-    { id:"flat-bb-bench", day:"chest", muscle:"chest", pattern:"push", kind:"compound", name:"Flat Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight keeps the load heavy enough for real strength without burying your CNS.", increment:5, maxKey:"bench", maxPct:0.8, rest:"3–4 min", time:"~18 min", alts:"Incline Barbell Bench Press or Smith Machine Bench Press", note:"Your primary strength indicator for this program. Add 5 lbs per week — no more, no less. Arch slightly, retract your scapulae, keep your feet planted. The bar should touch your lower chest, not your sternum. If you can't get all 5 reps on both sets, you went too heavy. 3–4 min rest is not optional — this is a CNS-demanding compound and cutting your rest costs you reps." },
-    { id:"lat-pulldown", day:"chest", muscle:"lats", pattern:"pull", kind:"compound", name:"Lat Pulldown Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets you chase a deep lat stretch before your biceps give out.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", note:"Lean back slightly — about 15° — and pull the bar to your upper chest. Drive your elbows down toward your hips, not just pull the bar with your arms. Feel a strong lat stretch at the top of each rep. Wide grip emphasizes the outer lat — that's the width you see from the front. The machine lets you safely push to failure without a spotter." },
-    { id:"incline-mach-press", day:"chest", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Machine Press", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten keeps the load meaningful on a fixed path you can safely push.", increment:5, maxKey:"bench", maxPct:0.5, rest:"2 min", time:"~10 min", alts:"Incline Dumbbell Press or Incline Smith Machine Press", note:"Set the seat so the handles start at upper-chest level. Press through full range and control the return — the stretch at the bottom is where upper pec fibers get their stimulus. The fixed path lets you safely push close to failure without a spotter. This is your upper chest builder for the week. Focus on feeling the chest contract, not just moving the handles." },
-    { id:"seated-cable-row", day:"chest", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Seated Cable Row", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve gives you reps to pause and squeeze without cheating the weight up.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", note:"Sit upright — not leaning back for leverage. Pull the handle to your lower sternum and pause 1 second at peak contraction with shoulder blades fully retracted. Let the stretch come fully at the front before the next rep. Cable provides constant tension through the full arc, making this more effective for mid-back hypertrophy than barbell rows." },
-    { id:"pec-dec", day:"chest", muscle:"chest", pattern:"push", kind:"isolation", name:"Pec Dec Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps load off your shoulder capsule while the pec still works hard.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Set the handles so your elbows are at chest height. Control the return and feel the full stretch at the open position. Squeeze hard at the close. Zero risk to the shoulder joint when set up correctly — the machine keeps the path safe. This is your chest isolation work. Go light enough to feel the pec fully, not just move the weight." },
-    { id:"chest-supp-row", day:"chest", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Diverging Low Row", tag:"secondary", repRange:[12,12], repWhy:"Twelve honest reps, because chest support means nothing here can be rushed with body english.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", alts:"Chest-Supported Row Machine or Seated Cable Row", note:"Plate-loaded low row with a diverging path — the handles spread apart as you pull, finishing in a strong, fully-contracted position. Chest against the pad, drive your elbows down and back toward your hips and squeeze the mid-back hard. The low angle biases the lats and lower traps for back thickness. Chest support keeps your lower back out of it, so every rep is honest — same quality on set 2 as set 1." },
-    { id:"face-pulls", day:"chest", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Face Pulls", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because the rotator cuff responds to blood flow, never to heavy loading.", increment:5, maxKey:"ohp", maxPct:0.22, seedFrom:"cable-face-pull", rest:"60 sec", time:"~7 min", note:"Set the cable at eye level. Pull the rope toward your face with elbows high and wide — \"W\" position at the end. The goal is external rotation of the shoulder, not just pulling weight. This directly counteracts the internal rotation load of pressing and protects the rotator cuff long-term. Do this every chest day without exception." },
-    { id:"seated-ohp", day:"arms", muscle:"delts", pattern:"push", kind:"compound", name:"Seated Dumbbell Press", tag:"primary", repRange:[5,6], repWhy:"Five to six: overhead strength is the goal, and fatigue here wrecks your bar path.", increment:5, maxKey:"ohp", maxPct:0.8, rest:"2–3 min", time:"~15 min", alts:"Seated Barbell OHP or Shoulder Press Machine", note:"Seated to eliminate leg drive — this keeps it honest. Start with the dumbbells at shoulder height, palms facing forward, and press straight overhead until your arms lock out. Dumbbells demand more stabilization than a barbell and let each arm work independently, which exposes and fixes side-to-side imbalances. Brace your core hard; don't arch your lower back to get the weight up. This is your overhead strength indicator — track it week over week. Add load as the reps come easy. Overhead strength directly carries over to shoulder stability on bench day." },
-    { id:"shoulder-press-mach", day:"arms", muscle:"delts", pattern:"push", kind:"compound", name:"Shoulder Press Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets the machine carry you close to failure without a spotter.", increment:5, maxKey:"ohp", maxPct:0.55, rest:"90 sec", time:"~9 min", alts:"Seated Dumbbell Overhead Press", note:"The machine guides the path so you can focus entirely on feeling the delt work rather than balancing the load. Set the seat so the handles start at shoulder level. Press to near lockout, control the return. This is your shoulder hypertrophy work — go higher rep and feel every set. The stability the machine provides lets you push closer to failure safely, which is exactly what you want for muscle growth." },
-    { id:"lateral-raise-mach", day:"arms", muscle:"side-delts", pattern:"push", kind:"isolation", name:"Lateral Raise Machine", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because medial delts grow on volume; heavy raises become trap shrugs.", increment:5, maxKey:"ohp", maxPct:0.17, rest:"60 sec", time:"~7 min", note:"The machine provides consistent resistance through the full arc — no momentum possible. Set the pad just above your elbows, not at your wrists. Lead with your elbow raising to shoulder height — not higher, which recruits the trap instead of the medial delt. Pause at the top for a beat. Wide shoulders come from this exercise done with volume and consistency, not heavy sloppy reps. The machine takes ego out of lateral raises entirely." },
-    { id:"ez-bar-curl", day:"arms", muscle:"biceps", pattern:"pull", kind:"isolation", name:"EZ Bar Curl", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten makes this your strength curl, the one where biceps take real load.", increment:5, maxKey:"bench", maxPct:0.3, rest:"90 sec", time:"~8 min", note:"The EZ bar's angled grip reduces wrist and elbow stress compared to a straight bar while keeping the bicep in a strong curling position. This is your strength curl — treat it like a compound lift for biceps. Track the weight and add load over time. Elbows stay fixed at your sides. Slight forward lean at the waist is acceptable; full-body swing is not. Supinate slightly at the top to ensure full peak contraction." },
-    { id:"cable-curl", day:"arms", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Cable Curl (single arm)", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen suits constant cable tension, where going heavy just recruits your shoulder.", increment:5, maxKey:"bench", maxPct:0.2, rest:"60 sec", time:"~7 min", note:"Cable provides consistent tension through the full arc — unlike dumbbells, the bicep is maximally loaded at every point in the range. Set the cable low, pull to peak contraction and hold 1 second. You should feel a hard squeeze in the bicep, not just feel the arm coming up. Slow the return down to 2 seconds. Single arm lets you fully concentrate on one side at a time without the weaker arm compensating." },
-    { id:"tricep-pushdown", day:"arms", muscle:"triceps", pattern:"push", kind:"isolation", name:"Tricep Rope Pushdown", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps your elbows happy while the lateral head still gets full work.", increment:5, maxKey:"bench", maxPct:0.28, rest:"60 sec", time:"~7 min", note:"Split the rope at the bottom of each rep — this maximizes lateral head contraction. Elbows stay pinned to your sides. Only your forearms move. If your elbows are traveling forward and back, you're involving your lats and losing the isolation. The cable machine provides constant tension the entire way, unlike free weights that lose tension at the top. Can superset with the overhead extension directly after to hit both heads." },
-    { id:"oh-tricep-ext", day:"arms", muscle:"triceps", pattern:"push", kind:"isolation", name:"Overhead Tricep Extension (cable)", tag:"isolation", repRange:[12,12], repWhy:"Twelve controlled reps: the long head is stretched hard overhead, and heavy loading strains the elbow.", increment:5, maxKey:"bench", maxPct:0.24, rest:"60 sec", time:"~7 min", note:"The long head of the tricep only reaches full stretch with the arm overhead — that's why this movement exists and why pushdowns alone aren't enough. Use the rope attachment, face away from the cable stack, and hinge slightly at the hip. Elbows point straight at the ceiling and don't drift outward. Control the return — the stretch position is where you're building thickness in the horseshoe. The cable provides resistance at the stretched position where dumbbells go slack." },
-    { id:"bb-squat", day:"legs", muscle:"quads", pattern:"squat", kind:"compound", name:"Barbell Squat", tag:"primary", repRange:[5,8], repWhy:"Five to eight is enough load to drive strength, few enough that depth never degrades.", increment:10, maxKey:"squat", maxPct:0.8, seedFrom:"back-squat-b", rest:"3–4 min", time:"~18 min", alts:"Goblet Squat (heavy DB) or Smith Machine Squat", note:"High-bar barbell squat — your lower body strength indicator for the program. Bar sits across your upper traps, feet shoulder-width, toes out slightly. Brace hard before every descent: big breath, ribs down, core locked. Depth is non-negotiable — thighs at least parallel, ideally below. Drive through the heel and mid-foot with knees tracking over your toes. Unlike a machine, the free bar demands balance and full-body tension, so start conservative and own every rep. Full depth every rep, no partial reps, no ego loading." },
-    { id:"leg-press", day:"legs", muscle:"quads", pattern:"squat", kind:"compound", name:"Leg Press Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve because your back is supported here, so your legs can take volume.", increment:10, maxKey:"squat", maxPct:0.9, rest:"2 min", time:"~10 min", note:"Feet high and wide on the platform — this shifts load toward glutes and hamstrings and reduces anterior knee stress. Lower all the way down without your lower back rounding off the pad. If your hips are coming up, you're going too deep for your current hip flexibility. The machine lets you safely load quad volume without the spinal compression of a barbell squat." },
-    { id:"rdl", day:"legs", muscle:"hamstrings", pattern:"hinge", kind:"compound", name:"Romanian Deadlift (RDL)", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten keeps your lower back fresh enough to hold position every rep.", increment:10, maxKey:"squat", maxPct:0.55, rest:"2 min", time:"~12 min", note:"Hip hinge, not a deadlift. Soft knees throughout — about 15–20° of bend. Push your hips back as the bar travels down your legs. You should feel a strong hamstring stretch at the bottom. Stop when your lower back starts to round — that's your end range. Go heavy, but never at the expense of a neutral spine. This is the primary posterior chain movement of the week and directly prevents hamstring injuries." },
-    { id:"leg-ext", day:"legs", muscle:"quads", pattern:"squat", kind:"isolation", name:"Leg Extension Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen spares your knee the shear that heavy leg extensions create.", increment:10, maxKey:"squat", maxPct:0.25, seedFrom:"leg-ext-b", rest:"60 sec", time:"~7 min", note:"Sit all the way back in the pad, toes pointed slightly outward to bias the inner quad. Extend fully and hold 1 second at the top — most people let the weight drop before full quad contraction. Slow eccentric on the way down. Safe when done correctly; the danger is loading too heavy and using momentum. Can superset with leg curls to save time." },
-    { id:"leg-curl", day:"legs", muscle:"hamstrings", pattern:"hinge", kind:"isolation", name:"Leg Curl Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen because hamstrings strain easily when loaded heavy in isolation.", increment:10, maxKey:"squat", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Curl through full ROM, pause at peak contraction, lower with a 2-second eccentric. The eccentric is where hamstring strength is built and where hamstring injuries are prevented. Keep hips flat on the pad — if they're rising, you've overloaded it. Feet slightly turned in shifts emphasis to the outer bicep femoris. The machine removes lower back from the equation entirely." },
-    { id:"seated-calf", day:"legs", muscle:"calves", pattern:"squat", kind:"isolation", name:"Seated Calf Raise Machine", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because seated targets the soleus, which is almost entirely slow-twitch.", increment:10, maxKey:"squat", maxPct:0.35, rest:"45 sec", time:"~6 min", note:"The seated position bends the knee, shifting all the load to the soleus — the wide flat muscle underneath that gives the lower leg its shape. Full range — heel all the way down into a deep stretch, all the way up at the top. 15–20 reps is the right zone for this muscle type. Short rest is fine; calves recover quickly." },
-    { id:"ab-wheel", day:"legs", muscle:"core", pattern:"core", kind:"isolation", name:"Ab Wheel Rollout", tag:"isolation", repRange:[8,12], repWhy:"Eight to twelve: it is already bodyweight, and your form breaks before your abs do.", increment:5, rest:"60 sec", time:"~6 min", note:"Roll out to where your body is parallel or near-parallel to the floor, maintaining a completely neutral spine. The moment your lower back arches, you've gone too far. Start from your knees until you can control the full range. This builds the same core bracing pattern used in heavy squats — rigidity under axial load. Finish legs day with this and your core is locked in for the rest of the week." },
-    { id:"incline-bb-bench", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight, like flat bench: a strength lift you progress by adding weight.", increment:5, maxKey:"bench", maxPct:0.64, rest:"3–4 min", time:"~18 min", note:"The incline targets the upper chest — the most visible part from the front. Bar touches your upper chest, shoulder blades retracted and depressed throughout. This is your second primary compound of the week — track it and add load over time. Upper chest development separates a built chest from a flat one." },
-    { id:"machine-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Machine Row", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets you pull hard and pause at the squeeze before grip quits.", increment:5, maxKey:"bench", maxPct:0.6, rest:"90 sec", time:"~9 min", note:"Guided machine eliminates lower back involvement so your back does all the work. Pull to mid-chest, squeeze for 1 second at full contraction. Focus on driving the elbows back — not just pulling with your hands. The machine lets you safely push the last reps harder than free weights." },
-    { id:"machine-chest-press", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Machine Chest Press", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve gives the pec volume on a path that never threatens your shoulder.", increment:5, maxKey:"bench", maxPct:0.55, rest:"2 min", time:"~10 min", note:"Flat machine press after incline barbell work targets the mid-chest from a different angle. Set the seat so handles start at mid-chest. Press through full range — don't stop short. The machine lets you grind the last reps safely. Squeeze the pecs hard at peak contraction, not just move the handles." },
-    { id:"sa-cable-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Single-Arm Cable Row", tag:"secondary", repRange:[12,12], repWhy:"Twelve per side, since one arm at a time doubles the sets at half the load.", increment:5, maxKey:"bench", maxPct:0.3, repsSuffix:"/side", rest:"90 sec", time:"~9 min", note:"Single arm forces your core to resist rotation — abs work without a single crunch. Pull to your hip with elbow tucked tight, allow full stretch at the front. Your weaker side gets the same volume as the stronger side. Bilateral rows let the dominant side compensate; single arm doesn't. Fix the imbalance here." },
-    { id:"low-high-fly", day:"chest-b", muscle:"chest", pattern:"push", kind:"isolation", name:"Low-to-High Cable Fly", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps tension on the upper pec instead of turning into a press.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cables set at the low position. Arc upward and together — this hits upper chest fibers the flat pec dec misses. Slight forward lean at the hips. Control the return completely. Cables provide constant tension through the full arc unlike dumbbells which go slack at the top of the movement." },
-    { id:"straight-arm-pd", day:"chest-b", muscle:"lats", pattern:"pull", kind:"isolation", name:"Straight Arm Pulldown", tag:"isolation", repRange:[15,15], repWhy:"Fifteen reps, because a straight-arm lever is long enough that light is the only option.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cable high, slight forward lean at hips, arms nearly straight. Pull the bar down to your thighs by engaging your lats — not by bending your elbows. Pure lat isolation with zero bicep involvement. This builds the V-taper that makes your waist look smaller. Light weight, full range, feel every rep." },
-    { id:"rear-delt-fly", day:"chest-b", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Rear Delt Machine Fly", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because rear delts are small, stubborn, and only respond to volume.", increment:5, maxKey:"bench", maxPct:0.15, rest:"60 sec", time:"~7 min", note:"Set the seat so handles are at shoulder level. Arms nearly straight throughout — the moment you bend your elbows you shift load to your back. Squeeze at the back, control the return. Rear delts are chronically undertrained. This builds the 3D shoulder look and protects the rotator cuff from the pressing volume you're doing twice a week." },
-    { id:"arnold-press", day:"arms-b", muscle:"delts", pattern:"push", kind:"compound", name:"Dumbbell Arnold Press", tag:"primary", repRange:[8,10], repWhy:"Eight to ten, since the rotation adds time under tension a straight press does not.", increment:5, maxKey:"ohp", maxPct:0.48, rest:"2 min", time:"~12 min", note:"Start with palms facing you at shoulder height, rotate outward as you press overhead. This rotation recruits all three deltoid heads in a single movement — front, medial, and rear. Far more complete than a standard DB press. Control the rotation both up and down. Arnold popularized this for a reason — the shoulder development from the rotational path is unique and will show at every angle." },
-    { id:"cable-lat-raise", day:"arms-b", muscle:"side-delts", pattern:"push", kind:"isolation", name:"Cable Lateral Raise (single arm)", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because constant cable tension makes light weight feel heavy by rep twelve.", increment:5, maxKey:"ohp", maxPct:0.17, repsSuffix:"/side", rest:"60 sec", time:"~8 min", note:"Cable provides constant tension at the bottom of the arc — the exact position where dumbbells are weakest. Pull from low across your body, lead with your elbow to shoulder height. The cable keeps resistance through full ROM, making this more effective per rep than DB laterals. Single arm means no compensating. Do your weaker side first." },
-    { id:"cable-face-pull", day:"arms-b", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Cable Face Pull", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty: this is cuff maintenance, and heavy external rotation is how shoulders tear.", increment:5, maxKey:"ohp", maxPct:0.22, seedFrom:"face-pulls", rest:"60 sec", time:"~7 min", note:"Cable at eye height, rope attachment. Pull toward your face and externally rotate at the end — \"W\" position with elbows high and wide. Trains external rotation of the shoulder, the single most neglected movement in the gym. It is the antidote to years of pressing. Rear delt and rotator cuff in one movement. Never skip it." },
-    { id:"incline-db-curl", day:"arms-b", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Incline Dumbbell Curl", tag:"isolation", repRange:[10,12], repWhy:"Ten to twelve, because the incline puts your bicep in a stretch that punishes heavy loads.", increment:5, maxKey:"bench", maxPct:0.2, rest:"90 sec", time:"~8 min", note:"Bench at 45–60°. Lie back and let your arms hang straight down. Curl from full extension — the incline puts the long head of the bicep in a stretched starting position you cannot replicate standing. This angle builds the peak of the bicep. No swinging. Feel the deep stretch at the bottom of every rep before curling up." },
-    { id:"hammer-curl", day:"arms-b", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Hammer Curls", tag:"isolation", repRange:[12,12], repWhy:"Twelve reps for the brachialis and forearm, which want time under tension over load.", increment:5, maxKey:"bench", maxPct:0.25, rest:"60 sec", time:"~7 min", note:"Neutral grip (palms facing each other) hits the brachialis — a muscle under the bicep that pushes it up, adding visible arm thickness. Most curl variations miss this entirely. Elbows stay at your sides, curl straight up without rotating. Heavier than supinated curls for most people. The brachialis responds to load and will add thickness to your upper arm that regular curls alone won't build." },
-    { id:"machine-dip", day:"arms-b", muscle:"triceps", pattern:"push", kind:"compound", name:"Machine Dip", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because the machine lets you chase a burn free dips cannot safely give.", increment:5, maxKey:"bench", maxPct:0.4, rest:"90 sec", time:"~8 min", note:"Machine dips let you load the triceps through full dip range without the shoulder stability demand of bodyweight dips. Adjust the seat so you reach full tricep extension at the bottom. Drive through the palms at lockout — squeeze hard at the top. This is your heaviest tricep movement on B day. Track the weight and add load over time like a compound lift." },
-    { id:"skull-crusher", day:"arms-b", muscle:"triceps", pattern:"push", kind:"isolation", name:"EZ Bar Skull Crusher", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve is the ceiling before elbow strain outweighs what extra load buys you.", increment:5, maxKey:"bench", maxPct:0.38, rest:"90 sec", time:"~8 min", note:"Lie flat, EZ bar over your forehead, close grip. Lower to your forehead bending only at the elbows — no shoulder movement. Elbows vertical or slightly back. The EZ bar angles reduce wrist stress versus a straight bar. Best mass builder for the long head of the tricep. Load it progressively — most people go too light on this and miss the adaptation signal." },
-    { id:"goblet-squat-b", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Deep Goblet Squat", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because the goblet hold keeps you upright and deep, which is the point.", increment:5, maxKey:"squat", maxPct:0.25, rest:"90 sec", time:"~10 min", note:"Hold one dumbbell or kettlebell at your chest and sink as deep as your hips allow — below parallel, elbows inside your knees. Pause 2 full seconds at the bottom and drive your knees out. This is about depth and control, not load. Keep it light: the goal is opening the hips and owning the bottom position that carries over to every squat you do." },
-    { id:"cossack-squat", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Cossack Squat", tag:"isolation", repRange:[8,10], repWhy:"Eight to ten per side: this is a mobility demand, and control fails before the muscle.", increment:5, maxKey:"squat", maxPct:0.10, repsSuffix:"/side", rest:"60 sec", time:"~8 min", note:"Wide stance, shift your weight over one leg and sink deep into that hip while the other leg stays straight with toes up. Bodyweight, or hold a light plate at your chest for balance. Move slowly and feel the stretch through the adductors and ankles. Mobility work disguised as a squat — it unlocks hip and ankle range most lifters never train." },
-    { id:"reverse-lunge", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Reverse Lunge", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve per leg keeps balance intact, since a wobble ends the set early.", increment:5, maxKey:"squat", maxPct:0.20, repsSuffix:"/leg", rest:"90 sec", time:"~10 min", note:"Step back and lower your back knee toward the floor under full control. Lighter than a heavy split squat — the goal is a deep, controlled stretch at the bottom and a strong contraction driving out of it. Front shin stays vertical, torso tall. Slow the descent; this is quad and glute contraction work, not a load contest." },
-    { id:"sissy-squat", day:"legs-b", muscle:"quads", pattern:"squat", kind:"isolation", name:"Sissy Squat", tag:"isolation", repRange:[10,15], repWhy:"Ten to fifteen at bodyweight, because this loads the knee harder than it looks.", increment:5, rest:"60 sec", time:"~7 min", note:"Bodyweight quad isolation — the free-weight answer to the leg extension, no machine needed. Hold a post or rack for balance, rise onto the balls of your feet, and lean back as you bend your knees, driving them forward while your hips stay extended. You'll feel a hard quad stretch. Add a plate on your chest once bodyweight is easy. Slow and controlled — pure quad contraction." },
+    { id:"flat-bb-bench", day:"chest", muscle:"chest", pattern:"push", kind:"compound", name:"Flat Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight keeps the load heavy enough for real strength without burying your CNS.", increment:5, maxKey:"bench", maxPct:0.8, rest:"3 to 4 min", time:"~18 min", alts:"Incline Barbell Bench Press or Smith Machine Bench Press", note:"Your primary strength indicator for this program. Add 5 lbs per week, no more, no less. Arch slightly, retract your scapulae, keep your feet planted. The bar should touch your lower chest, not your sternum. If you can't get all 5 reps on both sets, you went too heavy. 3 to 4 min rest is not optional, this is a CNS demanding compound and cutting your rest costs you reps." },
+    { id:"lat-pulldown", day:"chest", muscle:"lats", pattern:"pull", kind:"compound", name:"Lat Pulldown Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets you chase a deep lat stretch before your biceps give out.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", note:"Lean back slightly: about 15°, and pull the bar to your upper chest. Drive your elbows down toward your hips, not just pull the bar with your arms. Feel a strong lat stretch at the top of each rep. Wide grip emphasizes the outer lat, that's the width you see from the front. The machine lets you safely push to failure without a spotter." },
+    { id:"incline-mach-press", day:"chest", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Machine Press", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten keeps the load meaningful on a fixed path you can safely push.", increment:5, maxKey:"bench", maxPct:0.5, rest:"2 min", time:"~10 min", alts:"Incline Dumbbell Press or Incline Smith Machine Press", note:"Set the seat so the handles start at upper chest level. Press through full range and control the return, the stretch at the bottom is where upper pec fibers get their stimulus. The fixed path lets you safely push close to failure without a spotter. This is your upper chest builder for the week. Focus on feeling the chest contract, not just moving the handles." },
+    { id:"seated-cable-row", day:"chest", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Seated Cable Row", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve gives you reps to pause and squeeze without cheating the weight up.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", note:"Sit upright, not leaning back for leverage. Pull the handle to your lower sternum and pause 1 second at peak contraction with shoulder blades fully retracted. Let the stretch come fully at the front before the next rep. Cable provides constant tension through the full arc, making this more effective for mid back hypertrophy than barbell rows." },
+    { id:"pec-dec", day:"chest", muscle:"chest", pattern:"push", kind:"isolation", name:"Pec Dec Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps load off your shoulder capsule while the pec still works hard.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Set the handles so your elbows are at chest height. Control the return and feel the full stretch at the open position. Squeeze hard at the close. Zero risk to the shoulder joint when set up correctly, the machine keeps the path safe. This is your chest isolation work. Go light enough to feel the pec fully, not just move the weight." },
+    { id:"chest-supp-row", day:"chest", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Diverging Low Row", tag:"secondary", repRange:[12,12], repWhy:"Twelve honest reps, because chest support means nothing here can be rushed with body english.", increment:5, maxKey:"bench", maxPct:0.55, rest:"90 sec", time:"~9 min", alts:"Chest Supported Row Machine or Seated Cable Row", note:"Plate loaded low row with a diverging path, the handles spread apart as you pull, finishing in a strong, fully contracted position. Chest against the pad, drive your elbows down and back toward your hips and squeeze the mid back hard. The low angle biases the lats and lower traps for back thickness. Chest support keeps your lower back out of it, so every rep is honest, same quality on set 2 as set 1." },
+    { id:"face-pulls", day:"chest", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Face Pulls", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because the rotator cuff responds to blood flow, never to heavy loading.", increment:5, maxKey:"ohp", maxPct:0.22, seedFrom:"cable-face-pull", rest:"60 sec", time:"~7 min", note:"Set the cable at eye level. Pull the rope toward your face with elbows high and wide, \"W\" position at the end. The goal is external rotation of the shoulder, not just pulling weight. This directly counteracts the internal rotation load of pressing and protects the rotator cuff long term. Do this every chest day without exception." },
+    { id:"seated-ohp", day:"arms", muscle:"delts", pattern:"push", kind:"compound", name:"Seated Dumbbell Press", tag:"primary", repRange:[5,6], repWhy:"Five to six: overhead strength is the goal, and fatigue here wrecks your bar path.", increment:5, maxKey:"ohp", maxPct:0.8, rest:"2 to 3 min", time:"~15 min", alts:"Seated Barbell OHP or Shoulder Press Machine", note:"Seated to eliminate leg drive, this keeps it honest. Start with the dumbbells at shoulder height, palms facing forward, and press straight overhead until your arms lock out. Dumbbells demand more stabilization than a barbell and let each arm work independently, which exposes and fixes side to side imbalances. Brace your core hard; don't arch your lower back to get the weight up. This is your overhead strength indicator, track it week over week. Add load as the reps come easy. Overhead strength directly carries over to shoulder stability on bench day." },
+    { id:"shoulder-press-mach", day:"arms", muscle:"delts", pattern:"push", kind:"compound", name:"Shoulder Press Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets the machine carry you close to failure without a spotter.", increment:5, maxKey:"ohp", maxPct:0.55, rest:"90 sec", time:"~9 min", alts:"Seated Dumbbell Overhead Press", note:"The machine guides the path so you can focus entirely on feeling the delt work rather than balancing the load. Set the seat so the handles start at shoulder level. Press to near lockout, control the return. This is your shoulder hypertrophy work, go higher rep and feel every set. The stability the machine provides lets you push closer to failure safely, which is exactly what you want for muscle growth." },
+    { id:"lateral-raise-mach", day:"arms", muscle:"side-delts", pattern:"push", kind:"isolation", name:"Lateral Raise Machine", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because medial delts grow on volume; heavy raises become trap shrugs.", increment:5, maxKey:"ohp", maxPct:0.17, rest:"60 sec", time:"~7 min", note:"The machine provides consistent resistance through the full arc, no momentum possible. Set the pad just above your elbows, not at your wrists. Lead with your elbow raising to shoulder height, not higher, which recruits the trap instead of the medial delt. Pause at the top for a beat. Wide shoulders come from this exercise done with volume and consistency, not heavy sloppy reps. The machine takes ego out of lateral raises entirely." },
+    { id:"ez-bar-curl", day:"arms", muscle:"biceps", pattern:"pull", kind:"isolation", name:"EZ Bar Curl", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten makes this your strength curl, the one where biceps take real load.", increment:5, maxKey:"bench", maxPct:0.3, rest:"90 sec", time:"~8 min", note:"The EZ bar's angled grip reduces wrist and elbow stress compared to a straight bar while keeping the bicep in a strong curling position. This is your strength curl, treat it like a compound lift for biceps. Track the weight and add load over time. Elbows stay fixed at your sides. Slight forward lean at the waist is acceptable; full body swing is not. Supinate slightly at the top to ensure full peak contraction." },
+    { id:"cable-curl", day:"arms", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Cable Curl (single arm)", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen suits constant cable tension, where going heavy just recruits your shoulder.", increment:5, maxKey:"bench", maxPct:0.2, rest:"60 sec", time:"~7 min", note:"Cable provides consistent tension through the full arc, unlike dumbbells, the bicep is maximally loaded at every point in the range. Set the cable low, pull to peak contraction and hold 1 second. You should feel a hard squeeze in the bicep, not just feel the arm coming up. Slow the return down to 2 seconds. Single arm lets you fully concentrate on one side at a time without the weaker arm compensating." },
+    { id:"tricep-pushdown", day:"arms", muscle:"triceps", pattern:"push", kind:"isolation", name:"Tricep Rope Pushdown", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps your elbows happy while the lateral head still gets full work.", increment:5, maxKey:"bench", maxPct:0.28, rest:"60 sec", time:"~7 min", note:"Split the rope at the bottom of each rep, this maximizes lateral head contraction. Elbows stay pinned to your sides. Only your forearms move. If your elbows are traveling forward and back, you're involving your lats and losing the isolation. The cable machine provides constant tension the entire way, unlike free weights that lose tension at the top. Can superset with the overhead extension directly after to hit both heads." },
+    { id:"oh-tricep-ext", day:"arms", muscle:"triceps", pattern:"push", kind:"isolation", name:"Overhead Tricep Extension (cable)", tag:"isolation", repRange:[12,12], repWhy:"Twelve controlled reps: the long head is stretched hard overhead, and heavy loading strains the elbow.", increment:5, maxKey:"bench", maxPct:0.24, rest:"60 sec", time:"~7 min", note:"The long head of the tricep only reaches full stretch with the arm overhead, that's why this movement exists and why pushdowns alone aren't enough. Use the rope attachment, face away from the cable stack, and hinge slightly at the hip. Elbows point straight at the ceiling and don't drift outward. Control the return, the stretch position is where you're building thickness in the horseshoe. The cable provides resistance at the stretched position where dumbbells go slack." },
+    { id:"bb-squat", day:"legs", muscle:"quads", pattern:"squat", kind:"compound", name:"Barbell Squat", tag:"primary", repRange:[5,8], repWhy:"Five to eight is enough load to drive strength, few enough that depth never degrades.", increment:10, maxKey:"squat", maxPct:0.8, seedFrom:"back-squat-b", rest:"3 to 4 min", time:"~18 min", alts:"Goblet Squat (heavy DB) or Smith Machine Squat", note:"High bar barbell squat, your lower body strength indicator for the program. Bar sits across your upper traps, feet shoulder width, toes out slightly. Brace hard before every descent: big breath, ribs down, core locked. Depth is not optional, thighs at least parallel, ideally below. Drive through the heel and mid foot with knees tracking over your toes. Unlike a machine, the free bar demands balance and full body tension, so start conservative and own every rep. Full depth every rep, no partial reps, no ego loading." },
+    { id:"leg-press", day:"legs", muscle:"quads", pattern:"squat", kind:"compound", name:"Leg Press Machine", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve because your back is supported here, so your legs can take volume.", increment:10, maxKey:"squat", maxPct:0.9, rest:"2 min", time:"~10 min", note:"Feet high and wide on the platform, this shifts load toward glutes and hamstrings and reduces anterior knee stress. Lower all the way down without your lower back rounding off the pad. If your hips are coming up, you're going too deep for your current hip flexibility. The machine lets you safely load quad volume without the spinal compression of a barbell squat." },
+    { id:"rdl", day:"legs", muscle:"hamstrings", pattern:"hinge", kind:"compound", name:"Romanian Deadlift (RDL)", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten keeps your lower back fresh enough to hold position every rep.", increment:10, maxKey:"squat", maxPct:0.55, rest:"2 min", time:"~12 min", note:"Hip hinge, not a deadlift. Soft knees throughout, about 15 to 20° of bend. Push your hips back as the bar travels down your legs. You should feel a strong hamstring stretch at the bottom. Stop when your lower back starts to round, that's your end range. Go heavy, but never at the expense of a neutral spine. This is the primary posterior chain movement of the week and directly prevents hamstring injuries." },
+    { id:"leg-ext", day:"legs", muscle:"quads", pattern:"squat", kind:"isolation", name:"Leg Extension Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen spares your knee the shear that heavy leg extensions create.", increment:10, maxKey:"squat", maxPct:0.25, seedFrom:"leg-ext-b", rest:"60 sec", time:"~7 min", note:"Sit all the way back in the pad, toes pointed slightly outward to bias the inner quad. Extend fully and hold 1 second at the top, most people let the weight drop before full quad contraction. Slow eccentric on the way down. Safe when done correctly; the danger is loading too heavy and using momentum. Can superset with leg curls to save time." },
+    { id:"leg-curl", day:"legs", muscle:"hamstrings", pattern:"hinge", kind:"isolation", name:"Leg Curl Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen because hamstrings strain easily when loaded heavy in isolation.", increment:10, maxKey:"squat", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Curl through full ROM, pause at peak contraction, lower with a 2 second eccentric. The eccentric is where hamstring strength is built and where hamstring injuries are prevented. Keep hips flat on the pad, if they're rising, you've overloaded it. Feet slightly turned in shifts emphasis to the outer bicep femoris. The machine removes lower back from the equation entirely." },
+    { id:"seated-calf", day:"legs", muscle:"calves", pattern:"squat", kind:"isolation", name:"Seated Calf Raise Machine", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because seated targets the soleus, which is almost entirely slow twitch.", increment:10, maxKey:"squat", maxPct:0.35, rest:"45 sec", time:"~6 min", note:"The seated position bends the knee, shifting all the load to the soleus, the wide flat muscle underneath that gives the lower leg its shape. Full range, heel all the way down into a deep stretch, all the way up at the top. 15 to 20 reps is the right zone for this muscle type. Short rest is fine; calves recover quickly." },
+    { id:"ab-wheel", day:"legs", muscle:"core", pattern:"core", kind:"isolation", name:"Ab Wheel Rollout", tag:"isolation", repRange:[8,12], repWhy:"Eight to twelve: it is already bodyweight, and your form breaks before your abs do.", increment:5, rest:"60 sec", time:"~6 min", note:"Roll out to where your body is parallel or near parallel to the floor, maintaining a completely neutral spine. The moment your lower back arches, you've gone too far. Start from your knees until you can control the full range. This builds the same core bracing pattern used in heavy squats, rigidity under axial load. Finish legs day with this and your core is locked in for the rest of the week." },
+    { id:"incline-bb-bench", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight, like flat bench: a strength lift you progress by adding weight.", increment:5, maxKey:"bench", maxPct:0.64, rest:"3 to 4 min", time:"~18 min", note:"The incline targets the upper chest, the most visible part from the front. Bar touches your upper chest, shoulder blades retracted and depressed throughout. This is your second primary compound of the week, track it and add load over time. Upper chest development separates a built chest from a flat one." },
+    { id:"machine-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Machine Row", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets you pull hard and pause at the squeeze before grip quits.", increment:5, maxKey:"bench", maxPct:0.6, rest:"90 sec", time:"~9 min", note:"Guided machine eliminates lower back involvement so your back does all the work. Pull to mid chest, squeeze for 1 second at full contraction. Focus on driving the elbows back, not just pulling with your hands. The machine lets you safely push the last reps harder than free weights." },
+    { id:"machine-chest-press", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Machine Chest Press", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve gives the pec volume on a path that never threatens your shoulder.", increment:5, maxKey:"bench", maxPct:0.55, rest:"2 min", time:"~10 min", note:"Flat machine press after incline barbell work targets the mid chest from a different angle. Set the seat so handles start at mid chest. Press through full range, don't stop short. The machine lets you grind the last reps safely. Squeeze the pecs hard at peak contraction, not just move the handles." },
+    { id:"sa-cable-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Single Arm Cable Row", tag:"secondary", repRange:[12,12], repWhy:"Twelve per side, since one arm at a time doubles the sets at half the load.", increment:5, maxKey:"bench", maxPct:0.3, repsSuffix:"/side", rest:"90 sec", time:"~9 min", note:"Single arm forces your core to resist rotation, abs work without a single crunch. Pull to your hip with elbow tucked tight, allow full stretch at the front. Your weaker side gets the same volume as the stronger side. Bilateral rows let the dominant side compensate; single arm doesn't. Fix the imbalance here." },
+    { id:"low-high-fly", day:"chest-b", muscle:"chest", pattern:"push", kind:"isolation", name:"Low to High Cable Fly", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps tension on the upper pec instead of turning into a press.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cables set at the low position. Arc upward and together, this hits upper chest fibers the flat pec dec misses. Slight forward lean at the hips. Control the return completely. Cables provide constant tension through the full arc unlike dumbbells which go slack at the top of the movement." },
+    { id:"straight-arm-pd", day:"chest-b", muscle:"lats", pattern:"pull", kind:"isolation", name:"Straight Arm Pulldown", tag:"isolation", repRange:[15,15], repWhy:"Fifteen reps, because a straight arm lever is long enough that light is the only option.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cable high, slight forward lean at hips, arms nearly straight. Pull the bar down to your thighs by engaging your lats, not by bending your elbows. Pure lat isolation with zero bicep involvement. This builds the V taper that makes your waist look smaller. Light weight, full range, feel every rep." },
+    { id:"rear-delt-fly", day:"chest-b", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Rear Delt Machine Fly", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because rear delts are small, stubborn, and only respond to volume.", increment:5, maxKey:"bench", maxPct:0.15, rest:"60 sec", time:"~7 min", note:"Set the seat so handles are at shoulder level. Arms nearly straight throughout, the moment you bend your elbows you shift load to your back. Squeeze at the back, control the return. Rear delts are chronically undertrained. This builds the 3D shoulder look and protects the rotator cuff from the pressing volume you're doing twice a week." },
+    { id:"arnold-press", day:"arms-b", muscle:"delts", pattern:"push", kind:"compound", name:"Dumbbell Arnold Press", tag:"primary", repRange:[8,10], repWhy:"Eight to ten, since the rotation adds time under tension a straight press does not.", increment:5, maxKey:"ohp", maxPct:0.48, rest:"2 min", time:"~12 min", note:"Start with palms facing you at shoulder height, rotate outward as you press overhead. This rotation recruits all three deltoid heads in a single movement, front, medial, and rear. Far more complete than a standard DB press. Control the rotation both up and down. Arnold popularized this for a reason, the shoulder development from the rotational path is unique and will show at every angle." },
+    { id:"cable-lat-raise", day:"arms-b", muscle:"side-delts", pattern:"push", kind:"isolation", name:"Cable Lateral Raise (single arm)", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because constant cable tension makes light weight feel heavy by rep twelve.", increment:5, maxKey:"ohp", maxPct:0.17, repsSuffix:"/side", rest:"60 sec", time:"~8 min", note:"Cable provides constant tension at the bottom of the arc, the exact position where dumbbells are weakest. Pull from low across your body, lead with your elbow to shoulder height. The cable keeps resistance through full ROM, making this more effective per rep than DB laterals. Single arm means no compensating. Do your weaker side first." },
+    { id:"cable-face-pull", day:"arms-b", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Cable Face Pull", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty: this is cuff maintenance, and heavy external rotation is how shoulders tear.", increment:5, maxKey:"ohp", maxPct:0.22, seedFrom:"face-pulls", rest:"60 sec", time:"~7 min", note:"Cable at eye height, rope attachment. Pull toward your face and externally rotate at the end, \"W\" position with elbows high and wide. Trains external rotation of the shoulder, the single most neglected movement in the gym. It is the antidote to years of pressing. Rear delt and rotator cuff in one movement. Never skip it." },
+    { id:"incline-db-curl", day:"arms-b", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Incline Dumbbell Curl", tag:"isolation", repRange:[10,12], repWhy:"Ten to twelve, because the incline puts your bicep in a stretch that punishes heavy loads.", increment:5, maxKey:"bench", maxPct:0.2, rest:"90 sec", time:"~8 min", note:"Bench at 45 to 60°. Lie back and let your arms hang straight down. Curl from full extension, the incline puts the long head of the bicep in a stretched starting position you cannot replicate standing. This angle builds the peak of the bicep. No swinging. Feel the deep stretch at the bottom of every rep before curling up." },
+    { id:"hammer-curl", day:"arms-b", muscle:"biceps", pattern:"pull", kind:"isolation", name:"Hammer Curls", tag:"isolation", repRange:[12,12], repWhy:"Twelve reps for the brachialis and forearm, which want time under tension over load.", increment:5, maxKey:"bench", maxPct:0.25, rest:"60 sec", time:"~7 min", note:"Neutral grip (palms facing each other) hits the brachialis, a muscle under the bicep that pushes it up, adding visible arm thickness. Most curl variations miss this entirely. Elbows stay at your sides, curl straight up without rotating. Heavier than supinated curls for most people. The brachialis responds to load and will add thickness to your upper arm that regular curls alone won't build." },
+    { id:"machine-dip", day:"arms-b", muscle:"triceps", pattern:"push", kind:"compound", name:"Machine Dip", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because the machine lets you chase a burn free dips cannot safely give.", increment:5, maxKey:"bench", maxPct:0.4, rest:"90 sec", time:"~8 min", note:"Machine dips let you load the triceps through full dip range without the shoulder stability demand of bodyweight dips. Adjust the seat so you reach full tricep extension at the bottom. Drive through the palms at lockout, squeeze hard at the top. This is your heaviest tricep movement on B day. Track the weight and add load over time like a compound lift." },
+    { id:"skull-crusher", day:"arms-b", muscle:"triceps", pattern:"push", kind:"isolation", name:"EZ Bar Skull Crusher", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve is the ceiling before elbow strain outweighs what extra load buys you.", increment:5, maxKey:"bench", maxPct:0.38, rest:"90 sec", time:"~8 min", note:"Lie flat, EZ bar over your forehead, close grip. Lower to your forehead bending only at the elbows, no shoulder movement. Elbows vertical or slightly back. The EZ bar angles reduce wrist stress versus a straight bar. Best mass builder for the long head of the tricep. Load it progressively, most people go too light on this and miss the adaptation signal." },
+    { id:"goblet-squat-b", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Deep Goblet Squat", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because the goblet hold keeps you upright and deep, which is the point.", increment:5, maxKey:"squat", maxPct:0.25, rest:"90 sec", time:"~10 min", note:"Hold one dumbbell or kettlebell at your chest and sink as deep as your hips allow, below parallel, elbows inside your knees. Pause 2 full seconds at the bottom and drive your knees out. This is about depth and control, not load. Keep it light: the goal is opening the hips and owning the bottom position that carries over to every squat you do." },
+    { id:"cossack-squat", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Cossack Squat", tag:"isolation", repRange:[8,10], repWhy:"Eight to ten per side: this is a mobility demand, and control fails before the muscle.", increment:5, maxKey:"squat", maxPct:0.10, repsSuffix:"/side", rest:"60 sec", time:"~8 min", note:"Wide stance, shift your weight over one leg and sink deep into that hip while the other leg stays straight with toes up. Bodyweight, or hold a light plate at your chest for balance. Move slowly and feel the stretch through the adductors and ankles. Mobility work disguised as a squat, it unlocks hip and ankle range most lifters never train." },
+    { id:"reverse-lunge", day:"legs-b", muscle:"quads", pattern:"squat", kind:"compound", name:"Reverse Lunge", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve per leg keeps balance intact, since a wobble ends the set early.", increment:5, maxKey:"squat", maxPct:0.20, repsSuffix:"/leg", rest:"90 sec", time:"~10 min", note:"Step back and lower your back knee toward the floor under full control. Lighter than a heavy split squat, the goal is a deep, controlled stretch at the bottom and a strong contraction driving out of it. Front shin stays vertical, torso tall. Slow the descent; this is quad and glute contraction work, not a load contest." },
+    { id:"sissy-squat", day:"legs-b", muscle:"quads", pattern:"squat", kind:"isolation", name:"Sissy Squat", tag:"isolation", repRange:[10,15], repWhy:"Ten to fifteen at bodyweight, because this loads the knee harder than it looks.", increment:5, rest:"60 sec", time:"~7 min", note:"Bodyweight quad isolation: the free weight answer to the leg extension, no machine needed. Hold a post or rack for balance, rise onto the balls of your feet, and lean back as you bend your knees, driving them forward while your hips stay extended. You'll feel a hard quad stretch. Add a plate on your chest once bodyweight is easy. Slow and controlled, pure quad contraction." },
     { id:"nordic-curl", day:"legs-b", muscle:"hamstrings", pattern:"hinge", kind:"isolation", name:"Nordic Curl", tag:"isolation", repRange:[6,10], repWhy:"Six to ten, because the eccentric is brutal enough that rep eleven does not exist yet.", increment:5, rest:"90 sec", time:"~8 min", note:"The best bodyweight hamstring builder there is. Kneel and anchor your feet under a loaded barbell, heavy dumbbells, or a bench. Keep a straight line from knees to head and lower yourself forward as slowly as you can, fighting gravity with your hamstrings the whole way, then pull back. Shorten the range or push off your hands if needed. Progress by lowering slower and reaching deeper before you break." },
-    { id:"weighted-leg-raise", day:"legs-b", muscle:"core", pattern:"core", kind:"isolation", name:"Weighted Lying Leg Raise", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because lower abs answer to control and range, not a heavy dumbbell.", increment:5, rest:"75 sec", time:"~7 min", note:"Heavy core, floor version — no bar required. Lie flat, hands under your lower back, and raise straight legs to vertical with control, then lower slowly without letting your heels touch. Pinch a dumbbell between your feet and log that weight; add load over the weeks. Keep your lower back pinned to the floor the whole set. Treat it like a heavy working set." },
-    { id:"weighted-situp", day:"legs-b", muscle:"core", pattern:"core", kind:"isolation", name:"Weighted Sit-Up", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen keeps loaded spinal flexion moderate, where more weight just grinds your back.", increment:5, rest:"75 sec", time:"~7 min", note:"Heavy loaded abs with just a dumbbell — the free-weight replacement for the cable crunch. Anchor your feet, hold a dumbbell or plate against your chest, and sit up under control, crunching your rib cage toward your hips, then lower slowly. Add weight as the reps get easy. Progressive load is what actually builds abs, so go heavy and own every rep." },
+    { id:"weighted-leg-raise", day:"legs-b", muscle:"core", pattern:"core", kind:"isolation", name:"Weighted Lying Leg Raise", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen because lower abs answer to control and range, not a heavy dumbbell.", increment:5, rest:"75 sec", time:"~7 min", note:"Heavy core, floor version, no bar required. Lie flat, hands under your lower back, and raise straight legs to vertical with control, then lower slowly without letting your heels touch. Pinch a dumbbell between your feet and log that weight; add load over the weeks. Keep your lower back pinned to the floor the whole set. Treat it like a heavy working set." },
+    { id:"weighted-situp", day:"legs-b", muscle:"core", pattern:"core", kind:"isolation", name:"Weighted Sit Up", tag:"secondary", repRange:[12,15], repWhy:"Twelve to fifteen keeps loaded spinal flexion moderate, where more weight just grinds your back.", increment:5, rest:"75 sec", time:"~7 min", note:"Heavy loaded abs with just a dumbbell, the free weight replacement for the cable crunch. Anchor your feet, hold a dumbbell or plate against your chest, and sit up under control, crunching your rib cage toward your hips, then lower slowly. Add weight as the reps get easy. Progressive load is what actually builds abs, so go heavy and own every rep." },
     //  LIBRARY. day:"library" matches no pool and no split ex:[] list, so none of
     //  these render on a fixed day. They are swap options (same muscle, pattern
     //  and kind) and the pool the session builder fills accessory and finisher
@@ -8749,7 +8749,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  split. It exists only so Quick Log has a real exercise id to log
     //  Deadlift sets against (for PR/progress-card tracking); the DAY_ORDER
     //  fallback pass in renderProgressView() is what still surfaces its card.
-    { id:"deadlift", day:"anchor", muscle:"glutes", pattern:"hinge", kind:"compound", name:"Barbell Deadlift", tag:"primary", repRange:[1,5], repWhy:"Logged on its own, so the reps track whatever you actually pulled that day.", increment:10, rest:"3–4 min", time:"~10 min", note:"Logged only through Quick Log, not scheduled into a training day. Track singles or working sets here whenever you pull." },
+    { id:"deadlift", day:"anchor", muscle:"glutes", pattern:"hinge", kind:"compound", name:"Barbell Deadlift", tag:"primary", repRange:[1,5], repWhy:"Logged on its own, so the reps track whatever you actually pulled that day.", increment:10, rest:"3 to 4 min", time:"~10 min", note:"Logged only through Quick Log, not scheduled into a training day. Track singles or working sets here whenever you pull." },
   ];
   //  FREE EXERCISE DB. Added in 8.20 to fill swap gaps for people with only
   //  dumbbells, only bands or only their body weight. Public domain (the
@@ -8833,61 +8833,61 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //     as a toggle under each lift so each user can pick the variant they train.
   //     Switching only changes the label; history and progression stay on the lift.
   const EX_ALTS = {
-    'flat-bb-bench':      ['Dumbbell Bench Press', 'Machine Chest Press', 'Smith Machine Bench Press', 'Close-Grip Bench Press', 'Floor Press'],
-    'lat-pulldown':       ['Pull-Ups', 'Assisted Pull-Up Machine', 'Neutral-Grip Pulldown'],
+    'flat-bb-bench':      ['Dumbbell Bench Press', 'Machine Chest Press', 'Smith Machine Bench Press', 'Close Grip Bench Press', 'Floor Press'],
+    'lat-pulldown':       ['Pull Ups', 'Assisted Pull Up Machine', 'Neutral Grip Pulldown'],
     'incline-mach-press': ['Incline Dumbbell Press', 'Incline Barbell Bench Press', 'Incline Smith Machine Press'],
-    'seated-cable-row':   ['Chest-Supported Row', 'Machine Row', 'Single-Arm Dumbbell Row'],
+    'seated-cable-row':   ['Chest Supported Row', 'Machine Row', 'Single Arm Dumbbell Row'],
     'pec-dec':            ['Cable Chest Fly', 'Dumbbell Fly', 'Machine Chest Press'],
-    'chest-supp-row':     ['Chest-Supported Row Machine', 'Seated Cable Row', 'T-Bar Row', 'Single-Arm Dumbbell Row'],
-    'face-pulls':         ['Rear Delt Machine Fly', 'Reverse Pec Dec', 'Band Pull-Aparts'],
+    'chest-supp-row':     ['Chest Supported Row Machine', 'Seated Cable Row', 'T Bar Row', 'Single Arm Dumbbell Row'],
+    'face-pulls':         ['Rear Delt Machine Fly', 'Reverse Pec Dec', 'Band Pull Aparts'],
     'seated-ohp':         ['Seated Barbell OHP', 'Shoulder Press Machine', 'Standing Overhead Press', 'Push Press'],
     'shoulder-press-mach':['Seated Dumbbell Press', 'Seated Barbell OHP', 'Arnold Press'],
     'lateral-raise-mach': ['Dumbbell Lateral Raise', 'Cable Lateral Raise', 'Leaning Cable Raise'],
     'ez-bar-curl':        ['Barbell Curl', 'Dumbbell Curl', 'Cable Curl'],
     'cable-curl':         ['Dumbbell Curl', 'EZ Bar Curl', 'Concentration Curl'],
-    'tricep-pushdown':    ['Straight-Bar Pushdown', 'Overhead Cable Extension', 'Dumbbell Kickback'],
+    'tricep-pushdown':    ['Straight Bar Pushdown', 'Overhead Cable Extension', 'Dumbbell Kickback'],
     'oh-tricep-ext':      ['Overhead Dumbbell Extension', 'Skull Crushers', 'Rope Pushdown'],
     'bb-squat':           ['Goblet Squat', 'Hack Squat Machine', 'Smith Machine Squat', 'Front Squat'],
-    'leg-press':          ['Single-Leg Press', 'Hack Squat Machine', 'Goblet Squat', 'Bulgarian Split Squat'],
-    'rdl':                ['Dumbbell RDL', 'Stiff-Leg Deadlift', 'Seated Leg Curl', 'Sumo Deadlift', 'Trap Bar Deadlift', 'Good Morning'],
+    'leg-press':          ['Single Leg Press', 'Hack Squat Machine', 'Goblet Squat', 'Bulgarian Split Squat'],
+    'rdl':                ['Dumbbell RDL', 'Stiff Leg Deadlift', 'Seated Leg Curl', 'Sumo Deadlift', 'Trap Bar Deadlift', 'Good Morning'],
     'leg-ext':            ['Sissy Squat', 'Goblet Squat', 'Hack Squat Machine'],
     'leg-curl':           ['Lying Leg Curl', 'Seated Leg Curl', 'Nordic Curl'],
     'seated-calf':        ['Standing Calf Raise', 'Leg Press Calf Raise', 'Smith Machine Calf Raise'],
     'ab-wheel':           ['Cable Crunch', 'Hanging Leg Raise', 'Weighted Plank'],
     'incline-bb-bench':   ['Incline Dumbbell Press', 'Incline Machine Press', 'Incline Smith Machine Press'],
-    'machine-row':        ['Seated Cable Row', 'Chest-Supported Row', 'Single-Arm Dumbbell Row', 'Barbell Row', 'Pendlay Row'],
+    'machine-row':        ['Seated Cable Row', 'Chest Supported Row', 'Single Arm Dumbbell Row', 'Barbell Row', 'Pendlay Row'],
     'machine-chest-press':['Dumbbell Bench Press', 'Flat Barbell Bench Press', 'Pec Dec'],
-    'sa-cable-row':       ['Single-Arm Dumbbell Row', 'Machine Row', 'Seated Cable Row'],
+    'sa-cable-row':       ['Single Arm Dumbbell Row', 'Machine Row', 'Seated Cable Row'],
     'low-high-fly':       ['Incline Dumbbell Fly', 'Pec Dec', 'Incline Machine Press'],
     'straight-arm-pd':    ['Cable Pullover', 'Dumbbell Pullover', 'Lat Pulldown'],
-    'rear-delt-fly':      ['Face Pulls', 'Reverse Cable Fly', 'Bent-Over Dumbbell Raise'],
+    'rear-delt-fly':      ['Face Pulls', 'Reverse Cable Fly', 'Bent Over Dumbbell Raise'],
     'arnold-press':       ['Seated Dumbbell Press', 'Shoulder Press Machine', 'Seated Barbell OHP'],
     'cable-lat-raise':    ['Dumbbell Lateral Raise', 'Lateral Raise Machine', 'Leaning Cable Raise'],
-    'cable-face-pull':    ['Rear Delt Machine Fly', 'Band Pull-Aparts', 'Reverse Pec Dec'],
+    'cable-face-pull':    ['Rear Delt Machine Fly', 'Band Pull Aparts', 'Reverse Pec Dec'],
     'incline-db-curl':    ['Dumbbell Curl', 'Cable Curl', 'EZ Bar Curl'],
-    'hammer-curl':        ['Cable Rope Hammer Curl', 'Cross-Body Hammer Curl', 'Reverse Curl'],
-    'machine-dip':        ['Bench Dips', 'Close-Grip Bench Press', 'Tricep Pushdown'],
-    'skull-crusher':      ['Overhead Cable Extension', 'Dumbbell Skull Crusher', 'Close-Grip Bench Press'],
-    'goblet-squat-b':     ['Heels-Elevated Goblet Squat', 'Deep Front Squat', 'Tempo Box Squat'],
-    'cossack-squat':      ['Lateral Lunge', 'Adductor Rock-Back', 'Deep Squat Hold'],
-    'reverse-lunge':      ['Walking Lunges', 'Split Squat', 'Step-Ups'],
+    'hammer-curl':        ['Cable Rope Hammer Curl', 'Cross Body Hammer Curl', 'Reverse Curl'],
+    'machine-dip':        ['Bench Dips', 'Close Grip Bench Press', 'Tricep Pushdown'],
+    'skull-crusher':      ['Overhead Cable Extension', 'Dumbbell Skull Crusher', 'Close Grip Bench Press'],
+    'goblet-squat-b':     ['Heels Elevated Goblet Squat', 'Deep Front Squat', 'Tempo Box Squat'],
+    'cossack-squat':      ['Lateral Lunge', 'Adductor Rock Back', 'Deep Squat Hold'],
+    'reverse-lunge':      ['Walking Lunges', 'Split Squat', 'Step Ups'],
     'sissy-squat':        ['Leg Extension Machine', 'Spanish Squat', 'Wall Sit'],
-    'nordic-curl':        ['Lying Leg Curl Machine', 'Single-Leg Dumbbell RDL', 'Swiss-Ball Leg Curl'],
-    'weighted-leg-raise': ['Hanging Leg Raise', 'Reverse Crunch', 'V-Up'],
-    'weighted-situp':     ['Cable Crunch', 'Decline Sit-Up', 'Ab Wheel Rollout'],
+    'nordic-curl':        ['Lying Leg Curl Machine', 'Single Leg Dumbbell RDL', 'Swiss Ball Leg Curl'],
+    'weighted-leg-raise': ['Hanging Leg Raise', 'Reverse Crunch', 'V Up'],
+    'weighted-situp':     ['Cable Crunch', 'Decline Sit Up', 'Ab Wheel Rollout'],
   };
   //     EQUIPMENT TAGS — inferred from the variant name itself, which is enough
   //     in every case here. Order matters: 'Smith Machine Bench Press' must match
   //     smith before machine, 'Cable Rope Hammer Curl' cable before dumbbell.
   const EQUIP_RULES = [
     [/smith/,                                                              'smith'],
-    [/^(?!.*assist)(?=.*(pull-up|pull up|chin-up|chin up|hanging))/,      'pullup-bar'],
-    [/band |band-|pull-apart|spanish squat/,                               'band'],
-    [/machine|pec dec|hack squat|assisted|leg press|pulldown|leg curl|leg extension|seated calf|calf raise machine|diverging|low row|chest-supported row/, 'machine'],
+    [/^(?!.*assist)(?=.*(pull up|chin up|hanging))/,      'pullup-bar'],
+    [/band |pull apart|spanish squat/,                               'band'],
+    [/machine|pec dec|hack squat|assisted|leg press|pulldown|leg curl|leg extension|seated calf|calf raise machine|diverging|low row|chest supported row/, 'machine'],
     [/cable|rope|pushdown|face pull|crunch/,                               'cable'],
     [/dumbbell|goblet|kickback|hammer curl|arnold press|concentration curl/, 'dumbbell'],
-    [/barbell|ez bar|t-bar|deadlift|ohp|overhead press|front squat|box squat|close-grip bench|skull crusher|reverse curl|push press|floor press|pendlay|good morning/, 'barbell'],
-    [/pull-up|push-up|dip|plank|sit-up|leg raise|v-up|wall sit|nordic|sissy|hold|lunge|step-up|split squat|cossack|rock-back|swiss-ball|ab wheel|bodyweight|standing calf raise|single-leg calf raise/, 'bodyweight']
+    [/barbell|ez bar|t bar|deadlift|ohp|overhead press|front squat|box squat|close grip bench|skull crusher|reverse curl|push press|floor press|pendlay|good morning/, 'barbell'],
+    [/pull up|push up|dip|plank|sit up|leg raise|v up|wall sit|nordic|sissy|hold|lunge|step up|split squat|cossack|rock back|swiss ball|ab wheel|bodyweight|standing calf raise|single leg calf raise/, 'bodyweight']
   ];
   const EQUIP_LABEL = { smith:'Smith', band:'Band', machine:'Machine', cable:'Cable',
                         barbell:'Barbell', dumbbell:'Dumbbell', bodyweight:'Bodyweight',
@@ -8896,7 +8896,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  Anything a home gym can cover without a rack or a specific machine.
   const EQUIP_MINIMAL = { bodyweight:1, dumbbell:1, band:1, 'pullup-bar':1 };
   function equipmentOf(name) {
-    var t = String(name || '').toLowerCase();
+    var t = String(name || '').toLowerCase().replace(/-/g, ' ');
     for (var i = 0; i < EQUIP_RULES.length; i++) {
       if (EQUIP_RULES[i][0].test(t)) return EQUIP_RULES[i][1];
     }
@@ -8924,13 +8924,31 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     'Seated Leg Curl':         'hamstrings|hinge|isolation',
     'Goblet Squat':            'quads|squat|compound',
     'Hack Squat Machine':      'quads|squat|compound',
-    'Single-Leg Dumbbell RDL': 'hamstrings|hinge|compound',
+    'Single Leg Dumbbell RDL': 'hamstrings|hinge|compound',
     'Tricep Pushdown':         'triceps|push|isolation',
-    'Close-Grip Bench Press':  'triceps|push|compound'
+    'Close Grip Bench Press':  'triceps|push|compound'
   };
   function normName(n) { return String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/s$/, ''); }
   var EX_BY_NAME = {};
   EXERCISES.forEach(function(ex) { EX_BY_NAME[normName(ex.name)] = ex; });
+  //  8.60: built in names lost their dashes ("Single-Arm Cable Row" is now
+  //  "Single Arm Cable Row"). Stored picks, swaps, favorites and logs keep the
+  //  old spelling on disk; canonName reads them as the new one. A custom name
+  //  that matches no built in name is returned as typed.
+  var _knownNames = null;
+  function canonName(n) {
+    if (typeof n !== 'string' || !/[-\u2010-\u2015]/.test(n)) return n;
+    if (!_knownNames) {
+      _knownNames = {};
+      EXERCISES.forEach(function(ex) { if (!ex.custom) _knownNames[ex.name] = 1; });
+      Object.keys(EX_ALTS).forEach(function(id) { EX_ALTS[id].forEach(function(a) { _knownNames[a] = 1; }); });
+      Object.keys(ALT_KEYS).forEach(function(a) { _knownNames[a] = 1; });
+    }
+    var d = n.replace(/\s*[-\u2010-\u2015]\s*/g, ' ');
+    return _knownNames[d] ? d : n;
+  }
+  function canonList(a) { return a.map(canonName).filter(function(x, i, l) { return l.indexOf(x) === i; }); }
+  function canonMap(o) { var out = {}; Object.keys(o || {}).forEach(function(k) { out[k] = canonName(o[k]); }); return out; }
   //     FORM CUES. One plain line per exercise, under 14 words.
   //     A certified trainer must review every cue before public launch.
   var EX_CUES = { "flat-bb-bench": "Feet flat, shoulder blades squeezed, lower the bar to mid chest with control.", "lat-pulldown": "Chest up, pull the bar to your upper chest, elbows down and back.", "incline-mach-press": "Back flat on the pad, press up and slightly in, lower slowly.", "seated-cable-row": "Sit tall, pull the handle to your belly, squeeze your shoulder blades.", "pec-dec": "Slight bend in the elbows, bring your arms together, open back slowly.", "chest-supp-row": "Chest on the pad, pull your elbows back toward your hips.", "face-pulls": "Rope at eye height, pull toward your face, elbows high and wide.", "seated-ohp": "Back against the bench, press straight up, lower to shoulder height.", "shoulder-press-mach": "Handles at shoulder height, press up, lower with control.", "lateral-raise-mach": "Raise your arms out to the side to shoulder height, lower slowly.", "ez-bar-curl": "Elbows pinned to your sides, curl up, lower all the way down.", "cable-curl": "Elbow still at your side, curl up, lower slowly.", "tricep-pushdown": "Elbows tucked at your sides, push down until your arms are straight.", "oh-tricep-ext": "Elbows pointing up, lower behind your head, straighten your arms.", "bb-squat": "Feet shoulder width, chest up, sit back and down, drive up.", "leg-press": "Feet flat, lower until knees bend about 90 degrees, push through heels.", "rdl": "Soft knees, push your hips back, bar close to your legs, back flat.", "leg-ext": "Sit back, straighten your legs, lower slowly.", "leg-curl": "Hips down, curl your heels toward you, lower slowly.", "seated-calf": "Lower your heels for a stretch, then rise as high as you can.", "ab-wheel": "Brace your stomach, roll out only as far as your back stays flat.", "incline-bb-bench": "Feet flat, shoulder blades back, lower the bar to your upper chest.", "machine-row": "Chest on the pad, pull your elbows back, squeeze, return slowly.", "machine-chest-press": "Handles at chest height, press out, return with control.", "sa-cable-row": "Stand or sit tall, pull your elbow back past your side.", "low-high-fly": "Cables low, sweep your hands up and together to chest height.", "straight-arm-pd": "Arms straight, pull the bar down to your thighs, return slowly.", "rear-delt-fly": "Chest on the pad, sweep your arms out wide, slight elbow bend.", "arnold-press": "Start palms facing you, rotate and press overhead, reverse on the way down.", "cable-lat-raise": "Raise your arm out to the side to shoulder height, lower slowly.", "cable-face-pull": "Rope at eye height, pull toward your face, elbows high.", "incline-db-curl": "Lie back on the incline, let your arms hang, curl up slowly.", "hammer-curl": "Palms facing in, elbows at your sides, curl up and lower slowly.", "machine-dip": "Sit tall, press the handles down until your arms are straight.", "skull-crusher": "Elbows pointing up, lower the bar toward your forehead slowly, extend.", "goblet-squat-b": "Hold the weight at your chest, sit down between your knees, stand.", "cossack-squat": "Wide stance, sit into one leg, other leg straight, switch sides.", "reverse-lunge": "Step back, lower your back knee, push through the front foot.", "sissy-squat": "Hold on for balance, lean back, bend your knees only as comfortable.", "nordic-curl": "Feet anchored, lower your body forward slowly, use your hands to catch.", "weighted-leg-raise": "Lower back pressed down, raise your legs, lower slowly.", "weighted-situp": "Feet anchored, curl up with control, lower slowly.", "deadlift": "Bar over midfoot, back flat, push the floor away, stand tall.", "db-bench": "Feet flat, lower the dumbbells to chest level, press up together.", "incline-db-press": "Bench at a low incline, lower to your upper chest, press up.", "weighted-push-up": "Body in one line, lower your chest to the floor, push up.", "floor-press": "Lie on the floor, lower until your elbows touch, press up.", "pull-up": "Hang with straight arms, pull your chest toward the bar.", "chin-up": "Palms facing you, pull your chin over the bar, lower all the way.", "neutral-pull-up": "Palms facing each other, pull up, lower with control.", "sa-cable-pulldown": "Kneel under the cable, pull your elbow down to your side.", "bb-row": "Hinge forward with a flat back, pull the bar to your lower ribs.", "sa-db-row": "One hand on a bench, pull the dumbbell toward your hip.", "inverted-row": "Body straight under the bar, pull your chest up to it.", "cable-chest-fly": "Slight bend in the elbows, bring your hands together in front.", "db-fly": "Slight elbow bend, open your arms wide, bring them back together.", "incline-db-fly": "On a low incline, open your arms wide, bring them back together.", "reverse-db-fly": "Chest on an incline bench, sweep your arms out to the sides.", "band-pull-apart": "Arms straight in front, pull the band apart to your chest.", "standing-ohp": "Squeeze your glutes, press the bar straight up, head through at the top.", "push-press": "Small knee dip, drive up, press the bar overhead.", "db-lat-raise": "Slight lean forward, raise the dumbbells out to shoulder height.", "leaning-cable-raise": "Hold on and lean away, raise your arm out to shoulder height.", "cable-y-raise": "Raise both arms up and out into a Y, thumbs up.", "db-curl": "Elbows at your sides, curl up, turn your palms up, lower slowly.", "bb-curl": "Elbows at your sides, curl the bar up, lower all the way.", "oh-db-ext": "Hold one dumbbell overhead, lower behind your head, straighten your arms.", "straight-bar-pushdown": "Elbows at your sides, push the bar down until your arms are straight.", "close-grip-bench": "Hands shoulder width, elbows tucked, lower to your lower chest, press.", "weighted-dip": "Lower until your upper arms are level, press back up.", "diamond-push-up": "Hands close together under your chest, lower slowly, push up.", "front-squat": "Bar on the front of your shoulders, elbows up, sit straight down.", "bulgarian-split-squat": "Back foot on a bench, lower straight down, push through the front foot.", "db-walking-lunge": "Long step forward, lower your back knee, step through.", "db-step-up": "Whole foot on the box, push up and stand tall, step down slowly.", "db-rdl": "Soft knees, push your hips back, dumbbells close to your legs.", "sl-db-rdl": "Stand on one leg, hinge forward, free leg reaches back.", "good-morning": "Bar on your back, push your hips back, back flat, go light.", "spanish-squat": "Band behind your knees, lean back, sit down with shins upright.", "wall-sit": "Back flat on the wall, thighs level with the floor, hold.", "reverse-nordic": "Kneel tall, lean back only as far as you can control, return.", "sliding-leg-curl": "Hips up, slide your heels in toward you, slide back out.", "db-leg-curl": "Lie face down, dumbbell between your feet, curl it up slowly.", "band-leg-curl": "Band around your ankle, curl your heel toward you, lower slowly.", "standing-calf": "Balls of your feet on a step, lower your heels, rise high.", "sl-db-calf": "One foot on a step, hold support, lower your heel, rise high.", "bb-calf-raise": "Bar on your back, lower your heels, rise onto your toes.", "hanging-leg-raise": "Hang still, raise your legs with control, no swinging.", "cable-crunch": "Kneel with the rope at your head, curl your ribs toward your hips.", "pallof-press": "Stand side on to the cable, press out, resist the turn.", "plank": "Forearms under shoulders, body in one line, squeeze your glutes, hold.", "bb-hip-thrust": "Upper back on a bench, drive your hips up, squeeze at the top.", "sumo-deadlift": "Wide stance, hands inside your knees, back flat, stand up.", "glute-bridge": "Lie on your back, feet flat, drive your hips up, squeeze.", "sl-hip-thrust": "Upper back on a bench, one foot down, drive your hips up.", "db-pullover": "Lie across a bench, lower the dumbbell behind your head, bring it back.", "band-straight-arm-pd": "Arms straight, pull the band down to your thighs.", "sa-cable-pullover": "Arm straight, sweep the cable down to your hip, return slowly.", "farmer-carry": "Heavy weights at your sides, stand tall, walk with short steps.", "suitcase-carry": "One weight on one side, stay upright, walk steadily.", "overhead-carry": "Arm locked overhead, ribs down, walk slowly.", "sled-drag": "Lean back, walk backward with short steps.", "ski-erg-intervals": "Hinge and pull the handles down past your hips.", "sled-push": "Arms straight, lean in, drive with short steps.", "sled-rope-pull": "Stand braced, pull the rope hand over hand.", "tire-flip": "Chest against the tire, lift with your legs, push it over.", "med-ball-slam": "Ball overhead, slam it down using your whole body.", "wall-ball": "Squat with the ball at your chest, stand and throw to the target.", "battle-rope": "Knees bent, move your arms fast to make waves.", "burpee-broad-jump": "Chest to the floor, stand, jump forward, land softly." };
@@ -8972,7 +8990,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   const HIDDEN_EX_KEY = 'monk_hidden_ex_v1';
   var hiddenEx = [];
   function loadHiddenEx() {
-    try { var v = JSON.parse(localStorage.getItem(HIDDEN_EX_KEY)); hiddenEx = Array.isArray(v) ? v.filter(function(x) { return typeof x === 'string'; }) : []; }
+    try { var v = JSON.parse(localStorage.getItem(HIDDEN_EX_KEY)); hiddenEx = Array.isArray(v) ? canonList(v.filter(function(x) { return typeof x === 'string'; })) : []; }
     catch(e) { hiddenEx = []; }
   }
   function persistHiddenEx() {
@@ -8987,7 +9005,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function loadSwapUsage() {
     var o = null; try { o = JSON.parse(localStorage.getItem(SWAP_USAGE_KEY)); } catch(e) {}
     var n = {};
-    if (o && o.n && typeof o.n === 'object') Object.keys(o.n).forEach(function(k) { var v = +o.n[k]; if (k.length <= 80 && v > 0 && v < 1e6) n[k] = Math.floor(v); });
+    if (o && o.n && typeof o.n === 'object') Object.keys(o.n).forEach(function(k) { var v = +o.n[k]; if (k.length <= 80 && v > 0 && v < 1e6) { var c = canonName(k); n[c] = (n[c] || 0) + Math.floor(v); } });
     return n;
   }
   function saveSwapUsage(n) { try { localStorage.setItem(SWAP_USAGE_KEY, JSON.stringify({ v: 1, n: n })); } catch(e) {} }
@@ -9074,7 +9092,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   const FAV_EX_KEY = 'monk_fav_ex_v1';
   var favEx = [];
   function loadFavEx() {
-    try { var v = JSON.parse(localStorage.getItem(FAV_EX_KEY)); favEx = Array.isArray(v) ? v.filter(function(x) { return typeof x === 'string'; }) : []; } catch(e) { favEx = []; }
+    try { var v = JSON.parse(localStorage.getItem(FAV_EX_KEY)); favEx = Array.isArray(v) ? canonList(v.filter(function(x) { return typeof x === 'string'; })) : []; } catch(e) { favEx = []; }
   }
   function persistFavEx() { try { localStorage.setItem(FAV_EX_KEY, JSON.stringify(favEx)); } catch(e) {} idbSet('favEx', favEx); }
   function isFavName(n) { return favEx.indexOf(n) !== -1; }
@@ -9091,7 +9109,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   const VARIANTS_KEY = 'monk_variants_v1';
   var variantChoice = {};
   function loadVariants() {
-    try { variantChoice = JSON.parse(localStorage.getItem(VARIANTS_KEY)) || {}; } catch(e) { variantChoice = {}; }
+    try { variantChoice = canonMap(JSON.parse(localStorage.getItem(VARIANTS_KEY)) || {}); } catch(e) { variantChoice = {}; }
   }
   function persistVariants() {
     try { localStorage.setItem(VARIANTS_KEY, JSON.stringify(variantChoice)); } catch(e) {}
@@ -9312,7 +9330,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       id: rec.id, day: dayId, name: rec.name, custom: true,
       muscle: MUSCLE_LABEL[rec.muscle] ? rec.muscle : undefined,
       noRange: isNaN(parseInt(rec.repRange && rec.repRange[0], 10)) && isNaN(parseInt(rec.repRange && rec.repRange[1], 10)),
-      tag: 'secondary',            // never 'primary' — that drives the long warm-up ramp
+      tag: 'secondary',            // never 'primary' — that drives the long warm up ramp
       repRange: [lo, hi],
       increment: 5,
       rest: '90 sec', time: '~8 min',
@@ -9405,7 +9423,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  way it follows curated ones. No downstream special-casing.
   function exVariants(ex) {
     var list = exCurated(ex);
-    var c = variantChoice[ex.id];
+    var c = canonName(variantChoice[ex.id]);
     if (c && list.indexOf(c) === -1) list.push(c);
     return list;
   }
@@ -9419,22 +9437,27 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!o || typeof o !== 'object') return out;
     Object.keys(o).forEach(function(k) {
       var m = /^(\d+)\|([\w-]+)$/.exec(k), v = o[k];
-      if (m && typeof v === 'string' && v.length <= 60 && EX_BY_ID[m[2]]) out[k] = v;
+      if (m && typeof v === 'string' && v.length <= 60 && EX_BY_ID[m[2]]) out[k] = canonName(v);
     });
     return out;
   }
   function persistSwapsToday() { try { localStorage.setItem(SWAPS_TODAY_KEY, JSON.stringify(swapsToday)); } catch(e) {} }
   function loadSwapsToday() { try { swapsToday = cleanSwapsToday(JSON.parse(localStorage.getItem(SWAPS_TODAY_KEY))); } catch(e) { swapsToday = {}; } }
   var _asVariant = null;   // { id, name }: read a slot as one movement for one call
+  var _avIn = false;
   function activeVariant(ex) {
     if (_asVariant && _asVariant.id === ex.id) return _asVariant.name;
-    var t = swapsToday[currentTrainWeek + '|' + ex.id];
+    var t = canonName(swapsToday[currentTrainWeek + '|' + ex.id]);
     if (t) {
       if (t === ex.name || exVariants(ex).indexOf(t) !== -1) return t;
-      var so = swapOptions(ex);
-      if (so.curated.indexOf(t) !== -1 || so.more.indexOf(t) !== -1) return t;
+      //  swapOptions asks activeVariant for the log type; the guard stops that loop.
+      if (!_avIn) {
+        _avIn = true;
+        try { var so = swapOptions(ex); if (so.curated.indexOf(t) !== -1 || so.more.indexOf(t) !== -1) return t; }
+        finally { _avIn = false; }
+      }
     }
-    var c = variantChoice[ex.id];
+    var c = canonName(variantChoice[ex.id]);
     return (c && exVariants(ex).indexOf(c) !== -1) ? c : ex.name;
   }
   //     SWAP SHEET.
@@ -9761,7 +9784,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  (sec, m, cal, lengths). repsSuffix still adds the /side or /leg part.
   function repUnitText(ex) { return ' ' + (ex.unit || 'reps') + (ex.repsSuffix || ''); }
   function repRangeText(ex) {
-    return ex.repRange[0] === ex.repRange[1] ? '' + ex.repRange[0] : ex.repRange[0] + '–' + ex.repRange[1];
+    return ex.repRange[0] === ex.repRange[1] ? '' + ex.repRange[0] : ex.repRange[0] + ' to ' + ex.repRange[1];
   }
 
   //     WARM-UPS — ramp sets from the aim top-set weight; display only,
@@ -9851,7 +9874,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var SEED_WEIGHT_INDICATOR = 'Starting weight, adjust based on feel.';
   //     The exercise variant a logged entry represents (legacy entries with no
   //     variant field count as the exercise's default/primary movement).
-  function entryVariant(e, ex) { return e.variant || (ex ? ex.name : null); }
+  function entryVariant(e, ex) { return canonName(e.variant) || (ex ? ex.name : null); }
   //     Most recent logged entry before `wk` for the CURRENTLY SELECTED variant,
   //     skipping deload weeks. Variant filtering means a swapped exercise (e.g. a
   //     Single-Leg Press week) progresses on its own track and never contaminates
@@ -10057,7 +10080,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function effectiveRepRangeText(ex) {
     var r = effectiveRepRange(ex);
-    return r[0] === r[1] ? '' + r[0] : r[0] + '–' + r[1];
+    return r[0] === r[1] ? '' + r[0] : r[0] + ' to ' + r[1];
   }
   //  Weight/reps override for anchor lifts — replaces whatever the normal
   //  progression branch decided ("regardless of what the original
@@ -10075,7 +10098,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         msg: 'Easy week mode. Set your ' + MAX_LABELS[ex.maxKey] + ' max for an accurate target. ' + target.msg };
     }
     return { mode: 'maintenance', weight: mw, reps: reps,
-      msg: 'Easy week mode: ' + wTxt(mw) + ' (~' + Math.round(MAINTENANCE_MAIN_LIFT_PCT * 100) + '% of your ' + MAX_LABELS[ex.maxKey] + ' max), ' + range[0] + '–' + range[1] + ' reps.' };
+      msg: 'Easy week mode: ' + wTxt(mw) + ' (~' + Math.round(MAINTENANCE_MAIN_LIFT_PCT * 100) + '% of your ' + MAX_LABELS[ex.maxKey] + ' max), ' + range[0] + ' to ' + range[1] + ' reps.' };
   }
 
   //     Stall = 3 straight failure-marked sessions, same weight, no rep gain
@@ -10217,9 +10240,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var wuwInput = '<input class="log-inline-input warmup-input wu-in" type="number" inputmode="decimal" id="' + wuwId + '" data-ex="' + ex.id + '" data-wu="' + i + '" oninput="onWarmupInput(this)" onchange="onWarmupCommit(this)">';
       var wurInput = '<input class="log-inline-input warmup-input" type="number" inputmode="numeric" id="' + wurId + '" data-ex="' + ex.id + '" data-wu="' + i + '" oninput="onWarmupInput(this)" onchange="onWarmupCommit(this)">';
       rows += '<div class="log-row warmup-log-row">'
-        + '<div class="log-inline-group"><span class="log-inline-label">Warm-up ' + (i + 1) + ' · Weight</span>'
+        + '<div class="log-inline-group"><span class="log-inline-label">Warm up ' + (i + 1) + ' · Weight</span>'
         + withSteppers(wuwId, 'weight', wuwInput) + '</div>'
-        + '<div class="log-inline-group"><span class="log-inline-label">Warm-up ' + (i + 1) + ' · Reps</span>'
+        + '<div class="log-inline-group"><span class="log-inline-label">Warm up ' + (i + 1) + ' · Reps</span>'
         + withSteppers(wurId, 'reps', wurInput) + '</div>'
         + '</div>';
     }
@@ -10227,7 +10250,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  on its own once a warm-up for this week is already logged.
     var anyWu = storedWarmups(ex).some(Boolean);
     return '<details class="warmup-log" id="wulog-' + ex.id + '"' + (anyWu ? ' open' : '') + '>'
-      + '<summary class="warmup-log-title">Log warm-ups</summary>'
+      + '<summary class="warmup-log-title">Log warm ups</summary>'
       + rows
       + '<span class="autosave-flash" id="wusave-' + ex.id + '"></span>'
       + '</details>';
@@ -10831,7 +10854,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       }).join('');
     }
     if (sameDayCount && !alternatives.length) {
-      textEl.textContent = "You're already set to " + activeSplit().label + ' (' + n + ' days) — there\'s no other ' + n + '-day split available yet.';
+      textEl.textContent = "You're already set to " + activeSplit().label + ' (' + n + ' days), there\'s no other ' + n + ' day split available yet.';
       optsEl.innerHTML = '';
       changePlanShowStep(2);
       return;
@@ -10849,7 +10872,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       changePlanShowStep(2);
       return;
     }
-    textEl.textContent = 'Choose a ' + n + '-day split:';
+    textEl.textContent = 'Choose a ' + n + ' day split:';
     optsEl.innerHTML = optionButtons(presets);
     changePlanShowStep(2);
   }
@@ -10954,7 +10977,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     var tEl = document.querySelector('[data-targets="' + ex.id + '"]');
     if (tEl) {
-      var wTxtT = w ? wTxt(w) : '—';
+      var wTxtT = w ? wTxt(w) : 'No weight yet';
       var repsTxt;
       if (!isNaN(rv) && rv > 0) repsTxt = rv + ' goal';
       else if (target.mode === 'baseline') repsTxt = effectiveRepRangeText(ex);
@@ -11941,13 +11964,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var timerEndTime = 0;         // ms timestamp when timer fires (0 = not set)
   var timerPausedRemaining = 0; // seconds left when paused
   var timerLiftName = '';
-  var timerSurface = 'bar';     // 'bar' (quiet, auto-started) or 'modal' (explicit) — whichever is showing
+  var timerSurface = 'bar';     // 'bar' (quiet, auto started) or 'modal' (explicit) — whichever is showing
   var _notifTimeout = null;
 
   function parseRestToSeconds(restStr) {
     if (!restStr) return 90;
     var s = restStr.toLowerCase().trim();
-    var rangeMin = s.match(/^(\d+)[–\-](\d+)\s*min/);  // handles en-dash and hyphen
+    var rangeMin = s.match(/^(\d+)\s*(?:[–\-]|to)\s*(\d+)\s*min/);  // "3 to 4 min", and the older dash forms
     if (rangeMin) return parseInt(rangeMin[1]) * 60;
     var minMatch = s.match(/^(\d+)\s*min/);
     if (minMatch) return parseInt(minMatch[1]) * 60;
@@ -12061,7 +12084,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || ms <= 0) return;
     _notifTimeout = setTimeout(function() {
       try {
-        new Notification('Rest Complete — GO!', {
+        new Notification('Rest complete. Go', {
           body: liftName ? 'Next set: ' + liftName : 'Time for your next set!',
           tag: 'monk-rest-timer',
           requireInteraction: false
@@ -13278,7 +13301,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var TAPER_AUTO_DAYS = 21;
   //  Weekly mileage band -> the Run tab's current-mileage baseline (band midpoint)
   var ONB_MILEAGE = { '0-10': 5, '10-20': 15, '20-30': 25, '30+': 35 };
-  var ONB_MILEAGE_LABELS = { '0-10': '0–10 mi', '10-20': '10–20 mi', '20-30': '20–30 mi', '30+': '30+ mi' };
+  var ONB_MILEAGE_LABELS = { '0-10': '0 to 10 mi', '10-20': '10 to 20 mi', '20-30': '20 to 30 mi', '30+': '30+ mi' };
   var ONB_DIST_LABELS = { '5k': '5K', '10k': '10K', 'half': 'Half', 'marathon': 'Marathon' };
   var ONB_MAX_LABELS = { squat: 'Back Squat', bench: 'Bench Press', ohp: 'Dumbbell Shoulder Press' };
   var onb = {};
@@ -13731,7 +13754,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         }
         try { localStorage.setItem(MIGRATED_KEY, '1'); } catch(e) {}
         if (data.variants && typeof data.variants === 'object') {
-          variantChoice = data.variants; persistVariants();
+          variantChoice = canonMap(data.variants); persistVariants();
           if (typeof renderDaySections === 'function') renderDaySections();
         }
         if (data.aims && typeof data.aims === 'object') {
@@ -13784,7 +13807,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           Object.keys(data.logTypes.t).forEach(function(k) { var t = data.logTypes.t[k]; if (LOG_TYPES.indexOf(t) !== -1 && k.length <= 80 && !logTypes[k]) logTypes[k] = t; });
           persistLogTypes();
         }
-        if (Array.isArray(data.favEx)) { favEx = data.favEx.filter(function(x) { return typeof x === 'string'; }); persistFavEx(); }
+        if (Array.isArray(data.favEx)) { favEx = canonList(data.favEx.filter(function(x) { return typeof x === 'string'; })); persistFavEx(); }
         if (data.weekMoves && typeof data.weekMoves === 'object') { weekMoves = data.weekMoves; }
         if (data.shortDays && typeof data.shortDays === 'object') { shortDays = data.shortDays; }
         if (data.weekAnchor) savePickedWeek(data.weekAnchor);
@@ -13839,7 +13862,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           persistSessionPrefs(); invalidateBuild();
         }
         if (Array.isArray(data.hiddenEx)) {
-          hiddenEx = data.hiddenEx.filter(function(x) { return typeof x === 'string'; });
+          hiddenEx = canonList(data.hiddenEx.filter(function(x) { return typeof x === 'string'; }));
           persistHiddenEx();
         }
         if (data.warmupLogs && typeof data.warmupLogs === 'object') {
@@ -13934,17 +13957,17 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var deltaTxt = delta === 0 ? '±0 ' + wLbs() : sign + wTxt(delta);
       var note = wNum(prev.weight) + ' → ' + wTxt(latest.weight) + ' '
         + '<span style="font-size:var(--fs-1);color:var(--muted)">(' + sign + pct.toFixed(1) + '%)</span>';
-      if (delta > 0 && latest.reps < prev.reps) note += ' — reps reset after the jump. Step up, not a dip.';
+      if (delta > 0 && latest.reps < prev.reps) note += ', reps reset after the jump. Step up, not a dip.';
       rows += progRow('This Week', deltaTxt, note, true);
       if (latest.weight === prev.weight && latest.reps > prev.reps) {
-        rows += progRow('Rep PR', latest.reps + ' @ ' + wNum(latest.weight), 'Was ' + prev.reps + ' — more reps at the same weight is progress.', true);
+        rows += progRow('Rep PR', latest.reps + ' @ ' + wNum(latest.weight), 'Was ' + prev.reps + ', more reps at the same weight is progress.', true);
       }
     } else {
-      rows += progRow('This Week', wNum(latest.weight) + ' × ' + latest.reps, 'First session logged — baseline set.', true);
+      rows += progRow('This Week', wNum(latest.weight) + ' × ' + latest.reps, 'First session logged: baseline set.', true);
     }
     var trend = hist.slice(-4).map(function(e) { return wNum(e.weight); }).join(' → ');
     rows += progRow('Trend', wTxt(latest.weight),
-      '<span style="font-family:var(--font-body);font-size:var(--fs-1)">' + trend + '</span> — working weight, last ' + Math.min(hist.length, 4) + ' sessions', false);
+      '<span style="font-family:var(--font-body);font-size:var(--fs-1)">' + trend + '</span>, working weight, last ' + Math.min(hist.length, 4) + ' sessions', false);
     var start = hist[0].weight;
     var total = latest.weight - start;
     //  earliestByExId comes from archived cycles only, always older than the
@@ -13953,11 +13976,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  user on their first cycle: same single row as before this feature.
     var allTimeStart = (earliestByExId && earliestByExId[ex.id] !== undefined) ? earliestByExId[ex.id] : start;
     if (allTimeStart === start) {
-      rows += progRow('All-Time', (total > 0 ? '+' : '') + wTxt(total), 'Started at ' + wNum(start) + ' · now ' + wNum(latest.weight), false);
+      rows += progRow('All Time', (total > 0 ? '+' : '') + wTxt(total), 'Started at ' + wNum(start) + ' · now ' + wNum(latest.weight), false);
     } else {
       var allTimeTotal = latest.weight - allTimeStart;
       rows += progRow('This Cycle', (total > 0 ? '+' : '') + wTxt(total), 'Started at ' + wNum(start) + ' · now ' + wNum(latest.weight), false);
-      rows += progRow('All-Time', (allTimeTotal > 0 ? '+' : '') + wTxt(allTimeTotal), 'Started at ' + wNum(allTimeStart) + ' · now ' + wNum(latest.weight), false);
+      rows += progRow('All Time', (allTimeTotal > 0 ? '+' : '') + wTxt(allTimeTotal), 'Started at ' + wNum(allTimeStart) + ' · now ' + wNum(latest.weight), false);
     }
     var fs = getFailureStats(hist);
     if (fs) {
@@ -14015,7 +14038,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       if (hist.length) cards.push(progressCardHTML(ex, hist, earliestByExId));
     });
     host.innerHTML = cards.length ? cards.join('')
-      : '<div style="grid-column:1/-1;color:var(--muted);font-size:var(--fs-2);line-height:1.7">No sessions logged yet. Log a lift in the Train tab and its progress — this week vs last, 4-session trend, all-time gain, and failure rate — shows up here.</div>';
+      : '<div style="grid-column:1/-1;color:var(--muted);font-size:var(--fs-2);line-height:1.7">No sessions logged yet. Log a lift in the Train tab and its progress, this week vs last, 4 session trend, all time gain, and failure rate, shows up here.</div>';
   }
 
   //     CURRENT WEEK — one pointer, three displays. The Train tab's buttons and
@@ -14220,7 +14243,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var isOpen = panel.classList.contains('open');
     panel.classList.toggle('open');
     btn.classList.toggle('open');
-    btn.textContent = isOpen ? 'Warm-up' : 'Hide warm-up';
+    btn.textContent = isOpen ? 'Warm up' : 'Hide warm up';
     btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
   }
 
@@ -16224,7 +16247,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var host = document.getElementById('foodRepeat');
     if (!host) return;
     _foodRepeatList = recentDistinctMeals(10);
-    if (!_foodRepeatList.length) { host.innerHTML = '<div class="quicklog-recent-empty">No saved meals yet. Log one above and it shows up here for a one-tap repeat.</div>'; return; }
+    if (!_foodRepeatList.length) { host.innerHTML = '<div class="quicklog-recent-empty">No saved meals yet. Log one above and it shows up here for a one tap repeat.</div>'; return; }
     host.innerHTML = '<div class="run-setup-bar">' + _foodRepeatList.map(function(m, i) {
       return '<button class="run-setup-toggle" onclick="repeatFoodMeal(' + i + ')">+ ' + quickLogEscape(m.name) + '</button>';
     }).join('') + '</div>';
@@ -16461,7 +16484,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     btn.textContent = connected ? '⚡ Sync Strava' : '⚡ Connect Strava';
     if (status) {
       status.textContent = msg || (connected
-        ? 'Connected — auto-pulls new runs on open'
+        ? 'Connected: pulls new runs on open'
         : 'Not connected');
     }
   }
@@ -16789,8 +16812,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var tempo = (dist.capKey === 'short') ? fiveK + 30 : half;
     return {
       goal:  fmtPace(goal) + ' /mi',
-      easy:  fmtPace(goal + 60) + '–' + fmtPace(goal + 90) + ' /mi',
-      tempo: fmtPace(tempo - 5) + '–' + fmtPace(tempo + 5) + ' /mi'
+      easy:  fmtPace(goal + 60) + ' to ' + fmtPace(goal + 90) + ' /mi',
+      tempo: fmtPace(tempo - 5) + ' to ' + fmtPace(tempo + 5) + ' /mi'
     };
   }
 
@@ -16834,12 +16857,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var level = RUN_LEVELS[inp.level];
     var race = parseDateKey(inp.raceDate);
     if (!dist || !level || !race) return null;
-    if (dayDiff(today, race) < 7) return { error: 'That race is under a week out — there is no block left to build. Pick a later date.' };
+    if (dayDiff(today, race) < 7) return { error: 'That race is under a week out, there is no block left to build. Pick a later date.' };
 
     var blocks = buildRunWeeks(today, race);
     var week0 = (blocks[0] && blocks[0].partial) ? blocks[0] : null;
     var main = blocks.filter(function(b) { return !b.partial; });
-    if (!main.length) return { error: 'That race is under a week out — there is no block left to build. Pick a later date.' };
+    if (!main.length) return { error: 'That race is under a week out, there is no block left to build. Pick a later date.' };
     var taperWeeks = main.length >= 10 ? dist.taperMax : dist.taperMin;
     if (taperWeeks >= main.length) taperWeeks = Math.max(1, main.length - 1);
     var buildCount = main.length - taperWeeks;
@@ -17065,12 +17088,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (curve.capped && curve.structural) {
       flags.push('<strong>Peak capped at ' + curve.peak + ' mi.</strong> ' + curve.structural
         + ' run days cannot carry ' + curve.requested + ' mi without one of them becoming a second long run. '
-        + 'This plan builds to ' + curve.peak + ' mi instead — add a run day to go higher.');
+        + 'This plan builds to ' + curve.peak + ' mi instead, add a run day to go higher.');
     } else if (curve.capped) {
       flags.push('<strong>Peak capped at ' + curve.peak + ' mi.</strong> Your ' + curve.requested
-        + ' mi target needs a bigger week-over-week jump than the '
+        + ' mi target needs a bigger week over week jump than the '
         + Math.round(level.ramp * 100) + '% ramp rule allows in ' + buildCount
-        + ' build weeks. This plan builds to ' + curve.peak + ' mi instead — move the race back or start earlier to reach ' + curve.requested + '.');
+        + ' build weeks. This plan builds to ' + curve.peak + ' mi instead, move the race back or start earlier to reach ' + curve.requested + '.');
     }
     if (baseline > 0 && curve.peak / baseline > 3 && main.length < 10) {
       flags.push('<strong>Injury risk.</strong> ' + baseline + ' mi to ' + curve.peak + ' mi is more than a 3× jump in '
@@ -17078,7 +17101,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     if (inp.liftDays >= 5 && curve.peak >= 25) {
       flags.push('<strong>Lifting and running are both near max.</strong> ' + inp.liftDays + ' lift days against a '
-        + curve.peak + ' mi peak. Drop lower body volume — not upper — through the peak and taper weeks. Legs cannot recover from both.');
+        + curve.peak + ' mi peak. Drop lower body volume, not upper, through the peak and taper weeks. Legs cannot recover from both.');
     }
     if (inp.liftDays > liftCount && inp.liftDays > 0) {
       flags.push('<strong>' + liftCount + ' lift days scheduled, not ' + inp.liftDays + '.</strong> Your long run day stays lift-free so nothing heavy lands on the same legs. Upper body only if you insist on lifting that day.');
@@ -17086,10 +17109,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (effDays < inp.daysPerWeek) {
       flags.push('<strong>' + effDays + ' run days, not ' + inp.daysPerWeek + '.</strong> At ' + curve.first
         + ' mi in the opening week, ' + inp.daysPerWeek + ' days means runs too short to be worth changing for. '
-        + 'The day count rises on its own once volume supports it — raise current mileage or the peak target to unlock more.');
+        + 'The day count rises on its own once volume supports it, raise current mileage or the peak target to unlock more.');
     }
     if (buildCount < 1) {
-      flags.push('<strong>No build phase left.</strong> There is only time to taper and race. Nothing below builds fitness — it keeps you fresh for race day, which is the only useful thing to do this close in.');
+      flags.push('<strong>No build phase left.</strong> There is only time to taper and race. Nothing below builds fitness, it keeps you fresh for race day, which is the only useful thing to do this close in.');
     }
     if (inp.level === 'new' && inp.distance === 'marathon') {
       flags.push('<strong>A marathon is not a first race.</strong> Build a longer base and race a half first. The plan below is generated as asked, but the mileage a new runner needs for 26.2 is not something this block can safely produce.');
@@ -17098,7 +17121,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       flags.push('<strong>Run/walk progression.</strong> Current mileage is 0, so this starts on timed run/walk intervals and moves to continuous running around week 7. Miles are approximate at about 11 min/mi.');
     }
     if (!parsePR(inp.pr)) {
-      flags.push('<strong>No PR given — effort zones only.</strong> Run a time trial in week 2 or 3 (a hard 1 or 2 miles) and enter the result above to unlock real pace numbers. Guessing a pace and presenting it as fact is worse than no number.');
+      flags.push('<strong>No PR given: effort zones only.</strong> Run a time trial in week 2 or 3 (a hard 1 or 2 miles) and enter the result above to unlock real pace numbers. Guessing a pace and presenting it as fact is worse than no number.');
     }
 
     return {
@@ -17131,7 +17154,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (c.shakeout) return '2mi easy shakeout, no lift';
     var body = runCellBody(c, plan);
     if (c.lift) return body ? 'Lift + ' + body : 'Lift only';
-    return body || '—';
+    return body || 'Rest';
   }
 
   //     LOG INPUTS — the same four fields on every day cell, unconditionally.
@@ -17178,7 +17201,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       + '</div>'
       + '<div class="run-log-row">'
       + inp('hr', 'Avg HR', hr, 'type="number" min="0" inputmode="numeric"')
-      + inp('fl', 'Feel 1–10', fl, 'type="number" min="1" max="10" inputmode="numeric"')
+      + inp('fl', 'Feel 1 to 10', fl, 'type="number" min="1" max="10" inputmode="numeric"')
       + '</div>'
       + '<div class="run-log-pace' + (on ? ' on' : '') + '" data-pace="' + k + '">'
       + runLogPaceText(e) + '</div></div>';
@@ -17230,16 +17253,16 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function runPacesHTML(plan) {
     var rows;
     if (plan.paces) {
-      rows = '<div class="run-pace-row"><span>Goal race pace — Riegel equivalent off your entered time</span><span class="run-pace-val">' + plan.paces.goal + '</span></div>'
-        + '<div class="run-pace-row"><span>Easy / long run — 60 to 90 sec slower than goal pace</span><span class="run-pace-val">' + plan.paces.easy + '</span></div>'
+      rows = '<div class="run-pace-row"><span>Goal race pace: Riegel equivalent off your entered time</span><span class="run-pace-val">' + plan.paces.goal + '</span></div>'
+        + '<div class="run-pace-row"><span>Easy / long run, 60 to 90 sec slower than goal pace</span><span class="run-pace-val">' + plan.paces.easy + '</span></div>'
         + '<div class="run-pace-row"><span>Tempo / threshold</span><span class="run-pace-val">' + plan.paces.tempo + '</span></div>';
     } else {
       rows = '<div class="run-pace-row"><span>Easy / long run</span><span class="run-pace-val">conversational</span></div>'
         + '<div class="run-pace-row"><span>Tempo / threshold</span><span class="run-pace-val">comfortably hard</span></div>'
-        + '<div class="run-pace-row"><span>Race pace</span><span class="run-pace-val">time trial week 2–3</span></div>';
+        + '<div class="run-pace-row"><span>Race pace</span><span class="run-pace-val">time trial week 2 to 3</span></div>';
     }
     return '<div class="run-panel"><div class="run-panel-title">'
-      + (plan.paces ? 'Your Pace Zones' : 'Effort Zones — No PR Entered') + '</div>' + rows + '</div>';
+      + (plan.paces ? 'Your Pace Zones' : 'Effort Zones: No PR Entered') + '</div>' + rows + '</div>';
   }
 
   //     TIME ENTRY — elapsed time off the watch, not pace. A mistyped pace is
@@ -17389,7 +17412,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       if (scope) {
         var fEl = scope.querySelector('[data-pace="' + k + '"]');
         if (fEl) {
-          fEl.textContent = 'Not yet — you have not run this one';
+          fEl.textContent = 'Not yet: you have not run this one';
           fEl.className = 'run-log-pace refused';
         }
       }
@@ -17528,7 +17551,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (logged.length < 2) {
       return { enough: false,
                text: logged.length === 1
-                 ? 'One week logged — log another to see your trend'
+                 ? 'One week logged: log another to see your trend'
                  : 'Log two weeks to see your trend' };
     }
     var last = logged[logged.length - 1], prev = logged[logged.length - 2];
@@ -17579,7 +17602,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var px = cx - bw - gap / 2, ax = cx + gap / 2;
       var ph = Math.max(1.5, plotH * (r.planned / maxY)), py = y(r.planned);
       var ah = Math.max(1.5, plotH * (r.actual / maxY)), ay = y(r.actual);
-      var tip = r.label + ' — planned ' + chartNum(r.planned) + ' mi'
+      var tip = r.label + ', planned ' + chartNum(r.planned) + ' mi'
         + (r.actual > 0 ? ', logged ' + chartNum(r.actual) + ' mi' : ', nothing logged');
 
       svg += '<path d="' + barPath(px, py, bw, ph, R) + '" fill="none" style="stroke:var(--field)" '
@@ -17607,9 +17630,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     svg += '</svg>';
 
     var first = plan.weeks[0], range = '';
-    if (first && plan.race) range = fmtRunDate(first.block.start) + ' — ' + fmtRunDate(plan.race);
+    if (first && plan.race) range = fmtRunDate(first.block.start) + ' to ' + fmtRunDate(plan.race);
     var t = runTrend(rows);
-    var arrow = !t.enough ? '' : (t.dir === 'up' ? '▲' : (t.dir === 'down' ? '▼' : '—'));
+    var arrow = !t.enough ? '' : (t.dir === 'up' ? '▲' : (t.dir === 'down' ? '▼' : '='));
 
     return '<div class="run-chart-card">'
       + '<div class="run-chart-header">'
@@ -17810,7 +17833,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         tb.innerHTML = '<table class="prog-table run-table"><thead><tr><th scope="col">Date</th><th scope="col">Distance</th><th scope="col">Time</th><th scope="col">Pace</th><th scope="col">Type</th></tr></thead><tbody>'
           + shown.map(function(k) { var e = runLogs[k];
               var nt = runNoteFor(k);
-              return '<tr' + (nt ? ' class="has-note"' : '') + '><td><button type="button" class="run-edit" onclick="openRunLog(null, \'' + k + '\')" aria-label="Edit the run on ' + shortDate(k) + '">' + shortDate(k) + '</button></td><td>' + fmtDist(e.miles) + '</td><td>' + (e.secs ? fmtDur(e.secs) : '—') + '</td><td>' + (e.secs ? fmtPace(e.secs, e.miles).replace(' per ', '/') : '—') + '</td><td>' + runTypeLabel(e.type) + '</td></tr>'
+              return '<tr' + (nt ? ' class="has-note"' : '') + '><td><button type="button" class="run-edit" onclick="openRunLog(null, \'' + k + '\')" aria-label="Edit the run on ' + shortDate(k) + '">' + shortDate(k) + '</button></td><td>' + fmtDist(e.miles) + '</td><td>' + (e.secs ? fmtDur(e.secs) : '') + '</td><td>' + (e.secs ? fmtPace(e.secs, e.miles).replace(' per ', '/') : '') + '</td><td>' + runTypeLabel(e.type) + '</td></tr>'
                 + (nt ? '<tr class="run-note-row"><td colspan="5"><span class="run-note-tag">Note</span> ' + styleEsc(nt) + '</td></tr>' : ''); }).join('')
           + '</tbody></table>'
           + (rr.length > 5 ? '<button type="button" class="prog-more" aria-expanded="' + _runMore + '" onclick="toggleRunMore()">' + (_runMore ? 'Show less' : 'See all (' + rr.length + ')') + '</button>' : '');
@@ -18092,7 +18115,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       flagHost.innerHTML = '';
       paceHost.innerHTML = '';
       if (chartHost) chartHost.innerHTML = '';
-      host.innerHTML = '<div class="run-empty">Pick a race date and distance. The plan builds itself from there — week by week, merged with your lifting days, scaled to the volume you are actually running now.</div>';
+      host.innerHTML = '<div class="run-empty">Pick a race date and distance. The plan builds itself from there, week by week, merged with your lifting days, scaled to the volume you are actually running now.</div>';
       return;
     }
     if (plan.error) {
@@ -18104,7 +18127,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     flagHost.innerHTML = plan.flags.map(function(f) { return '<div class="run-flag">' + f + '</div>'; }).join('')
       + '<div class="run-flag soft">' + plan.buildCount + ' build weeks, ' + plan.taperWeeks + ' taper week'
-      + (plan.taperWeeks === 1 ? '' : 's') + ', peaking at ' + plan.curve.peak + ' mi. Days carrying both a lift and a run: keep the lift upper body and core. Lift-only days are where heavy lower body goes. Weeks marked Lift deload are the split\'s own every-4th-week back-off — where one lands on a running cutback, both simply apply.</div>';
+      + (plan.taperWeeks === 1 ? '' : 's') + ', peaking at ' + plan.curve.peak + ' mi. Days carrying both a lift and a run: keep the lift upper body and core. Lift-only days are where heavy lower body goes. Weeks marked Lift deload are the split\'s own every 4th week back off, where one lands on a running cutback, both simply apply.</div>';
     paceHost.innerHTML = runPacesHTML(plan);
     if (chartHost) chartHost.innerHTML = runChartHTML(plan);
     var head = '<div class="run-week"><div class="run-head-cell">Week</div>'
@@ -18200,7 +18223,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var race = parseDateKey(inp.raceDate);
       wh.textContent = race
         ? Math.floor(dayDiff(startOfToday(), race) / 7) + ' weeks out (' + dayDiff(startOfToday(), race) + ' days).'
-        : 'Pick a date — total weeks come from it.';
+        : 'Pick a date: total weeks come from it.';
     }
     //  Lifting days is no longer an independent field here — it mirrors the
     //  shared setting, which updateLiftDaysUI writes into the readout.
@@ -18354,7 +18377,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           var body = runCellBody(c, plan);
           if (!body && !c.fullRest) return;
           map = map || {};
-          map[c.dow] = { text: body || 'Full rest — the day before the race', race: !!c.race };
+          map[c.dow] = { text: body || 'Full rest: the day before the race', race: !!c.race };
         });
       });
       return map;
@@ -18848,7 +18871,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       if (prev) prev.disabled = (n <= 0);
       if (next) next.disabled = (n >= 9);
     } catch (e) {
-      host.innerHTML = '<div class="cal-rest">Week view unavailable — open the Train tab for the full split.</div>';
+      host.innerHTML = '<div class="cal-rest">Week view unavailable: open the Train tab for the full split.</div>';
     }
   }
 
@@ -18898,7 +18921,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       if (note) note.innerHTML = calNoteText(runs);
     } catch (e) {
       // Never let the overview go blank on a bad state
-      host.innerHTML = '<div class="cal-rest">Week view unavailable — open the Train tab for the full split.</div>';
+      host.innerHTML = '<div class="cal-rest">Week view unavailable: open the Train tab for the full split.</div>';
     }
   }
 
@@ -19212,8 +19235,8 @@ window.addEventListener('scroll', function() { if (_tipFor) hideTooltip(); }, tr
 //     The elements worth explaining — short or cryptic indicators, not
 //     decoration for its own sake.
 var TOOLTIP_TARGETS = [
-  ['.run-deload', 'The lifting split backs off every 4th week. Both this and a running cutback can land on the same week — they simply both apply.'],
-  ['.run-adapt', 'This week was rebalanced from last week\'s logged feel scores: 7+ advances as planned, 4–6 holds, under 4 steps back.'],
+  ['.run-deload', 'The lifting split backs off every 4th week. Both this and a running cutback can land on the same week, they simply both apply.'],
+  ['.run-adapt', 'This week was rebalanced from last week\'s logged feel scores: 7+ advances as planned, 4 to 6 holds, under 4 steps back.'],
   ['.cal-today-chip', 'Today. The calendar always opens on the week containing the current date.'],
   ['.run-phase', 'Where this week sits in the block: Build, Cutback, Peak, Taper or the race itself.'],
   ['.run-trend-arrow', 'Change in logged mileage between your two most recently logged weeks.'],
@@ -21725,7 +21748,7 @@ function wsumData(o) {
       return !dates.length || dates.indexOf(e.d) >= 0;
     });
     if (!cur.length) return;
-    var name = ex ? entryVariant(cur[0], ex) : (cur[0].variant || id);
+    var name = ex ? entryVariant(cur[0], ex) : (canonName(cur[0].variant) || id);
     var sets = [], wu = [];
     cur.forEach(function(e) {
       allD[e.d] = 1;

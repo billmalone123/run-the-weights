@@ -45,8 +45,8 @@ with sync_playwright() as p:
         pg.click('#planActive .pa-ltb[data-t="weighted"]'); pg.wait_for_timeout(200)
     # ---- 1. Pull ups with no weight.
     lat = 'lat-pulldown'
-    swap_to(pg, lat, 'Pull-Ups'); pick(pg, lat)
-    check('Pull-Ups opens on Bodyweight', lt_on(pg) == 'Bodyweight' and pg.evaluate("activeVariant(EX_BY_ID[PA.ex])") == 'Pull-Ups', [lt_on(pg)])
+    swap_to(pg, lat, 'Pull Ups'); pick(pg, lat)
+    check('Pull Ups opens on Bodyweight', lt_on(pg) == 'Bodyweight' and pg.evaluate("activeVariant(EX_BY_ID[PA.ex])") == 'Pull Ups', [lt_on(pg)])
     check('the weight box says Added weight and starts blank', 'ADDED WEIGHT' in card(pg).upper() and pg.input_value('#paW') == '')
     pg.fill('#paR', '8'); pg.dispatch_event('#paR', 'change'); pg.click('#paLogBtn'); pg.wait_for_timeout(300)
     pick(pg, lat)

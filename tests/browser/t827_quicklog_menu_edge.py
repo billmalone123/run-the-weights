@@ -7,6 +7,7 @@ T0=datetime.datetime(2026,11,18,10,0,0); RES=[]
 def check(n, ok, d=''): RES.append((n,bool(ok),str(d)[:200])); print(('PASS ' if ok else 'FAIL ')+n+('  ['+str(d)[:200]+']' if d!='' else ''))
 # text of About and Edge before this build, to prove nothing is lost
 pre=open(os.path.join(HERE,'baselines','827-about-edge-before.html')).read()
+pre=pre.replace('self-belief','self belief')   # 8.60: no dashes in app text, the words are unchanged
 def txt(fr): return [t for t in (re.sub(r'\s+',' ',H.unescape(x)).strip() for x in re.split(r'<[^>]+>', fr)) if t and len(t)>2]
 about_old=txt(re.search(r'<section id="about" class="about-short">(.*?)</section>', pre, re.S).group(1))
 edge_old=txt(re.search(r'<section id="edge"[^>]*>(.*?)</section>', pre, re.S).group(1))
