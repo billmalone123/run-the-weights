@@ -4034,7 +4034,7 @@ body.fin-open { overflow: hidden; }
 .fin-share { min-height: 52px; border: 2px solid var(--ink); border-radius: 18px; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
 .fin-switch { margin: 0; }
 /* DONE stands apart from Share, Show weights and View workout. */
-.fin-btns .fin-done { margin-bottom: 18px; }
+.fin-btns .fin-done { margin-bottom: 18px; margin-top: 14px; }
 .fin-undo { display: none; z-index: 3100; }
 .fin-msg:empty { display: none; }
 .tb-doneday .tb-reopen { margin-left: 14px; }
@@ -4053,6 +4053,19 @@ body.fin-open { overflow: hidden; }
 .wsum-note, .wsum-wnote p, .wsum-prs li { font-size: 16px; line-height: 1.4; color: var(--ink); margin: 6px 0 0; }
 .wsum-prs ul { margin: 0; padding-left: 20px; }
 .wsum-empty { font-size: 18px; margin: 24px 0 0; color: var(--ink); }
+.rd-head .rd-v { display: block; font-size: clamp(56px, 20vw, 96px); line-height: 0.95; }
+.rd-head .rd-l { display: block; font-size: clamp(22px, 7vw, 30px); margin-top: 14px; }
+.rd-main { margin: 10px 0 0; }
+.rd-main .rd-mn { display: block; font-weight: 700; }
+.rd-main .rd-chg { display: block; font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 24px; text-transform: uppercase; margin-top: 4px; }
+.rd-ins { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.rd-ins li { display: flex; align-items: center; gap: 10px; background: rgba(242, 238, 228, 0.12); border-radius: 16px; padding: 10px 12px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.rd-badge { flex: none; background: var(--persimmon); color: var(--ink); border-radius: 8px; padding: 2px 8px; font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 16px; }
+.rd-backprog { display: block; width: 100%; margin: 0 0 12px; }
+.story-h { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 34px; text-transform: uppercase; color: var(--ink); margin: calc(16px + env(safe-area-inset-top)) 0 12px; outline: none; }
+.story-prev { display: flex; justify-content: center; margin: 12px 0 0; }
+.story-prev canvas { width: min(100%, 300px); height: auto; aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.15); }
+.story { z-index: 3050; }
 .fin-view { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .cal-view, .prog-day { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 /* 8.35c: first open story. Light theme, locked palette. */
@@ -5806,7 +5819,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.58</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.59</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -18564,10 +18577,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     return _archMemo.list;
   }
   function liftEntries(exId, curOnly) {
-    var l = (sessions[exId] || []).filter(function(e) { return e && e.d && e.weight > 0; });
+    //  8.59: bodyweight and timed sessions count too (weight 0 with a kind).
+    var l = (sessions[exId] || []).filter(function(e) { return e && e.d && (e.weight > 0 || (e.k && e.reps > 0)); });
     if (!curOnly) archivedBlocks().forEach(function(blk, i) {
       ((blk && blk.sessions && blk.sessions[exId]) || []).forEach(function(e) {
-        if (e && e.d && e.weight > 0) { var c = JSON.parse(JSON.stringify(e)); c._blk = i + 1; l.push(c); }
+        if (e && e.d && (e.weight > 0 || (e.k && e.reps > 0))) { var c = JSON.parse(JSON.stringify(e)); c._blk = i + 1; l.push(c); }
       });
     });
     return l.sort(function(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -18595,7 +18609,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var nWork = Object.keys(days).length;
     var best = null;
     loggedLiftIds().forEach(function(id) {
-      var l = liftEntries(id);
+      var l = liftEntries(id).filter(function(e) { return !e.k; });
       if (l.length < 2) return;
       var gain = l[l.length - 1].weight - l[0].weight;
       if (gain > 0 && (!best || gain > best.gain)) best = { gain: gain, name: activeVariant(EX_BY_ID[id]) };
@@ -18643,14 +18657,16 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       else {
         if (ids.indexOf(_progEx) === -1) _progEx = ids[0];
         var ex = EX_BY_ID[_progEx], l = liftEntries(_progEx), name = activeVariant(ex);
-        var first = l[0], last = l[l.length - 1];
+        var lk = l[l.length - 1].k || null, lc = l.filter(function(e) { return (e.k || null) === lk; });
+        var first = lc[0], last = lc[lc.length - 1], ku = lk === 't' ? 'sec' : 'reps';
         var weeks = Math.max(1, Math.round((parseDateKey(last.d) - parseDateKey(first.d)) / (7 * 864e5)));
-        var sum = l.length === 1 ? name + ': one session so far, top set ' + wTxt(last.weight) + '.'
+        var sum = lk ? (lc.length === 1 ? name + ': one session so far, ' + kindEntryTxt(last) + '.' : name + ' best set went from ' + first.reps + ' to ' + last.reps + ' ' + ku + ' over ' + weeks + ' week' + (weeks === 1 ? '' : 's') + '.')
+          : lc.length === 1 ? name + ': one session so far, top set ' + wTxt(last.weight) + '.'
           : name + ' top set ' + (last.weight > first.weight ? 'rose' : last.weight < first.weight ? 'moved' : 'held') + ' from ' + wNum(first.weight) + ' to ' + wTxt(last.weight) + ' over ' + weeks + ' week' + (weeks === 1 ? '' : 's') + '.';
         html = '<label class="prog-pick-l" for="progExPick">Exercise</label><select class="prog-pick" id="progExPick" onchange="setProgEx(this.value)">'
           + ids.map(function(id) { return '<option value="' + id + '"' + (id === _progEx ? ' selected' : '') + '>' + styleEsc(activeVariant(EX_BY_ID[id])) + '</option>'; }).join('') + '</select>'
           + progDetailHTML(_progEx, ex, l)
-          + lineChartSVG([{ pts: l.map(function(e) { return { k: e.d, y: wNum(e.weight) }; }) }], wLbs(), 'progLiftChart', sum);
+          + lineChartSVG([{ pts: lc.map(function(e) { return { k: e.d, y: lk ? e.reps : wNum(e.weight) }; }) }], lk ? ku : wLbs(), 'progLiftChart', sum);
         var rows = l.slice().reverse();
         var hAll = sessions[_progEx] || [];
         html += progTable(['Date', 'Top set', 'Sets', '<span class="sr-only">Delete</span>'], (_progMore ? rows : rows.slice(0, 5)).map(function(e) {
@@ -18697,6 +18713,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       html = '<div class="pw-strip" role="list" aria-label="This week">' + cells + '</div>'
         + '<div class="pw-line">Week ' + (currentTrainWeek + 1) + ': ' + done + ' workout' + (done === 1 ? '' : 's') + ' done.</div>';
     }
+    if (RD.fromProg) html = '<button type="button" class="fin-share rd-backprog" id="rdBackProg" onclick="rdBackFromProg()">Back to roundup</button>' + html;
     view.innerHTML = html;
   }
   //  8.32: the Food coming soon button.
@@ -19617,6 +19634,7 @@ function tabBarOwner(t) {
   return (t === 'today' || t === 'training' || t === 'food' || t === 'running' || t === 'calendar') ? t : null;
 }
 function goTab(t) {
+  if (t !== 'calendar' && typeof RD === 'object' && RD) RD.fromProg = null;
   if (typeof heroOnNav === 'function') { setTimeout(function() { try { heroOnNav(); } catch(e) {} }, 0); setTimeout(function() { try { heroOnNav(); } catch(e) {} }, 150); }
   if (typeof tipOnNav === 'function') try { tipOnNav(t === 'training' && typeof trainStyle === 'object' && trainStyle.style === 'free' ? 'quicklog' : (TAB_ALIASES[t] || t)); } catch(e) {}
   if (typeof saveWorkoutNote === 'function') try { saveWorkoutNote(); } catch(e) {}
@@ -21344,13 +21362,7 @@ function finPick(s) {
   if (!m) { var nx = finNextDay(); m = finLine('f', 'Logged.', nx ? 'Next up is ' + nx + '.' : 'Every workout this week is logged.'); }
   return m;
 }
-function finStats(s, showW) {
-  var out = [[String(s.sets), s.sets === 1 ? 'Set' : 'Sets']];
-  if (showW && s.vol > 0) out.push([finInt(wNum(s.vol)), 'Volume, ' + wLb()]);
-  if (s.mins) out.push([String(s.mins), 'Minutes']);
-  return out;
-}
-var FIN = { sum: null, blob: null, back: null, showW: false };
+var FIN = { sum: null, rd: null, back: null };
 function finEl() {
   var el = document.getElementById('finSheet');
   if (el) return el;
@@ -21380,42 +21392,319 @@ function finDone() {
   invalidateBuild();
   //  The strip marks the day at once, on Lift and behind the finish card.
   if (typeof renderWeekGlance === 'function') try { renderWeekGlance(); } catch(e) {}
-  openFinish(s);
+  //  The day is finished above. A roundup that fails to build never undoes that.
+  try { openFinish(s); } catch(e) { try { finFallback(s); } catch(x) {} }
   finUndoShow();
 }
-function openFinish(s) {
-  if (!s || !s.sets) return;
-  s.title = dayWorkoutName(s.day);
-  s.msg = finPick(s);
-  FIN.sum = s; FIN.blob = null; FIN.showW = false; FIN.back = document.activeElement;
-  var st = finStats(s, true), el = finEl();
-  el.innerHTML = '<div class="fin-in"><section class="fin-card" aria-labelledby="finTitle">'
-    + '<p class="fin-k">' + paEsc(s.title) + ' done</p>'
-    + '<h2 class="fin-title" id="finTitle" tabindex="-1">' + paEsc(s.msg.head) + '</h2>'
-    + (s.msg.sub ? '<p class="fin-sub">' + paEsc(s.msg.sub) + '</p>' : '')
-    + '<ul class="fin-stats" style="--n:' + st.length + '">' + st.map(function(x) { return '<li><b>' + paEsc(x[0]) + '</b><span>' + paEsc(x[1]) + '</span></li>'; }).join('') + '</ul>'
+//  8.59 ROUNDUP. DONE opens it, and the finished workout view opens it again.
+//  Every line comes from the user's own logs. A line the logs cannot support
+//  is left out, never guessed. Reading only: nothing here writes a set.
+function rdLoad(x) { return x.k === 'b' ? (x.w || 0) - (x.a || 0) : (x.w || 0); }
+function rdSetTxt(x) { return kindSetTxt(x) || (x.w > 0 ? fmtNum(wNum(x.w)) + ' x ' + x.r : x.r + ' reps'); }
+//  The best set: heaviest weighted set, else the most added load then reps, else the longest hold.
+function rdBest(sets) {
+  var by = function(l) { return l.slice().sort(function(a, c) { return rdLoad(c) - rdLoad(a) || c.r - a.r; })[0]; };
+  var w = sets.filter(function(x) { return !x.k; }), b = sets.filter(function(x) { return x.k === 'b'; }), t = sets.filter(function(x) { return x.k === 't'; });
+  var x = w.length ? by(w) : b.length ? by(b) : t.length ? by(t) : null;
+  return x ? { w: x.w || 0, r: x.r, k: x.k, a: x.a || 0, kind: x.k || 'w' } : null;
+}
+//  Earlier sessions of a lift, by date, before d0.
+function rdPrior(others, d0) {
+  var by = {};
+  (others || []).forEach(function(o) { if (!o || !o.d || o.d >= d0) return; var ss = finSets(o); if (ss.length) by[o.d] = (by[o.d] || []).concat(ss); });
+  var ks = Object.keys(by).sort();
+  return ks.length ? { d: ks[ks.length - 1], sets: by[ks[ks.length - 1]], all: by } : null;
+}
+function rdChange(b, p) {
+  if (!b || !p || b.kind !== p.kind) return null;
+  if (b.kind === 't') { var ds = b.r - p.r; return ds > 0 ? 'Up ' + ds + ' sec' : ds < 0 ? 'Down ' + (-ds) + ' sec' : 'Same as last time'; }
+  var dw = Math.round((wNum(rdLoad(b)) - wNum(rdLoad(p))) * 100) / 100;
+  if (dw > 0) return 'Up ' + fmtNum(dw) + ' ' + wLb();
+  if (dw < 0) return 'Down ' + fmtNum(-dw) + ' ' + wLb();
+  var dr = b.r - p.r, n = Math.abs(dr), u = n === 1 ? ' rep' : ' reps', at = b.kind === 'w' ? ' at the same weight' : '';
+  return dr > 0 ? 'Up ' + n + u + at : dr < 0 ? 'Down ' + n + u + at : 'Same as last time';
+}
+//  A new best weight for a rep count (heavier than anything done for at least
+//  that many reps), else a new best volume, else for body weight a new best for reps at that load.
+function rdPR(it, pv) {
+  if (!pv) return null;
+  var prior = [];
+  Object.keys(pv.all).forEach(function(k) { prior = prior.concat(pv.all[k]); });
+  var cw = it.sets.filter(function(x) { return !x.k && x.w > 0; }), pw = prior.filter(function(x) { return !x.k && x.w > 0; }), hit = null;
+  cw.forEach(function(s) {
+    var m = pw.filter(function(p) { return p.r >= s.r; });
+    if (!m.length) return;
+    var mx = Math.max.apply(null, m.map(function(p) { return p.w; }));
+    if (s.w > mx + 0.001 && (!hit || s.w - mx > hit.d)) hit = { d: s.w - mx, s: s };
+  });
+  if (hit) return { name: it.name, what: fmtNum(wNum(hit.s.w)) + ' x ' + hit.s.r };
+  if (cw.length && pw.length) {
+    var v = finVol(cw), pmax = Math.max.apply(null, Object.keys(pv.all).map(function(k) { return finVol(pv.all[k].filter(function(x) { return !x.k; })); }));
+    if (pmax > 0 && v > pmax + 0.001) return { name: it.name, what: 'best volume, ' + finInt(wNum(v)) + ' ' + wLb() };
+  }
+  var cb = it.sets.filter(function(x) { return x.k === 'b'; }), pb = prior.filter(function(x) { return x.k === 'b'; });
+  if (cb.length && pb.length) {
+    var s = rdBest(cb), at = pb.filter(function(p) { return rdLoad(p) >= rdLoad(s); });
+    if (at.length && s.r > Math.max.apply(null, at.map(function(p) { return p.r; }))) return { name: it.name, what: rdSetTxt(s) };
+  }
+  return null;
+}
+function rdFeel(f) { return f > 7 ? 'Hard' : f > 4 ? 'Okay' : 'Easy'; }
+function rdDateTxt(d) { var x = parseDateKey(d); return x ? PA_DOWS[mondayIndex(x)] + ', ' + WS_MONTHS[x.getMonth()] + ' ' + x.getDate() : ''; }
+//  s: { day, dates, items: [{ id, name, sets, others }], week }. Returns the roundup.
+function rdBuild(s) {
+  var dates = (s.dates && s.dates.length ? s.dates : [todayKey()]).slice().sort(), d0 = dates[0];
+  var week = s.week != null ? s.week : currentTrainWeek, day = s.day && SPLIT_DAYS[s.day] ? s.day : null;
+  var lifts = (s.items || []).filter(function(it) { return it.sets && it.sets.length; }).map(function(it) {
+    var pv = rdPrior(it.others, d0), b = rdBest(it.sets), pb = pv ? rdBest(pv.sets) : null;
+    return { id: it.id, name: it.name, best: b, prev: pb, first: !pv, change: rdChange(b, pb), pr: rdPR(it, pv), sets: it.sets };
+  });
+  var all = [];
+  lifts.forEach(function(l) { all = all.concat(l.sets); });
+  var vol = finVol(all.filter(function(x) { return !x.k; })), kinds = all.filter(function(x) { return x.k; }).length;
+  var reps = all.reduce(function(t, x) { return t + (x.k === 't' ? 0 : x.r); }, 0);
+  var run = null;
+  dates.forEach(function(d) { var e = runLogs && runLogs[d]; if (!run && e && e.miles > 0) run = { miles: e.miles, secs: e.secs || 0, feel: e.feel || null }; });
+  var rd = { day: day, dates: dates, week: week, lifts: lifts, run: run, title: day ? dayWorkoutName(day) : (run && !lifts.length ? 'Run' : 'Workout'), date: rdDateTxt(dates[dates.length - 1]) };
+  rd.empty = !lifts.length && !run;
+  rd.rest = rd.empty && (!day || s.day === 'rest');
+  var runTxt = run ? fmtDist(run.miles) + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') : '';
+  //  One headline stat: pounds moved, total reps when most sets are body weight, the run when there are no lifts.
+  if (lifts.length && vol > 0 && kinds * 2 <= all.length) rd.head = { v: finInt(wNum(vol)), l: wLbs() + ' moved' };
+  else if (lifts.length && reps > 0) rd.head = { v: finInt(reps), l: 'total reps' };
+  else if (lifts.length) rd.head = { v: String(all.length), l: all.length === 1 ? 'set' : 'sets' };
+  else if (run) rd.head = { v: fmtNum(Math.round(unitDist(run.miles) * 100) / 100), l: runUnits + ' run' + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') };
+  else rd.head = null;
+  rd.main = lifts[0] || null;
+  if (rd.main) rd.main.line = rd.main.name + ' ' + rdSetTxt(rd.main.best);
+  if (rd.main) rd.main.chg = rd.main.first ? 'First time logging this' : (rd.main.change || '');
+  //  Up to four more lines, strongest first.
+  var ins = [];
+  lifts.forEach(function(l) { if (l.pr) ins.push({ k: 'pr', t: l.pr.name + ' ' + l.pr.what, pr: 1 }); });
+  var top = null;
+  lifts.forEach(function(l) { l.sets.forEach(function(x) { if (!x.k && x.w > 0 && (!top || x.w > top.x.w || (x.w === top.x.w && x.r > top.x.r))) top = { l: l, x: x }; }); });
+  if (top && !(rd.main && top.l === rd.main && !rd.main.best.k && top.x.w === rd.main.best.w && top.x.r === rd.main.best.r)) ins.push({ k: 'top', t: 'Top set: ' + top.l.name + ' ' + fmtNum(wNum(top.x.w)) + ' x ' + top.x.r });
+  if (day && vol > 0) {
+    var last = null, lv = 0;
+    finDayIds(day).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && !e.quickLog && e.d && e.d < d0 && entryForDay(e, day) && (!last || e.d > last)) last = e.d; }); });
+    if (last) finDayIds(day).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && !e.quickLog && e.d === last && entryForDay(e, day)) lv += finVol(finSets(e).filter(function(x) { return !x.k; })); }); });
+    if (lv > 0) { var pct = Math.round((vol / lv - 1) * 100); ins.push({ k: 'vol', t: pct > 0 ? 'Volume up ' + pct + ' percent on last time' : pct < 0 ? 'Volume down ' + (-pct) + ' percent on last time' : 'Same volume as last time' }); }
+  }
+  if (run && lifts.length) ins.push({ k: 'run', t: 'Run: ' + runTxt });
+  var pos = 'Week ' + (week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum();
+  if (week === currentTrainWeek) { var ids = splitDayIds(), r = weekRangeKeys(week), dn = ids.filter(function(id) { return dayDoneOn(id, week, r[0], r[1]); }).length; if (ids.length) pos += ', ' + dn + ' of ' + ids.length + ' workouts this week'; }
+  rd.pos = pos; ins.push({ k: 'pos', t: pos });
+  var rpe = [], fail = 0;
+  lifts.forEach(function(l) { (getHistory(l.id) || []).forEach(function(e) { if (!e || dates.indexOf(e.d) < 0) return; if (e.rpe > 0) rpe.push(+e.rpe); if (e.failure === true) fail++; }); });
+  var eff = [];
+  if (rpe.length) eff.push('effort RPE ' + fmtNum(Math.round(rpe.reduce(function(a, c) { return a + c; }, 0) / rpe.length * 10) / 10));
+  if (fail) eff.push(fail + (fail === 1 ? ' lift' : ' lifts') + ' to failure');
+  if (run && run.feel) eff.push('run felt ' + rdFeel(run.feel).toLowerCase());
+  rd.effort = eff.length ? eff.join(', ').replace(/^./, function(c) { return c.toUpperCase(); }) : '';
+  if (rd.effort) ins.push({ k: 'eff', t: rd.effort });
+  //  Other lifts' changes fill any room left, gains first.
+  var ch = lifts.slice(1).filter(function(l) { return l.change && !l.pr; });
+  ch.filter(function(l) { return /^Up/.test(l.change); }).concat(ch.filter(function(l) { return !/^Up/.test(l.change); })).forEach(function(l) { ins.push({ k: 'chg', t: l.name + ': ' + l.change }); });
+  rd.ins = ins.slice(0, 4);
+  rd.why = rd.rest ? 'Rest day. Nothing to share.' : rd.empty ? 'Nothing logged, so there is nothing to share.' : '';
+  return rd;
+}
+var RD = { sum: null, src: null, view: false, style: 'bold', fromProg: null, logos: {} };
+//  The roundup inside the finish sheet. view: opened from the finished workout, so no Undo.
+function rdHTML(rd) {
+  var h = rd.head;
+  return '<div class="fin-in"><section class="fin-card" aria-labelledby="finTitle">'
+    + '<p class="fin-k">' + paEsc(rd.title) + ' done' + (rd.date ? ', ' + paEsc(rd.date) : '') + '</p>'
+    + '<h2 class="fin-title rd-head" id="finTitle" tabindex="-1">' + (h ? '<span class="rd-v">' + paEsc(h.v) + '</span> <span class="rd-l">' + paEsc(h.l) + '</span>' : 'Nothing logged') + '</h2>'
+    + (rd.main ? '<p class="fin-sub rd-main"><span class="rd-mn">' + paEsc(rd.main.line) + '</span>' + (rd.main.chg ? '<b class="rd-chg">' + paEsc(rd.main.chg) + '</b>' : '') + '</p>' : '')
+    + (rd.ins.length ? '<ul class="rd-ins">' + rd.ins.map(function(x) { return '<li class="rd-' + x.k + '">' + (x.pr ? '<span class="rd-badge">PR</span>' : '') + '<span>' + paEsc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
     + '</section><div class="fin-btns">'
+    + '<button type="button" class="fin-share" id="finShareBtn" onclick="storyOpen()"' + (rd.why ? ' disabled aria-describedby="finShareWhy"' : '') + '>Share to Story</button>'
+    + (rd.why ? '<p class="fin-msg" id="finShareWhy">' + paEsc(rd.why) + '</p>' : '')
+    + (rd.main ? '<button type="button" class="fin-share" id="finProgBtn" onclick="rdProgress()">See your progress</button>' : '')
     + '<button type="button" class="fin-done" onclick="finClose(true)">Done</button>'
-    + '<button type="button" class="fin-share" id="finShareBtn" onclick="finShare()">Share</button>'
-    + '<button type="button" class="blk-switch fin-switch" id="finShowW" role="switch" aria-checked="false" onclick="finToggleWeights()"><span>Show weights in the image</span><i aria-hidden="true"></i></button>'
     + '</div><p class="fin-msg" id="finMsg" role="status" aria-live="polite"></p>'
-    + '<button type="button" class="fin-view" onclick="wsumOpen({ day: FIN.sum.day, week: currentTrainWeek, dates: FIN.sum.dates })">View workout</button></div>';
+    + (rd.view ? '' : '<button type="button" class="fin-view" onclick="wsumOpen({ day: FIN.sum.day, week: currentTrainWeek, dates: FIN.sum.dates })">View workout</button>') + '</div>';
+}
+function openFinish(s, view) {
+  if (!s) return;
+  if (s.day && SPLIT_DAYS[s.day]) s.title = dayWorkoutName(s.day);
+  if (!view) s.msg = finPick(s);
+  var rd = rdBuild(s);
+  rd.view = !!view;
+  FIN.sum = s; FIN.rd = rd; FIN.back = document.activeElement; RD.fromProg = null;
+  var el = finEl();
+  el.innerHTML = rdHTML(rd);
+  if (view) { var d = el.querySelector('.fin-done'); if (d) { d.textContent = 'Back'; d.setAttribute('onclick', 'rdViewBack()'); } }
   el.hidden = false; el.scrollTop = 0;
   document.body.classList.add('fin-open');
   var t = document.getElementById('finTitle'); if (t) t.focus();
-  finPaint();
 }
-//  Drawn ahead, so Share can hand the file over inside the tap itself.
-function finPaint() {
-  var s = FIN.sum, sw = FIN.showW;
-  FIN.blob = null;
-  if (!s) return;
-  finFonts().then(function() { finDrawImage(s, sw).toBlob(function(b) { if (FIN.sum === s && FIN.showW === sw) FIN.blob = b; }, 'image/png'); });
+//  When the roundup cannot be built, DONE has still finished the day: a plain card says so.
+function finFallback(s) {
+  FIN.sum = s; FIN.rd = null; FIN.back = document.activeElement;
+  var el = finEl();
+  el.innerHTML = '<div class="fin-in"><section class="fin-card" aria-labelledby="finTitle"><h2 class="fin-title" id="finTitle" tabindex="-1">Workout finished.</h2><p class="fin-sub">Every set is saved.</p></section>'
+    + '<div class="fin-btns"><button type="button" class="fin-done" onclick="finClose(true)">Done</button></div></div>';
+  el.hidden = false; document.body.classList.add('fin-open');
+  var t = document.getElementById('finTitle'); if (t) t.focus();
 }
-function finToggleWeights() {
-  FIN.showW = !FIN.showW;
-  var b = document.getElementById('finShowW'); if (b) b.setAttribute('aria-checked', String(FIN.showW));
-  finPaint();
+//  From the finished workout view: the same roundup, Back returns to that view.
+function rdFromWsum() {
+  var s = _wsumData; if (!s) return;
+  var src = { day: s.day, week: s.week, dates: s.dates.slice() };
+  if (!s.day && s.dates.length === 1) src = { date: s.dates[0] };
+  wsumClose();
+  try { RD.src = src; openFinish({ day: s.day, dates: s.dates, week: s.week, items: s.items.map(function(it) { return { id: it.id, name: it.name, sets: it.sets, others: it.others }; }) }, true); }
+  catch (e) { finClose(false); wsumOpen(src); var m = document.getElementById('wsumMsg'); if (m) m.textContent = 'The roundup could not be made.'; }
+}
+function rdViewBack() { var src = RD.src; finClose(false); if (src) wsumOpen(src); }
+//  Progress on the main lift, with a way back to the roundup.
+function rdProgress() {
+  var rd = FIN.rd; if (!rd || !rd.main) return;
+  RD.fromProg = { s: FIN.sum, view: rd.view, src: RD.src };
+  var el = document.getElementById('finSheet'); if (el) { el.hidden = true; el.innerHTML = ''; }
+  document.body.classList.remove('fin-open');
+  goTab('calendar');
+  if (typeof setProgView === 'function') { _progView = 'lifts'; setProgEx(rd.main.id); }
+  var b = document.getElementById('rdBackProg'); if (b) b.focus();
+}
+function rdBackFromProg() {
+  var f = RD.fromProg; if (!f) return;
+  RD.fromProg = null; RD.src = f.src;
+  if (typeof renderProgressHome === 'function') renderProgressHome();
+  FIN.sum = null;
+  openFinish(f.s, f.view);
+}
+//  STORY IMAGE. 1080 by 1920, drawn on the phone. The top and bottom 250 px stay
+//  empty for the story app's own bars. No body weight, food, name or place.
+var STORY_STYLES = [['bold', 'Bold'], ['clean', 'Clean'], ['lifts', 'Lifts']];
+var STORY_SAFE = 250;
+function storyEl() {
+  var el = document.getElementById('storySheet');
+  if (el) return el;
+  el = document.createElement('div'); el.className = 'fin story'; el.id = 'storySheet'; el.hidden = true;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'storyTitle');
+  el.addEventListener('keydown', function(ev) { if (ev.key === 'Escape') { ev.preventDefault(); storyClose(); } });
+  document.body.appendChild(el);
+  return el;
+}
+function storyOpen() {
+  var rd = FIN.rd; if (!rd || rd.why) return;
+  var el = storyEl();
+  el.innerHTML = '<div class="fin-in"><h2 class="story-h" id="storyTitle" tabindex="-1">Share to Story</h2>'
+    + '<div class="pa-lt story-styles" role="group" aria-label="Card style">' + STORY_STYLES.map(function(x) { var on = x[0] === RD.style;
+        return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-s="' + x[0] + '" onclick="storyStyle(this.dataset.s)">' + x[1] + '</button>'; }).join('') + '</div>'
+    + '<div class="story-prev"><canvas id="storyCanvas" width="1080" height="1920" role="img" aria-label="Preview of the story image"></canvas></div>'
+    + '<div class="fin-btns"><button type="button" class="fin-done" id="storyShare" onclick="storyShare()">Share</button>'
+    + '<button type="button" class="fin-share" id="storySave" onclick="storySave()">Save image</button>'
+    + '<button type="button" class="fin-share" id="storyBack" onclick="storyClose()">Back</button></div>'
+    + '<p class="fin-msg" id="storyMsg" role="status" aria-live="polite"></p></div>';
+  el.hidden = false; el.scrollTop = 0;
+  var t = document.getElementById('storyTitle'); if (t) t.focus();
+  storyPaint();
+}
+function storyClose() {
+  var el = document.getElementById('storySheet'); if (el) { el.hidden = true; el.innerHTML = ''; }
+  RD.blob = null;
+  var b = document.getElementById('finShareBtn'); if (b) b.focus();
+}
+function storyStyle(s) {
+  RD.style = s;
+  document.querySelectorAll('#storySheet .story-styles button').forEach(function(b) { var on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  storyPaint();
+}
+function rdLogo(src) {
+  if (!RD.logos[src]) RD.logos[src] = new Promise(function(res) { var i = new Image(); i.onload = function() { res(i); }; i.onerror = function() { res(null); }; i.src = src; });
+  return RD.logos[src];
+}
+var STORY_LOGO = { cream: 'assets/brand/rtw-header-solid-horizontal-cream.svg', ink: 'assets/brand/rtw-header-solid-horizontal.svg' };
+//  Drawn ahead, so Share can hand the file over inside the tap itself. The preview is the export.
+function storyPaint() {
+  var c = document.getElementById('storyCanvas'), rd = FIN.rd, st = RD.style;
+  RD.blob = null; RD.ready = false;
+  if (!c || !rd) return Promise.resolve();
+  var p = RD.paint = finFonts().then(function() { return rdLogo(st === 'clean' ? STORY_LOGO.ink : STORY_LOGO.cream); }).then(function(logo) {
+    if (RD.paint !== p || FIN.rd !== rd || RD.style !== st) return;
+    storyDraw(c, rd, st, logo);
+    RD.ready = true;
+    return new Promise(function(res) { c.toBlob(function(b) { if (RD.paint === p) RD.blob = b; res(); }, 'image/png'); });
+  });
+  return p;
+}
+function storyDraw(c, rd, style, logo) {
+  var g = c.getContext('2d'), X = 90, W = 900, TOP = STORY_SAFE, BOT = 1920 - STORY_SAFE;
+  var U = '#1C2FB5', CR = '#F2EEE4', P = '#F2552C', INK = '#141414';
+  var bg = style === 'clean' ? CR : style === 'lifts' ? INK : U, fg = style === 'clean' ? INK : CR, acc = style === 'clean' ? U : CR;
+  function font(wt, px, fam) { g.font = wt + ' ' + px + 'px ' + (fam === 'a' ? 'Antonio, sans-serif' : '"DM Sans", sans-serif'); }
+  function track(v) { if ('letterSpacing' in g) g.letterSpacing = v; }
+  function fit(t, wt, px, min, fam, maxW) { do { font(wt, px, fam); if (g.measureText(t).width <= (maxW || W)) return px; px -= 4; } while (px > min); font(wt, min, fam); return min; }
+  function clip(t, maxW) { t = String(t); while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -1); return t; }
+  function text(t, x, y, col, align) { g.fillStyle = col || fg; g.textAlign = align || 'left'; g.fillText(t, x, y); g.textAlign = 'left'; }
+  function badge(x, y, h) { g.fillStyle = P; var w = Math.round(h * 1.6), r = 12; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill();
+    font(700, Math.round(h * 0.62), 'a'); text('PR', x + w / 2, y + h * 0.76, INK, 'center'); return w; }
+  g.textBaseline = 'alphabetic'; track('0px');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+  var y = TOP + 70;
+  font(700, 36, 'd'); track('4px');
+  text(clip((rd.title + (rd.date ? ', ' + rd.date : '')).toUpperCase(), W), X, y); track('0px');
+  var h = rd.head || { v: '0', l: 'sets' }, lifts = rd.lifts.slice(), prs = rd.lifts.filter(function(l) { return l.pr; });
+  if (style !== 'lifts') {
+    var hp = fit(h.v, 700, 330, 120, 'a'); y += hp * 0.92 + 20; text(h.v, X - 6, y);
+    font(700, 46, 'd'); track('3px'); y += Math.round(hp * 0.16) + 64; text(clip(h.l.toUpperCase(), W), X, y); track('0px');
+    if (rd.main) {
+      y += 120; fit(rd.main.name.toUpperCase(), 700, 80, 48, 'a'); text(clip(rd.main.name.toUpperCase(), W), X, y);
+      y += 70; font(600, 52, 'd'); text(clip(rdSetTxt(rd.main.best), W), X, y);
+      if (rd.main.chg) { y += 80; fit(rd.main.chg.toUpperCase(), 700, 68, 40, 'a'); text(clip(rd.main.chg.toUpperCase(), W), X, y, acc); }
+    }
+    prs.slice(0, 2).forEach(function(l) { y += 96; var bw = badge(X, y - 56, 68); font(600, 42, 'd'); text(clip(l.pr.name + ' ' + l.pr.what, W - bw - 24), X + bw + 24, y); });
+    var next = lifts.slice(1, 4);
+    if (next.length) { y += 50; g.globalAlpha = 0.35; g.fillStyle = fg; g.fillRect(X, y, W, 3); g.globalAlpha = 1; }
+    next.forEach(function(l) { y += 66; font(500, 40, 'd'); var st = rdSetTxt(l.best); var sw = g.measureText(st).width; text(clip(l.name, W - sw - 30), X, y); text(st, X + W, y, fg, 'right'); });
+  } else {
+    var hl = h.v + ' ' + h.l.toUpperCase();
+    y += 20; var hp2 = fit(hl, 700, 150, 70, 'a'); y += hp2 * 0.92; text(hl, X - 4, y);
+    lifts.slice(0, 6).forEach(function(l) {
+      y += 132; var bw = l.pr ? badge(X, y - 50, 56) + 20 : 0;
+      fit(l.name.toUpperCase(), 700, 60, 40, 'a', W - bw); text(clip(l.name.toUpperCase(), W - bw), X + bw, y);
+      font(500, 40, 'd'); var line = rdSetTxt(l.best) + (l.first ? ', first time' : l.change ? ', ' + l.change.toLowerCase() : '');
+      text(clip(line, W), X, y + 54);
+    });
+    y += 54;
+  }
+  //  Week and Block, then effort, kept clear of the wordmark row.
+  var lim = BOT - 150;
+  if (y + 90 <= lim) { y += 90; font(700, 36, 'd'); track('3px'); text(clip(('Week ' + (rd.week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum()).toUpperCase(), W), X, y); track('0px'); }
+  if (rd.effort && y + 60 <= lim) { y += 60; font(500, 36, 'd'); text(clip(rd.effort, W), X, y); }
+  //  Wordmark and address on the bottom edge of the safe zone.
+  var ly = BOT - 60;
+  if (logo) g.drawImage(logo, X, ly - 72, 494, 72);
+  else {
+    font(700, 64, 'a'); track('2px'); text('RUN THE', X, ly); var w1 = g.measureText('RUN THE ').width;
+    g.lineWidth = 3; g.strokeStyle = fg; g.strokeText('WEIGHTS', X + w1, ly); var w2 = g.measureText('WEIGHTS').width; track('0px');
+    g.fillStyle = P; g.fillRect(X + w1 + w2 + 10, ly - 16, 16, 16);
+  }
+  font(600, 30, 'd'); text('runtheweights.vercel.app', X + W, ly, fg, 'right');
+  return c;
+}
+function storyName() { var rd = FIN.rd; return 'run-the-weights-story-' + ((rd && rd.dates[rd.dates.length - 1]) || todayKey()) + '.png'; }
+function storyShare() {
+  var msg = document.getElementById('storyMsg'), rd = FIN.rd;
+  if (!rd || rd.why) return;
+  if (RD.blob) shareImage(RD.blob, storyName(), rd.title, msg);
+  else { if (msg) msg.textContent = 'Making the image.'; storyPaint().then(function() { shareImage(RD.blob, storyName(), rd.title, msg); }); }
+}
+function storySave() {
+  var msg = document.getElementById('storyMsg');
+  if (RD.blob) saveImage(RD.blob, storyName(), msg);
+  else storyPaint().then(function() { saveImage(RD.blob, storyName(), msg); });
+}
+function saveImage(blob, name, msg) {
+  if (!blob) { if (msg) msg.textContent = 'The image could not be made. Try again.'; return; }
+  var u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function() { URL.revokeObjectURL(u); }, 4000);
+  if (msg) msg.textContent = 'Image saved to your downloads.';
 }
 //  8.49 WORKOUT SUMMARY. Read only: it reads sessions, warmupLogs, notes and
 //  finTimes and writes nothing, so opening it never changes a set or a
@@ -21492,6 +21781,7 @@ function wsumOpen(o) {
     + body
     + (s.notes.length ? '<div class="wsum-wnote"><h3>Workout notes</h3>' + s.notes.map(function(t) { return '<p>' + workoutNoteEscape(t) + '</p>'; }).join('') + '</div>' : '')
     + '<div class="fin-btns">'
+    + '<button type="button" class="fin-share" id="wsumRoundup" onclick="rdFromWsum()">Roundup</button><p class="fin-msg" id="wsumMsg" role="status"></p>'
     + (ro === 'open' ? '<button type="button" class="fin-share" id="wsumReopen" onclick="wsumReopen()">Reopen workout</button>' : '')
     + (ro === 'closed' ? '<button type="button" class="fin-share" id="wsumReopen" disabled aria-describedby="wsumReopenWhy">Reopen workout</button><p class="fin-msg" id="wsumReopenWhy">' + paEsc(reopenClosedMsg()) + '</p>' : '')
     + '<button type="button" class="fin-share" onclick="wsumClose()">Close</button></div></div>';
@@ -21604,8 +21894,9 @@ function weekDatesOf(w) { var out = []; for (var i = 0; i < 7; i++) out.push(dat
 function finClose(done) {
   var el = document.getElementById('finSheet');
   if (el) { el.hidden = true; el.innerHTML = ''; }
+  var sh = document.getElementById('storySheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; }
   document.body.classList.remove('fin-open');
-  FIN.sum = null; FIN.blob = null;
+  FIN.sum = null; FIN.rd = null; RD.blob = null;
   if (done) { goTab('today'); var b = document.querySelector('.tb-start') || document.getElementById('tbHello'); if (b) try { b.focus(); } catch(e) {} }
   else if (FIN.back && FIN.back.focus) try { FIN.back.focus(); } catch(e) {}
 }
@@ -21619,46 +21910,11 @@ function finWrap(g, text, maxW, maxLines) {
   if (cur) lines.push(cur);
   return lines.length <= maxLines ? lines : null;
 }
-//  1080 x 1350, ultramarine, cream type. Weights only when Show weights is on.
-function finDrawImage(s, showW) {
-  var c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
-  var g = c.getContext('2d'), X = 80, W = 920, CR = '#F2EEE4', m = s.msg || finPick(s);
-  function font(wt, px, fam) { g.font = wt + ' ' + px + 'px ' + fam; }
-  function track(v) { if ('letterSpacing' in g) g.letterSpacing = v; }
-  g.fillStyle = '#1C2FB5'; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = CR; g.textBaseline = 'alphabetic';
-  font(700, 36, '"DM Sans", sans-serif'); track('4px');
-  var k = (String(s.title || '') + ' done').toUpperCase();
-  g.fillText((finWrap(g, k, W, 1) || [k])[0], X, 150); track('0px');
-  var head = String(showW ? m.head : m.headNoW).toUpperCase(), sub = showW ? m.sub : m.subNoW, bp = 170, lines, y = 200;
-  do { font(700, bp, 'Antonio, sans-serif'); lines = finWrap(g, head, W, 3); bp -= 8; } while (!lines && bp > 60);
-  lines = lines || [head];
-  lines.forEach(function(l) { y += bp * 1.02; g.fillText(l, X, y); });
-  g.fillStyle = '#F2552C'; g.fillRect(X, y + 40, 28, 28); g.fillStyle = CR;
-  if (sub) { font(500, 52, '"DM Sans", sans-serif'); y += 140; (finWrap(g, sub, W, 2) || [sub]).forEach(function(l) { g.fillText(l, X, y); y += 68; }); }
-  g.globalAlpha = 0.35; g.fillRect(X, 1010, W, 3); g.globalAlpha = 1;
-  var st = finStats(s, showW), cw = W / Math.max(st.length, 1);
-  st.forEach(function(p, i) {
-    var x = X + i * cw;
-    font(700, 104, 'Antonio, sans-serif'); g.fillText(p[0], x, 1140);
-    font(500, 36, '"DM Sans", sans-serif'); g.fillText(p[1], x, 1190);
-  });
-  font(700, 52, 'Antonio, sans-serif'); track('2px');
-  var wm = 'RUN THE WEIGHTS'; g.fillText(wm, X, 1290);
-  g.fillStyle = '#F2552C'; g.fillText('.', X + g.measureText(wm).width, 1290);
-  track('0px');
-  return c;
-}
 //  One share path for every image card: the share sheet with the file when
 //  the browser can, otherwise a download. Nothing is posted anywhere.
 function shareImage(blob, name, title, msg) {
   if (!blob) { if (msg) msg.textContent = 'The image could not be made. Try again.'; return; }
-  function save() {
-    var u = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function() { URL.revokeObjectURL(u); }, 4000);
-    if (msg) msg.textContent = 'Image saved to your downloads.';
-  }
+  function save() { saveImage(blob, name, msg); }
   var file = null;
   try { file = new File([blob], name, { type: 'image/png' }); } catch(e) {}
   if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -21667,13 +21923,6 @@ function shareImage(blob, name, title, msg) {
       save();
     });
   } else save();
-}
-function finShare() {
-  var msg = document.getElementById('finMsg'), s = FIN.sum;
-  if (!s) return;
-  var name = 'run-the-weights-' + todayKey() + '.png';
-  if (FIN.blob) shareImage(FIN.blob, name, s.title, msg);
-  else { if (msg) msg.textContent = 'Making the image.'; var sw = FIN.showW; finFonts().then(function() { finDrawImage(s, sw).toBlob(function(b) { shareImage(b, name, s.title, msg); }, 'image/png'); }); }
 }
 //  8.38 END OF BLOCK. At the end of the last week Today shows the block card:
 //  what was trained, the three maxes old to proposed, and START BLOCK 2,

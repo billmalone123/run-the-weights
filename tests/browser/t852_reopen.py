@@ -2,7 +2,7 @@
 then Reopen leaves every key in storage identical except the finish flags, DONE works again, streak and volume
 are not double counted, Undo shows for 10 seconds on any screen and puts the exact flags back. Reopen from the
 summary screen and from Today. Block done goes away on Reopen before START BLOCK 2; after it Reopen is disabled
-with a short message. DONE has clear space from Share, Show weights and View workout at 390."""
+with a short message. DONE has clear space from Share to Story, See your progress and View workout at 390."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -79,8 +79,8 @@ with sync_playwright() as p:
     check('390: workout screen DONE has 14 px or more from any other button', gw is not None and gw >= 14, gw)
     pg.evaluate("(d)=>{PA.day=d;finDone()}", day); pg.wait_for_timeout(300)
     g = pg.evaluate("""(()=>{const d=document.querySelector('#finSheet .fin-done').getBoundingClientRect();
-      return ['#finShareBtn','#finShowW','#finSheet .fin-view'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s, Math.round(Math.max(r.top-d.bottom, d.top-r.bottom))]})})()""")
-    check('390: finish card DONE has 24 px or more from Share, Show weights and View workout', all(x[1] >= 24 for x in g), g)
+      return ['#finShareBtn','#finProgBtn','#finSheet .fin-view'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s, Math.round(Math.max(r.top-d.bottom, d.top-r.bottom))]})})()""")
+    check('390: finish card DONE has 24 px or more from Share to Story, See your progress and View workout', all(x[1] >= 24 for x in g), g)
     pg.screenshot(path=shot('852-finish-card-390.png'))
     check('spacing: no page errors', not errs, errs); ctx.close()
     # Block done: Reopen before START BLOCK 2 removes it; after, Reopen is disabled with a message.

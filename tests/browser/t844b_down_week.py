@@ -72,7 +72,8 @@ with sync_playwright() as p:
     # Finish card on a down week.
     m = pg.evaluate("finPick({sets: 6, vol: 4000, items: [], mins: 30})")
     check('finish card on a down week: Down week done', m['head'] == 'Down week done.' and m['sub'] == 'Normal weights return next week.', m)
-    check('finish stats row keeps sets and volume', [x[1] for x in pg.evaluate("finStats({sets:6,vol:4000,mins:30},true)")][:2] == ['Sets', 'Volume, ' + pg.evaluate("wLb()")])
+    hd = pg.evaluate("rdBuild({items:[{id:'flat-bb-bench',name:'Bench',sets:[{w:100,r:5},{w:100,r:5}],others:[]}]}).head")
+    check('8.59 roundup on a down week keeps the pounds moved headline', hd == {'v': '1,000', 'l': pg.evaluate("wLbs()") + ' moved'}, hd)
     pg.evaluate("setCurrentWeek(9)")
     m = pg.evaluate("finPick({sets: 6, vol: 4000, items: [], mins: 30})")
     check('finish card on week 9 is not the down week line', m['k'] != 'g', m)

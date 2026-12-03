@@ -58,36 +58,27 @@ with sync_playwright() as p:
         check('%d a: weight PR reads Name 105 for 6. Your best yet.' % W, full(m) == n0 + ' 105 for 6. Your best yet.', [full(m), n0])
         st = pg.evaluate("(()=>{const f=finSheet;return [!f.hidden,f.getAttribute('role'),f.getAttribute('aria-modal'),document.activeElement.id]})()")
         check('%d card opens as a dialog, focus on the headline' % W, st == [True, 'dialog', 'true', 'finTitle'], st)
-        stats = pg.evaluate("[...document.querySelectorAll('.fin-stats li')].map(l=>l.innerText.replace(/\\s+/g,' '))")
-        nsets = 3 + 2 * 5; vol = 105 * 6 + 1600 + 800 * 5
-        check('%d stats: sets, volume in lb, minutes since the first set' % W, stats == ['%d Sets' % nsets, '{:,} Volume, lb'.format(vol), '40 Minutes'], [stats, nsets, vol])
+        #  8.59: the card is the roundup. One headline stat, the main lift, up to four lines.
+        vol = 105 * 6 + 1600 + 800 * 5
+        check('%d headline: pounds moved' % W, pg.inner_text('#finTitle').replace('\n', ' ').upper() == '{:,} LBS MOVED'.format(vol), pg.inner_text('#finTitle'))
         sty = pg.evaluate("(()=>{const c=document.querySelector('.fin-card'),t=finTitle,s=document.querySelector('.fin-sub');return [getComputedStyle(c).backgroundColor,getComputedStyle(finSheet).backgroundColor,getComputedStyle(t).fontFamily,getComputedStyle(s).fontFamily,getComputedStyle(t).color]})()")
         check('%d ultramarine card on cream, Antonio headline, DM Sans body, cream text' % W, sty[0] == ULTRA and sty[1] == CREAM and 'Antonio' in sty[2] and 'DM Sans' in sty[3] and sty[4] == CREAM, sty)
         bt = pg.evaluate("[...document.querySelectorAll('.fin-btns button')].map(b=>{const r=b.getBoundingClientRect(),c=getComputedStyle(b);return [b.textContent,c.backgroundColor,c.color,Math.round(r.width),Math.round(r.height)]})")
-        check('%d buttons: Done primary persimmon with ink, Share, Show weights, all 44 px or more' % W, bt[0][0] == 'Done' and bt[0][1] == PERS and bt[0][2] == INK and bt[1][0] == 'Share' and 'Show weights' in bt[2][0] and all(x[3] >= 44 and x[4] >= 44 for x in bt), bt)
-        txt = pg.evaluate("finSheet.innerText")
-        check('%d copy: no dashes, exclamation marks or emoji' % W, not any(c in txt for c in '-–—!') and all(ord(c) < 0x2000 for c in txt), txt)
+        check('%d buttons: Share to Story, See your progress, Done persimmon with ink, all 44 px or more' % W, [x[0] for x in bt] == ['Share to Story', 'See your progress', 'Done'] and bt[2][1] == PERS and bt[2][2] == INK and all(x[3] >= 44 and x[4] >= 44 for x in bt), bt)
+        txt = pg.evaluate("(()=>{let t=finSheet.innerText;splitDayExercises('upper-b').forEach(x=>{t=t.split(activeVariant(x)).join('')});return t})()")
+        check('%d copy: no dashes, exclamation marks or emoji outside lift names' % W, not any(c in txt for c in '-–—!') and all(ord(c) < 0x2000 for c in txt), txt)
         check('%d fits with no sideways scroll' % W, pg.evaluate("finSheet.scrollWidth<=innerWidth&&document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.fin-card *')].every(e=>e.getBoundingClientRect().right<=innerWidth+0.5)"))
         check('%d no animation on the card' % W, pg.evaluate("getComputedStyle(finSheet).animationName==='none'&&getComputedStyle(document.querySelector('.fin-card')).animationName==='none'"))
         pg.screenshot(path=shot('841-a-%d.png' % W))
         check('%d DONE saves nothing new to sets' % W, pg.evaluate("localStorage.getItem('monk_sessions_v1')") == before)
         check('%d DONE marks the day finished, f 2' % W, pg.evaluate("finTimes['2026-11-19|upper-b'].f") == 2)
-        # Share: weights hidden by default, the image has no weights.
-        check('%d Show weights is off by default' % W, pg.evaluate("finShowW.getAttribute('aria-checked')") == 'false' and pg.evaluate("FIN.showW") is False)
-        check('%d weights hidden: the image line has no number' % W, pg.evaluate("FIN.sum.msg.headNoW") == 'A new best on ' + n0 + '.' and not any(ch.isdigit() for ch in pg.evaluate("FIN.sum.msg.headNoW+FIN.sum.msg.subNoW")))
-        check('%d weights hidden: no volume in the image stats' % W, pg.evaluate("finStats(FIN.sum,false).map(x=>x[1])") == ['Sets', 'Minutes'])
         if W == 390:
-            pg.wait_for_timeout(600)
-            check('the image is ready before Share is tapped, 1080 by 1350', pg.evaluate("!!FIN.blob&&FIN.blob.type==='image/png'") and pg.evaluate("(()=>{const c=finDrawImage(FIN.sum,false);return [c.width,c.height]})()") == [1080, 1350])
             pg.evaluate("window._shared=null;navigator.canShare=f=>!!(f&&f.files);navigator.share=o=>{window._shared=o.files.map(f=>[f.name,f.type,f.size]);return Promise.resolve()};0")
-            pg.click('#finShareBtn'); pg.wait_for_timeout(300)
+            pg.click('#finShareBtn'); pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
+            pg.click('#storyShare'); pg.wait_for_timeout(300)
             sh = pg.evaluate("window._shared")
-            check('Share hands the PNG to the share sheet', sh and sh[0][1] == 'image/png' and sh[0][0] == 'run-the-weights-2026-11-19.png', sh)
-            pg.click('#finShowW'); pg.wait_for_timeout(500)
-            check('Show weights turns on and redraws', pg.evaluate("finShowW.getAttribute('aria-checked')") == 'true' and pg.evaluate("FIN.showW") is True)
-            for sw, nm in [(False, 'hidden'), (True, 'shown')]:
-                data = pg.evaluate("finDrawImage(FIN.sum,%s).toDataURL('image/png')" % ('true' if sw else 'false'))
-                open(shot('841-image-weights-%s.png' % nm), 'wb').write(base64.b64decode(data.split(',')[1]))
+            check('Share hands the story PNG to the share sheet', sh and sh[0][1] == 'image/png' and sh[0][0] == 'run-the-weights-story-2026-11-19.png', sh)
+            pg.click('#storyBack'); pg.wait_for_timeout(200)
         # Done returns to Today, finished state, next workout, no In progress.
         pg.click('.fin-done'); pg.wait_for_timeout(500)
         check('%d Done closes the card and goes to Today' % W, pg.evaluate("finSheet.hidden&&document.body.dataset.tab==='today'"))
@@ -131,8 +122,8 @@ with sync_playwright() as p:
     ctx, pg, errs = setup(b, o)
     m = tap_done(pg)
     check('empty history, week 1: 1 of 4 done this week.', full(m) == '1 of 4 done this week.', full(m))
-    stats = pg.evaluate("[...document.querySelectorAll('.fin-stats li')].map(l=>l.innerText.replace(/\\s+/g,' '))")
-    check('no session clock: no minutes, never a made up time', stats == ['3 Sets', '1,500 Volume, lb'], stats)
+    hl = pg.inner_text('#finTitle').replace('\n',' ').upper()
+    check('no session clock: no minutes, never a made up time', hl == '1,500 LBS MOVED' and 'MIN' not in pg.inner_text('#finSheet').upper(), hl)
     check('empty history: no page errors', not errs, errs); ctx.close()
     # ---------- f. one or two sets: fallback only, even with a PR ----------
     o = {'week': 5, 'ub': [[0, 4, [[100, 8]]]], 'today': [[0, [[150, 8], [150, 8]]]]}
@@ -179,8 +170,8 @@ with sync_playwright() as p:
     m = tap_done(pg)
     want = name(pg, 0) + ' ' + pg.evaluate("String(wNum(105))") + ' for 6. Your best yet.'
     check('kg: the PR is in kg', full(m) == want and pg.evaluate("wLb()") == 'kg', [full(m), want])
-    stats = pg.evaluate("[...document.querySelectorAll('.fin-stats li')].map(l=>l.innerText.replace(/\\s+/g,' '))")
-    check('kg: volume says kg', any(s.endswith('Volume, kg') for s in stats), stats)
+    hl = pg.inner_text('#finTitle').replace('\n',' ').upper()
+    check('kg: volume says kg', hl.endswith('KG MOVED'), hl)
     pg.screenshot(path=shot('841-kg-390.png'))
     check('kg: no page errors', not errs, errs); ctx.close()
     # ---------- double tap ----------
