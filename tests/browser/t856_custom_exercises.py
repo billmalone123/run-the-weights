@@ -15,9 +15,13 @@ IMPORT = """(txt)=>{const dt=new DataTransfer();dt.items.add(new File([txt],'b.j
 NAME = 'Zercher Squat'
 def reopen(pg):
     pg.reload(); pg.wait_for_timeout(1500); pg.evaluate(CLOSE)
+class Rows(str):
+    """The sheet text; `NAME in rows` matches a whole row name, not part of a longer one (8.56 library names)."""
+    def __new__(cls, text, names): o = str.__new__(cls, text); o.names = names; return o
+    def __contains__(self, x): return x in self.names or (x not in [NAME] and str.__contains__(self, x))
 def sheet_search(pg, q):
     pg.evaluate("openExSheet('form')"); pg.fill('#exSheetQ', q); pg.wait_for_timeout(200)
-    return pg.inner_text('#exSheetList')
+    return Rows(pg.inner_text('#exSheetList'), pg.evaluate("[...document.querySelectorAll('#exSheetList .ex-row span:first-child')].map(s=>s.textContent)"))
 with sync_playwright() as p:
     b = p.chromium.launch()
     for split, n in SPLITS:
