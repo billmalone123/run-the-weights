@@ -35,7 +35,7 @@ def tap_done(pg):
     pg.click('#paDoneBtn, #paFinishBtn'); pg.wait_for_timeout(500)
 def rtext(pg): return pg.evaluate("finSheet.innerText")
 def clean(t): return not re.search(r'NaN|undefined|Infinity|null|[–—!]| - ', t)
-BG = {'bold': [28, 47, 181], 'clean': [242, 238, 228], 'lifts': [20, 20, 20]}
+BG = {'bold': [28, 47, 181], 'clean': [242, 238, 228], 'lifts': [28, 47, 181]}
 def story(pg, tag):
     """Open Share to Story, check every style, save the samples. Returns to the roundup."""
     pg.click('#finShareBtn'); pg.wait_for_timeout(300)

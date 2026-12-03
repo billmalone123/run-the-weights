@@ -4082,6 +4082,12 @@ body.fin-open { overflow: hidden; }
 .rd-backprog { display: block; width: 100%; margin: 0 0 12px; }
 .story-h { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 34px; text-transform: uppercase; color: var(--ink); margin: calc(16px + env(safe-area-inset-top)) 0 12px; outline: none; }
 .story-prev { display: flex; justify-content: center; margin: 12px 0 0; }
+.story-hook { margin: 14px 0 0; }
+.story-hook label { display: block; font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 6px; }
+.story-hook-row { display: flex; gap: 8px; }
+.story-hook input { flex: 1; min-width: 0; min-height: 48px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background: var(--cream); }
+.story-hook input:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 2px; }
+.story-hook .fin-share { min-height: 48px; padding: 0 14px; white-space: nowrap; }
 .story-prev canvas { width: min(100%, 300px); height: auto; aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.15); }
 .story { z-index: 3050; }
 .fin-view { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -5840,7 +5846,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.63</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.64</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -21538,7 +21544,8 @@ function rdBuild(s) {
   }
   if (run && lifts.length) ins.push({ k: 'run', t: 'Run: ' + runTxt });
   var pos = 'Week ' + (week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum();
-  if (week === currentTrainWeek) { var ids = splitDayIds(), r = weekRangeKeys(week), dn = ids.filter(function(id) { return dayDoneOn(id, week, r[0], r[1]); }).length; if (ids.length) pos += ', ' + dn + ' of ' + ids.length + ' workouts this week'; }
+  if (week === currentTrainWeek) { var ids = splitDayIds(), r = weekRangeKeys(week), dn = ids.filter(function(id) { return dayDoneOn(id, week, r[0], r[1]); }).length; if (ids.length) { pos += ', ' + dn + ' of ' + ids.length + ' workouts this week'; rd.wk = dn + ' of ' + ids.length + ' workouts this week'; }
+    var sk = weekStreak(); if (sk >= 2) rd.streak = sk + ' weeks in a row'; }
   rd.pos = pos; ins.push({ k: 'pos', t: pos });
   var rpe = [], fail = 0;
   lifts.forEach(function(l) { (getHistory(l.id) || []).forEach(function(e) { if (!e || dates.indexOf(e.d) < 0) return; if (e.rpe > 0) rpe.push(+e.rpe); if (e.failure === true) fail++; }); });
@@ -21635,13 +21642,25 @@ function storyEl() {
   document.body.appendChild(el);
   return el;
 }
+//  The line above the logo. Plain lines, no dashes or exclamation marks. One is picked by the workout date, and the user can change it.
+var STORY_HOOKS = ['Built to track lifting and running', 'Lift and run on one plan', 'Strength and miles on one plan', 'One plan for the bar and the road', 'Lifting and running, tracked together', 'Train both. Track both.'];
+function storyHookFor(rd) { var x = parseDateKey(rd.dates[rd.dates.length - 1]), n = x ? Math.round(x.getTime() / 864e5) : 0; return STORY_HOOKS[((n % STORY_HOOKS.length) + STORY_HOOKS.length) % STORY_HOOKS.length]; }
+function storyHookSet(v) { RD.hook = String(v || '').slice(0, 48); clearTimeout(RD.hookT); RD.hookT = setTimeout(storyPaint, 120); }
+function storyHookNext() {
+  var i = STORY_HOOKS.indexOf(RD.hook); RD.hook = STORY_HOOKS[(i + 1) % STORY_HOOKS.length];
+  var inp = document.getElementById('storyHook'); if (inp) inp.value = RD.hook;
+  storyPaint();
+}
 function storyOpen() {
   var rd = FIN.rd; if (!rd || rd.why) return;
+  if (RD.hookRd !== rd) { RD.hookRd = rd; RD.hook = storyHookFor(rd); }
   var el = storyEl();
   el.innerHTML = '<div class="fin-in"><h2 class="story-h" id="storyTitle" tabindex="-1">Share to Story</h2>'
     + '<div class="pa-lt story-styles" role="group" aria-label="Card style">' + STORY_STYLES.map(function(x) { var on = x[0] === RD.style;
         return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-s="' + x[0] + '" onclick="storyStyle(this.dataset.s)">' + x[1] + '</button>'; }).join('') + '</div>'
     + '<div class="story-prev"><canvas id="storyCanvas" width="1080" height="1920" role="img" aria-label="Preview of the story image"></canvas></div>'
+    + '<div class="story-hook"><label for="storyHook">Line above the logo</label><div class="story-hook-row"><input type="text" id="storyHook" maxlength="48" autocomplete="off" value="' + paEsc(RD.hook) + '" oninput="storyHookSet(this.value)">'
+    + '<button type="button" class="fin-share" id="storyHookNext" onclick="storyHookNext()">Another line</button></div></div>'
     + '<div class="fin-btns"><button type="button" class="fin-done" id="storyShare" onclick="storyShare()">Share</button>'
     + '<button type="button" class="fin-share" id="storySave" onclick="storySave()">Save image</button>'
     + '<button type="button" class="fin-share" id="storyBack" onclick="storyClose()">Back</button></div>'
@@ -21672,58 +21691,31 @@ function storyPaint() {
   if (!c || !rd) return Promise.resolve();
   var p = RD.paint = finFonts().then(function() { return rdLogo(st === 'clean' ? STORY_LOGO.ink : STORY_LOGO.cream); }).then(function(logo) {
     if (RD.paint !== p || FIN.rd !== rd || RD.style !== st) return;
-    storyDraw(c, rd, st, logo);
+    storyDraw(c, rd, st, logo, RD.hook);
     RD.ready = true;
     return new Promise(function(res) { c.toBlob(function(b) { if (RD.paint === p) RD.blob = b; res(); }, 'image/png'); });
   });
   return p;
 }
-function storyDraw(c, rd, style, logo) {
+//  8.61: the content is laid out at the largest type scale that fits between
+//  the top safe line and the hook line, then centered, so no card is left
+//  half empty. Bold and Clean show up to four lifts; Lifts shows up to six.
+function storyDraw(c, rd, style, logo, hook) {
   var g = c.getContext('2d'), X = 90, W = 900, TOP = STORY_SAFE, BOT = 1920 - STORY_SAFE;
   var U = '#1C2FB5', CR = '#F2EEE4', P = '#F2552C', INK = '#141414';
-  var bg = style === 'clean' ? CR : style === 'lifts' ? INK : U, fg = style === 'clean' ? INK : CR, acc = style === 'clean' ? U : CR;
-  function font(wt, px, fam) { g.font = wt + ' ' + px + 'px ' + (fam === 'a' ? 'Antonio, sans-serif' : '"DM Sans", sans-serif'); }
+  var bg = style === 'clean' ? CR : U, fg = style === 'clean' ? INK : CR, acc = style === 'clean' ? U : CR;
+  function font(wt, px, fam) { g.font = wt + ' ' + Math.round(px) + 'px ' + (fam === 'a' ? 'Antonio, sans-serif' : '"DM Sans", sans-serif'); }
   function track(v) { if ('letterSpacing' in g) g.letterSpacing = v; }
-  function fit(t, wt, px, min, fam, maxW) { do { font(wt, px, fam); if (g.measureText(t).width <= (maxW || W)) return px; px -= 4; } while (px > min); font(wt, min, fam); return min; }
+  function fit(t, wt, px, min, fam, maxW) { px = Math.round(px); do { font(wt, px, fam); if (g.measureText(t).width <= (maxW || W)) return px; px -= 4; } while (px > min); font(wt, min, fam); return min; }
   function clip(t, maxW) { t = String(t); while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -1); return t; }
   function text(t, x, y, col, align) { g.fillStyle = col || fg; g.textAlign = align || 'left'; g.fillText(t, x, y); g.textAlign = 'left'; }
-  function badge(x, y, h) { g.fillStyle = P; var w = Math.round(h * 1.6), r = 12; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill();
-    font(700, Math.round(h * 0.62), 'a'); text('PR', x + w / 2, y + h * 0.76, INK, 'center'); return w; }
+  function pill(x, y, h, t, px) { font(700, px, 'a'); var w = Math.round(g.measureText(t).width + h * 0.7), r = Math.min(12, h / 2); g.fillStyle = P; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill();
+    text(t, x + w / 2, y + h * 0.5 + px * 0.36, INK, 'center'); return w; }
+  function badge(x, y, h) { return pill(x, y, h, 'PR', Math.round(h * 0.62)); }
   g.textBaseline = 'alphabetic'; track('0px');
   g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
-  var y = TOP + 70;
-  font(700, 36, 'd'); track('4px');
-  text(clip((rd.title + (rd.date ? ', ' + rd.date : '')).toUpperCase(), W), X, y); track('0px');
-  var h = rd.head || { v: '0', l: 'sets' }, lifts = rd.lifts.slice(), prs = rd.lifts.filter(function(l) { return l.pr; });
-  if (style !== 'lifts') {
-    var hp = fit(h.v, 700, 330, 120, 'a'); y += hp * 0.92 + 20; text(h.v, X - 6, y);
-    font(700, 46, 'd'); track('3px'); y += Math.round(hp * 0.16) + 64; text(clip(h.l.toUpperCase(), W), X, y); track('0px');
-    if (rd.main) {
-      y += 120; fit(rd.main.name.toUpperCase(), 700, 80, 48, 'a'); text(clip(rd.main.name.toUpperCase(), W), X, y);
-      y += 70; font(600, 52, 'd'); text(clip(rdSetTxt(rd.main.best), W), X, y);
-      if (rd.main.chg) { y += 80; fit(rd.main.chg.toUpperCase(), 700, 68, 40, 'a'); text(clip(rd.main.chg.toUpperCase(), W), X, y, acc); }
-    }
-    prs.slice(0, 2).forEach(function(l) { y += 96; var bw = badge(X, y - 56, 68); font(600, 42, 'd'); text(clip(l.pr.name + ' ' + l.pr.what, W - bw - 24), X + bw + 24, y); });
-    var next = lifts.slice(1, 4);
-    if (next.length) { y += 50; g.globalAlpha = 0.35; g.fillStyle = fg; g.fillRect(X, y, W, 3); g.globalAlpha = 1; }
-    next.forEach(function(l) { y += 66; font(500, 40, 'd'); var st = rdSetTxt(l.best); var sw = g.measureText(st).width; text(clip(l.name, W - sw - 30), X, y); text(st, X + W, y, fg, 'right'); });
-  } else {
-    var hl = h.v + ' ' + h.l.toUpperCase();
-    y += 20; var hp2 = fit(hl, 700, 150, 70, 'a'); y += hp2 * 0.92; text(hl, X - 4, y);
-    lifts.slice(0, 6).forEach(function(l) {
-      y += 132; var bw = l.pr ? badge(X, y - 50, 56) + 20 : 0;
-      fit(l.name.toUpperCase(), 700, 60, 40, 'a', W - bw); text(clip(l.name.toUpperCase(), W - bw), X + bw, y);
-      font(500, 40, 'd'); var line = rdSetTxt(l.best) + (l.first ? ', first time' : l.change ? ', ' + l.change.toLowerCase() : '');
-      text(clip(line, W), X, y + 54);
-    });
-    y += 54;
-  }
-  //  Week and Block, then effort, kept clear of the wordmark row.
-  var lim = BOT - 150;
-  if (y + 90 <= lim) { y += 90; font(700, 36, 'd'); track('3px'); text(clip(('Week ' + (rd.week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum()).toUpperCase(), W), X, y); track('0px'); }
-  if (rd.effort && y + 60 <= lim) { y += 60; font(500, 36, 'd'); text(clip(rd.effort, W), X, y); }
-  //  Wordmark and address on the bottom edge of the safe zone.
-  var ly = BOT - 60;
+  //  Wordmark and address on the bottom edge of the safe zone, the hook line above them.
+  var ly = BOT - 60, foot = ly - 72;
   if (logo) g.drawImage(logo, X, ly - 72, 494, 72);
   else {
     font(700, 64, 'a'); track('2px'); text('RUN THE', X, ly); var w1 = g.measureText('RUN THE ').width;
@@ -21731,6 +21723,70 @@ function storyDraw(c, rd, style, logo) {
     g.fillStyle = P; g.fillRect(X + w1 + w2 + 10, ly - 16, 16, 16);
   }
   font(600, 30, 'd'); text('runtheweights.vercel.app', X + W, ly, fg, 'right');
+  var hk = String(hook == null ? '' : hook).trim();
+  if (hk) { var hy = foot - 40; fit(hk, 600, 44, 30, 'd'); text(clip(hk, W), X, hy, acc); foot = hy - 34; }
+  //  Rows: a is the distance from the last baseline, d draws at this baseline.
+  var h = rd.head || { v: '0', l: 'sets' }, lifts = rd.lifts;
+  function chgOf(l) { return l.first ? 'First time' : (l.change || '').replace(' at the same weight', ''); }
+  //  k scales all type; hs scales the headline number on its own, so a busy day shrinks it before the lift rows.
+  function rows(k, hs) {
+    var R = [], add = function(a, d) { R.push({ a: a, d: d }); };
+    var tt = (rd.title + (rd.date ? ', ' + rd.date : '')).toUpperCase();
+    add(36 * k * 0.75, function(y) { track(Math.round(4 * k) + 'px'); fit(tt, 700, 36 * k, 24, 'd'); text(clip(tt, W), X, y); track('0px'); });
+    if (style !== 'lifts') {
+      add(44 * k, function(y) { g.fillStyle = style === 'bold' ? P : U; g.fillRect(X, y - 16 * k, 170 * k, 16 * k); });
+      var hp = fit(h.v, 700, 330 * k * hs, 100, 'a');
+      add(30 * k + hp * 0.76, function(y) { font(700, hp, 'a'); text(h.v, X - 6, y); });
+      add(hp * 0.12 + 58 * k, function(y) { font(700, 46 * k, 'd'); track(Math.round(3 * k) + 'px'); text(clip(h.l.toUpperCase(), W), X, y); track('0px'); });
+      lifts.slice(0, 4).forEach(function(l, i) {
+        var nm = l.name.toUpperCase();
+        add((i ? 42 : 80) * k + 64 * k * 0.75, function(y) {
+          var bw = l.pr ? badge(X, y - 52 * k, 60 * k) + 20 * k : 0;
+          fit(nm, 700, 64 * k, 36, 'a', W - bw); text(clip(nm, W - bw), X + bw, y);
+        });
+        add(56 * k, function(y) {
+          var st = rdSetTxt(l.best), ch = chgOf(l);
+          font(700, 40 * k, 'd'); var cw = ch ? Math.min(g.measureText(ch).width, W * 0.55) : 0;
+          if (ch) text(clip(ch, cw + 1), X + W, y, acc, 'right');
+          font(500, 46 * k, 'd'); text(clip(st, W - cw - 30), X, y);
+        });
+      });
+    } else {
+      var hl = h.v + ' ' + h.l.toUpperCase(), hp2 = fit(hl, 700, 150 * k * hs, 60, 'a');
+      add(40 * k + hp2 * 0.76, function(y) { font(700, hp2, 'a'); text(hl, X - 4, y); });
+      lifts.slice(0, 6).forEach(function(l, i) {
+        var nm = l.name.toUpperCase(), st = rdSetTxt(l.best), ch = chgOf(l);
+        add((i ? 44 : 72) * k + 70 * k * 0.75, function(y) {
+          font(700, 54 * Math.min(k, 1.25), 'd'); var sw = g.measureText(st).width; text(st, X + W, y, fg, 'right');
+          fit(nm, 700, 70 * k, 36, 'a', W - sw - 36); text(clip(nm, W - sw - 36), X, y);
+        });
+        if (ch || l.pr) add(16 * k + 52 * k, function(y) {
+          var x = X; if (l.pr) x += badge(x, y - 52 * k, 52 * k) + 14 * k;
+          if (ch) pill(x, y - 52 * k, 52 * k, ch.toUpperCase(), 36 * k);
+        });
+      });
+    }
+    var more = lifts.length - (style === 'lifts' ? 6 : 4);
+    if (more > 0) add(58 * k, function(y) { font(500, 36 * k, 'd'); text(more + (more === 1 ? ' more lift' : ' more lifts'), X, y); });
+    var info = [];
+    if (rd.run && lifts.length) info.push(['Run: ' + fmtDist(rd.run.miles) + (rd.run.secs ? ', ' + fmtPace(rd.run.secs, rd.run.miles) : ''), 0]);
+    if (rd.wk) info.push([rd.wk, 1]);
+    if (rd.streak) info.push([rd.streak, 1]);
+    info.push(['Week ' + (rd.week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum(), 0]);
+    if (rd.effort) info.push([rd.effort, 0]);
+    add(46 * k, function(y) { g.globalAlpha = 0.35; g.fillStyle = fg; g.fillRect(X, y, W, 3); g.globalAlpha = 1; });
+    info.forEach(function(x, i) { add((i ? 54 : 64) * k + 8 * k, function(y) {
+      var t = x[1] ? x[0].toUpperCase() : x[0]; fit(t, x[1] ? 700 : 500, (x[1] ? 40 : 38) * k, 24, 'd'); text(clip(t, W), X, y); }); });
+    return R;
+  }
+  var top = TOP, room = foot - 44 - top, R = null, tot = 0;
+  var tries = [];
+  for (var k = 2; k > 1.001; k -= 0.05) tries.push([k, 1]);
+  for (var hs = 1; hs >= 0.449; hs -= 0.05) tries.push([1, hs]);
+  for (k = 0.95; k >= 0.5; k -= 0.05) tries.push([k, 0.45]);
+  for (var i = 0; i < tries.length; i++) { R = rows(tries[i][0], tries[i][1]); tot = R.reduce(function(t, r) { return t + r.a; }, 0); if (tot <= room) break; }
+  var y = top + Math.max(0, (room - tot) / 2);
+  R.forEach(function(r) { y += r.a; r.d(y); });
   return c;
 }
 function storyName() { var rd = FIN.rd; return 'run-the-weights-story-' + ((rd && rd.dates[rd.dates.length - 1]) || todayKey()) + '.png'; }
