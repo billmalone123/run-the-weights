@@ -5797,7 +5797,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.56</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.57</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -19767,6 +19767,7 @@ function finishForToday(dayId) {
   finUndoKeep([k]);
   var r = finTimes[k] || (finTimes[k] = {});
   r.f = 1; delete r.o; finSaveTimes();
+  if (typeof renderWeekGlance === 'function') try { renderWeekGlance(); } catch(e) {}
   if (typeof renderToday === 'function') renderToday();
   tbSay('Finished for today. Your sets are kept.');
   finUndoShow();
@@ -20626,6 +20627,20 @@ function dayDoneOnDate(k, w, plan) {
 //  A planned day done on another past date shows as not done here (done
 //  today, it keeps its mark here until today is over, as in 8.39.1). Other weeks
 //  keep the plan, as back filled sets there carry the date they were typed.
+//  Part D. A strip day of this week, by its own date only: the workout
+//  logged on that date (a rest day or a moved day included), a check when
+//  that date has DONE or Finish for today and is not reopened, partial when
+//  it has sets and no finish. A day ahead has neither. Other weeks keep the
+//  older rule (dayDoneOn), as their sets often carry the day they were typed.
+function stripMark(i) {
+  var w = currentTrainWeek, plan = splitWeekOf(w)[i], k = dateKeyOfRun(slotDate(w, i)), out = { id: plan, done: false, part: false };
+  if (k > todayKey()) return out;
+  var real = null; try { real = dayDoneOnDate(k, w, plan); } catch(e) {}
+  if (!real) return out;
+  var r = (typeof finTimes === 'object' && finTimes && finTimes[k + '|' + real]) || {};
+  out.id = real; out.done = (r.f === 1 || r.f === 2) && r.o !== 1; out.part = !out.done;
+  return out;
+}
 function slotShow(i) {
   var w = currentTrainWeek, plan = splitWeekOf(w)[i], a = dateKeyOfRun(slotDate(w, 0)), z = dateKeyOfRun(slotDate(w, 6));
   if (w !== homeWeek() || slotWhen(i) !== 'past') return { id: plan, k0: a, k1: z };
@@ -20702,16 +20717,15 @@ function renderWeekGlance() {
   var a = slotDate(w, 0), z = slotDate(w, 6);
   var range = MON3[a.getMonth()] + ' ' + a.getDate() + ' to ' + (a.getMonth() === z.getMonth() ? '' : MON3[z.getMonth()] + ' ') + z.getDate();
   var cells = week.map(function(id, i) {
-    var when = slotWhen(i), dt = slotDate(w, i), sh = when === 'today' ? null : slotShow(i);
+    var when = slotWhen(i), dt = slotDate(w, i), sh = null, mk = null;
+    if (w === home) { mk = stripMark(i); id = mk.id; } else sh = slotShow(i);
     if (sh) id = sh.id;
     var d = SPLIT_DAYS[id] || {}, rest = id === 'rest' || d.rest;
     var done = false, short = false, part = false;
-    //  A mark needs sets logged on this week's dates, and today's only on today.
-    var k0 = sh ? sh.k0 : todayKey(), k1 = sh ? sh.k1 : todayKey();
     try {
-      done = !rest && dayDoneOn(id, w, k0, k1);
-      part = !rest && !done && hasLogsForDay(id, w, k0, k1);
-      short = !rest && !done && !part && sessionIsShort(id);
+      if (mk) { done = mk.done; part = mk.part; }
+      else { done = !rest && dayDoneOn(id, w, sh.k0, sh.k1); part = !rest && !done && hasLogsForDay(id, w, sh.k0, sh.k1); }
+      short = !rest && !done && !part && when !== 'past' && sessionIsShort(id);
     } catch(e) {}
     var full = rest ? 'rest day' : dayWorkoutName(id);
     var state = done ? 'done' : rest ? 'rest' : part ? 'part' : short ? 'short' : 'open';
@@ -21120,6 +21134,8 @@ function finDone() {
   s.dates.forEach(function(d) { var k = d + '|' + day, r = finTimes[k] || (finTimes[k] = {}); r.f = 2; delete r.o; });
   finTimes = finCleanTimes(finTimes); finSaveTimes();
   invalidateBuild();
+  //  The strip marks the day at once, on Lift and behind the finish card.
+  if (typeof renderWeekGlance === 'function') try { renderWeekGlance(); } catch(e) {}
   openFinish(s);
   finUndoShow();
 }
@@ -21286,6 +21302,7 @@ function finUndo() {
 }
 function finAfterFlags() {
   if (typeof renderAllRowStates === 'function') try { renderAllRowStates(); } catch(e) {}
+  if (typeof renderWeekGlance === 'function') try { renderWeekGlance(); } catch(e) {}
   if (typeof renderToday === 'function') try { renderToday(); } catch(e) {}
   if (typeof renderPlanActive === 'function') try { renderPlanActive(); } catch(e) {}
 }

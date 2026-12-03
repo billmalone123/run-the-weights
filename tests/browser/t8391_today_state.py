@@ -67,7 +67,8 @@ with sync_playwright() as p:
     pg.evaluate(LOG, ['chest', 2, 1]); pg.wait_for_timeout(300)
     check('a set after Start fresh is a new entry, nothing overwritten', pg.evaluate(COUNT) == n0 + 2 and pg.evaluate("Object.values(sessions).flat().filter(e=>e.d==='2026-11-23').length") == 5, pg.evaluate(COUNT))
     pg.evaluate(LOG, ['chest', 5, 1]); pg.wait_for_timeout(300)
-    check('5 of 7 lifts (70 percent) counts as done', pg.evaluate(STRIP).startswith('23:done'), pg.evaluate(STRIP))
+    #  Part D: Today still counts 70 percent as done and moves on; the strip waits for DONE or Finish.
+    check('5 of 7 lifts (70 percent): strip partial until DONE', pg.evaluate(STRIP).startswith('23:part'), pg.evaluate(STRIP))
     check('done: the card moves on', 'CHEST + BACK' not in pg.evaluate("(document.querySelector('#tbWork .tb-day')||{}).textContent||''").upper(), card(pg))
     check('done: the Done today line is present', pg.evaluate("[...document.querySelectorAll('#tbWork .tb-doneday')].some(e=>/^Done today: Chest \\+ Back\\./.test(e.textContent))"), card(pg))
     check('volume and history include both sessions', pg.evaluate("Object.values(sessions).flat().filter(e=>e.d==='2026-11-23').length") == 8)
@@ -144,14 +145,15 @@ with sync_playwright() as p:
         n = len(pg.evaluate(LOG, [day, 7, 2])); pg.wait_for_timeout(300)
         st = pg.evaluate(STRIP).split(' ')
         ti = pg.evaluate("wsToday()")
-        check('%s: %s shows done' % (name, ['Mon','Tue','Wed','Thu','Fri'][slot]), st[slot].endswith(':done'), st)
-        check('%s: today stays as planned' % name, st[ti].endswith(':open') or st[ti].endswith(':rest'), st)
+        #  Part D: the mark goes on the day the sets were logged, today; partial until DONE.
+        check('%s: %s gets no mark' % (name, ['Mon','Tue','Wed','Thu','Fri'][slot]), st[slot].endswith(':open'), st)
+        check('%s: today shows it, partial' % name, st[ti].endswith(':part'), st)
         check('%s: sets are dated today under %s' % (name, day), pg.evaluate("(d)=>Object.values(sessions).flat().filter(e=>e.d===todayKey()&&e.day===d).length", day) == n)
         check('%s: last week volume unchanged' % name, pg.evaluate("lastWeekVolume()") == vol0)
         if name.startswith('Friday on Monday'):
             go(pg, 'today')
             pg.evaluate("undoTakeToday('chest-b')"); c = card(pg).upper()
-            check('Restore: Monday is back to Chest and Back, Friday stays done', 'CHEST + BACK' in c and pg.evaluate(STRIP).split(' ')[4].endswith(':done'), [c, pg.evaluate(STRIP)])
+            check('Restore: Monday is back to Chest and Back, Friday has no mark (Part D)', 'CHEST + BACK' in c and pg.evaluate(STRIP).split(' ')[4].endswith(':open'), [c, pg.evaluate(STRIP)])
         check('%s: no page errors' % name, not errs, errs); ctx.close()
     ctx, pg, errs = open_at(b, datetime.datetime(2026, 11, 27, 9, 0)); pg.screenshot(path=shot('8391-friday-390.png'), full_page=True)
     check('Friday clock: Chest B leads, no stale marks', 'TODAY' in card(pg).upper() and pg.evaluate(STRIP).count(':done') == 0, [card(pg), pg.evaluate(STRIP)]); ctx.close()

@@ -5,7 +5,7 @@ from common import *
 from playwright.sync_api import sync_playwright
 # The seed sits on plan week 7 (index 6) with nothing logged in it. The clock is Thursday 19 Nov 2026.
 LOG = """([day, wk, d]) => { splitDayExercises(day).forEach(ex => { (sessions[ex.id] = sessions[ex.id] || []).push({ d, week: wk, day, weight: 50, reps: 8, s1: { w: 50, r: 8 }, s2: { w: 50, r: 8 }, failure: null, variant: activeVariant(ex) }); }); saveSessions(); renderTodayB(); renderWeekGlance(); }"""
-def marks(pg): return pg.evaluate("[...document.querySelectorAll('#tbStrip .wg-day')].map(b=>b.classList.contains('done')?'x':'.').join('')")
+def marks(pg): return pg.evaluate("[...document.querySelectorAll('#tbStrip .wg-day')].map(b=>b.classList.contains('done')?'x':b.classList.contains('part')?'p':'.').join('')")
 def card(pg): return pg.evaluate("tbWork.innerText").lower()
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -27,7 +27,10 @@ with sync_playwright() as p:
         # Logged today.
         ctx, pg, errs = page(b, W, 844); go(pg, 'today')
         pg.evaluate(LOG, [thu, 6, '2026-11-19'])
-        check('%d: logged today, Thursday is checked' % W, marks(pg)[3] == 'x', marks(pg))
+        #  Part D: sets alone are partial; the check needs DONE or Finish for today.
+        check('%d: logged today, Thursday is partial until DONE' % W, marks(pg)[3] == 'p', marks(pg))
+        pg.evaluate("finishForToday(%s)" % json.dumps(thu)); pg.wait_for_timeout(200)
+        check('%d: Finish for today checks Thursday' % W, marks(pg)[3] == 'x', marks(pg))
         check('%d: and Today moves on to the next open workout' % W, 'week done' not in card(pg) and name not in card(pg).split('\n')[2] if len(card(pg).split('\n')) > 2 else True, card(pg)[:120])
         ctx.close()
         # Marks from earlier dates.
@@ -36,7 +39,7 @@ with sync_playwright() as p:
         pg.evaluate(LOG, [mon, 6, '2026-11-10'])
         check('%d: a week 7 day logged last calendar week shows no mark on this week' % W, marks(pg)[0] == '.', marks(pg))
         pg.evaluate(LOG, [wk[1], 6, '2026-11-17'])
-        check('%d: one logged on this week\'s dates does' % W, marks(pg)[1] == 'x', marks(pg))
+        check('%d: one logged on this week\'s dates shows partial (Part D: no DONE yet)' % W, marks(pg)[1] == 'p', marks(pg))
         check('%d: no page errors' % W, not errs, errs); ctx.close()
     # ---------- a new calendar week rolls the plan week ----------
     for W in [390, 320]:
