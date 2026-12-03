@@ -916,7 +916,7 @@ ok('no plan day uses an import', Object.keys(ev('SPLIT_DAYS')).every(function (d
   return ev('programmedDayExercises')(d).every(function (e) { return e.src !== 'fedb'; });
 }));
 ok('imports only come back when asked for', ev("quickCandidates(function(){return true})").every(function (e) { return e.src !== 'fedb'; })
-   && ev("quickCandidates(function(){return true}, 1)").every(function (e) { return e.src === 'fedb' || e.src === 'rtw'; }));
+   && ev("quickCandidates(function(){return true}, 1)").every(function (e) { return e.src === 'fedb' || e.src === 'rtw' || e.src === 'mx'; }));
 
 // 8.21: our own picks (day "rtw"). Same tier rules as the imports.
 var rtw = allEx2.filter(function (e) { return e.src === 'rtw'; });

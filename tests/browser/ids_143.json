@@ -1,0 +1,574 @@
+[
+[
+"flat-bb-bench",
+"Flat Barbell Bench Press"
+],
+[
+"lat-pulldown",
+"Lat Pulldown Machine"
+],
+[
+"incline-mach-press",
+"Incline Machine Press"
+],
+[
+"seated-cable-row",
+"Seated Cable Row"
+],
+[
+"pec-dec",
+"Pec Dec Machine"
+],
+[
+"chest-supp-row",
+"Diverging Low Row"
+],
+[
+"face-pulls",
+"Face Pulls"
+],
+[
+"seated-ohp",
+"Seated Dumbbell Press"
+],
+[
+"shoulder-press-mach",
+"Shoulder Press Machine"
+],
+[
+"lateral-raise-mach",
+"Lateral Raise Machine"
+],
+[
+"ez-bar-curl",
+"EZ Bar Curl"
+],
+[
+"cable-curl",
+"Cable Curl (single arm)"
+],
+[
+"tricep-pushdown",
+"Tricep Rope Pushdown"
+],
+[
+"oh-tricep-ext",
+"Overhead Tricep Extension (cable)"
+],
+[
+"bb-squat",
+"Barbell Squat"
+],
+[
+"leg-press",
+"Leg Press Machine"
+],
+[
+"rdl",
+"Romanian Deadlift (RDL)"
+],
+[
+"leg-ext",
+"Leg Extension Machine"
+],
+[
+"leg-curl",
+"Leg Curl Machine"
+],
+[
+"seated-calf",
+"Seated Calf Raise Machine"
+],
+[
+"ab-wheel",
+"Ab Wheel Rollout"
+],
+[
+"incline-bb-bench",
+"Incline Barbell Bench Press"
+],
+[
+"machine-row",
+"Machine Row"
+],
+[
+"machine-chest-press",
+"Machine Chest Press"
+],
+[
+"sa-cable-row",
+"Single-Arm Cable Row"
+],
+[
+"low-high-fly",
+"Low-to-High Cable Fly"
+],
+[
+"straight-arm-pd",
+"Straight Arm Pulldown"
+],
+[
+"rear-delt-fly",
+"Rear Delt Machine Fly"
+],
+[
+"arnold-press",
+"Dumbbell Arnold Press"
+],
+[
+"cable-lat-raise",
+"Cable Lateral Raise (single arm)"
+],
+[
+"cable-face-pull",
+"Cable Face Pull"
+],
+[
+"incline-db-curl",
+"Incline Dumbbell Curl"
+],
+[
+"hammer-curl",
+"Hammer Curls"
+],
+[
+"machine-dip",
+"Machine Dip"
+],
+[
+"skull-crusher",
+"EZ Bar Skull Crusher"
+],
+[
+"goblet-squat-b",
+"Deep Goblet Squat"
+],
+[
+"cossack-squat",
+"Cossack Squat"
+],
+[
+"reverse-lunge",
+"Reverse Lunge"
+],
+[
+"sissy-squat",
+"Sissy Squat"
+],
+[
+"nordic-curl",
+"Nordic Curl"
+],
+[
+"weighted-leg-raise",
+"Weighted Lying Leg Raise"
+],
+[
+"weighted-situp",
+"Weighted Sit-Up"
+],
+[
+"db-bench",
+"Dumbbell Bench Press"
+],
+[
+"incline-db-press",
+"Incline Dumbbell Press"
+],
+[
+"weighted-push-up",
+"Weighted Push Up"
+],
+[
+"floor-press",
+"Barbell Floor Press"
+],
+[
+"pull-up",
+"Pull Up"
+],
+[
+"chin-up",
+"Chin Up"
+],
+[
+"neutral-pull-up",
+"Neutral Grip Pull Up"
+],
+[
+"sa-cable-pulldown",
+"Kneeling Single Arm Cable Pulldown"
+],
+[
+"bb-row",
+"Barbell Row"
+],
+[
+"sa-db-row",
+"Single Arm Dumbbell Row"
+],
+[
+"inverted-row",
+"Inverted Row"
+],
+[
+"cable-chest-fly",
+"Cable Chest Fly"
+],
+[
+"db-fly",
+"Dumbbell Fly"
+],
+[
+"incline-db-fly",
+"Incline Dumbbell Fly"
+],
+[
+"reverse-db-fly",
+"Reverse Dumbbell Fly"
+],
+[
+"band-pull-apart",
+"Band Pull Apart"
+],
+[
+"standing-ohp",
+"Standing Barbell Overhead Press"
+],
+[
+"push-press",
+"Push Press"
+],
+[
+"db-lat-raise",
+"Dumbbell Lateral Raise"
+],
+[
+"leaning-cable-raise",
+"Leaning Cable Raise"
+],
+[
+"cable-y-raise",
+"Cable Y Raise"
+],
+[
+"db-curl",
+"Dumbbell Curl"
+],
+[
+"bb-curl",
+"Barbell Curl"
+],
+[
+"oh-db-ext",
+"Overhead Dumbbell Extension"
+],
+[
+"straight-bar-pushdown",
+"Straight Bar Pushdown"
+],
+[
+"close-grip-bench",
+"Close Grip Bench Press"
+],
+[
+"weighted-dip",
+"Weighted Dip"
+],
+[
+"diamond-push-up",
+"Diamond Push Up"
+],
+[
+"front-squat",
+"Front Squat"
+],
+[
+"bulgarian-split-squat",
+"Bulgarian Split Squat"
+],
+[
+"db-walking-lunge",
+"Dumbbell Walking Lunge"
+],
+[
+"db-step-up",
+"Dumbbell Step Up"
+],
+[
+"db-rdl",
+"Dumbbell RDL"
+],
+[
+"sl-db-rdl",
+"Single Leg Dumbbell RDL"
+],
+[
+"good-morning",
+"Good Morning"
+],
+[
+"spanish-squat",
+"Spanish Squat"
+],
+[
+"wall-sit",
+"Wall Sit"
+],
+[
+"reverse-nordic",
+"Reverse Nordic"
+],
+[
+"sliding-leg-curl",
+"Sliding Leg Curl"
+],
+[
+"db-leg-curl",
+"Lying Dumbbell Leg Curl"
+],
+[
+"band-leg-curl",
+"Banded Leg Curl"
+],
+[
+"standing-calf",
+"Standing Calf Raise"
+],
+[
+"sl-db-calf",
+"Single Leg Dumbbell Calf Raise"
+],
+[
+"bb-calf-raise",
+"Barbell Calf Raise"
+],
+[
+"hanging-leg-raise",
+"Hanging Leg Raise"
+],
+[
+"cable-crunch",
+"Cable Crunch"
+],
+[
+"pallof-press",
+"Pallof Press"
+],
+[
+"plank",
+"Weighted Plank"
+],
+[
+"bb-hip-thrust",
+"Barbell Hip Thrust"
+],
+[
+"sumo-deadlift",
+"Sumo Deadlift"
+],
+[
+"glute-bridge",
+"Barbell Glute Bridge"
+],
+[
+"sl-hip-thrust",
+"Single Leg Hip Thrust"
+],
+[
+"db-pullover",
+"Dumbbell Pullover"
+],
+[
+"band-straight-arm-pd",
+"Band Straight Arm Pulldown"
+],
+[
+"sa-cable-pullover",
+"Single Arm Cable Pullover"
+],
+[
+"farmer-carry",
+"Farmer Carry"
+],
+[
+"suitcase-carry",
+"Suitcase Carry"
+],
+[
+"overhead-carry",
+"Overhead Dumbbell Carry"
+],
+[
+"sled-drag",
+"Backward Sled Drag"
+],
+[
+"ski-erg-intervals",
+"Ski Erg Intervals"
+],
+[
+"sled-push",
+"Sled Push"
+],
+[
+"sled-rope-pull",
+"Sled Rope Pull"
+],
+[
+"tire-flip",
+"Tire Flip"
+],
+[
+"med-ball-slam",
+"Med Ball Slam"
+],
+[
+"wall-ball",
+"Wall Ball"
+],
+[
+"battle-rope",
+"Battle Rope Waves"
+],
+[
+"burpee-broad-jump",
+"Burpee Broad Jump"
+],
+[
+"deadlift",
+"Barbell Deadlift"
+],
+[
+"fedb-push-up",
+"Push Up"
+],
+[
+"fedb-incline-push-up",
+"Incline Push Up"
+],
+[
+"fedb-wide-push-up",
+"Wide Push Up"
+],
+[
+"fedb-decline-push-up",
+"Decline Push Up"
+],
+[
+"fedb-bw-tri-ext",
+"Bodyweight Tricep Extension"
+],
+[
+"fedb-towel-tri-ext",
+"Towel Tricep Extension"
+],
+[
+"fedb-band-bench",
+"Band Bench Press"
+],
+[
+"fedb-band-fly",
+"Band Chest Fly"
+],
+[
+"fedb-band-press",
+"Band Shoulder Press"
+],
+[
+"fedb-band-lat-raise",
+"Band Lateral Raise"
+],
+[
+"fedb-band-rev-fly",
+"Band Reverse Fly"
+],
+[
+"fedb-band-skull",
+"Band Skull Crusher"
+],
+[
+"fedb-band-oh-tri",
+"Band Overhead Tricep Extension"
+],
+[
+"fedb-band-calf",
+"Band Calf Raise"
+],
+[
+"fedb-two-db-row",
+"Bent Over Dumbbell Row"
+],
+[
+"fedb-incline-db-row",
+"Incline Dumbbell Row"
+],
+[
+"fedb-seated-lat-raise",
+"Seated Lateral Raise"
+],
+[
+"fedb-lying-rear-raise",
+"Lying Rear Delt Raise"
+],
+[
+"rtw-db-hip-thrust",
+"Dumbbell Hip Thrust"
+],
+[
+"rtw-db-glute-bridge",
+"Dumbbell Glute Bridge"
+],
+[
+"rtw-band-glute-bridge",
+"Banded Glute Bridge"
+],
+[
+"rtw-donkey-kick",
+"Donkey Kick"
+],
+[
+"rtw-fire-hydrant",
+"Fire Hydrant"
+],
+[
+"rtw-band-kickback",
+"Standing Band Kickback"
+],
+[
+"rtw-curtsy-lunge",
+"Curtsy Lunge"
+],
+[
+"rtw-db-sumo-squat",
+"Dumbbell Sumo Squat"
+],
+[
+"rtw-band-lateral-walk",
+"Banded Lateral Walk"
+],
+[
+"rtw-side-hip-abduction",
+"Side Lying Hip Abduction"
+],
+[
+"rtw-band-curl",
+"Band Curl"
+],
+[
+"rtw-towel-curl",
+"Towel Curl"
+],
+[
+"rtw-pike-push-up",
+"Pike Push Up"
+],
+[
+"rtw-band-lat-pulldown",
+"Band Lat Pulldown"
+],
+[
+"rtw-prone-y-raise",
+"Prone Y Raise"
+]
+]

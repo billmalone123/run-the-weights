@@ -1,149 +1,263 @@
-# Exercise cues review
+# Exercise cues for review (8.56)
 
-Written in item 5b for review. Cues were split from the existing cue line (a few rewritten for sense); every common mistake is new. Plain and conservative, no claims about injury or health. Change any line in `EX_FORM` in index.html.
+Every cue below was written for this app. None is copied from either dataset. Cues are written per movement, so similar lifts share one. Edit a cue in `MX_CUES` in index.html.
 
-| Id | Name | Cues | Common mistake |
-|---|---|---|---|
-| flat-bb-bench | Flat Barbell Bench Press | Feet flat. / Shoulder blades squeezed. / Lower the bar to mid chest with control. | Bouncing the bar off your chest instead of lowering it under control. |
-| lat-pulldown | Lat Pulldown Machine | Chest up. / Pull the bar to your upper chest. / Elbows down and back. | Leaning far back and swinging the bar down with your body. |
-| incline-mach-press | Incline Machine Press | Back flat on the pad. / Press up and slightly in. / Lower slowly. | Letting your shoulders roll forward off the pad at the top. |
-| seated-cable-row | Seated Cable Row | Sit tall. / Pull the handle to your belly. / Squeeze your shoulder blades. | Rocking your torso back and forth to move the weight. |
-| pec-dec | Pec Dec Machine | Slight bend in the elbows. / Bring your arms together. / Open back slowly. | Letting the handles pull your arms too far back at the open position. |
-| chest-supp-row | Diverging Low Row | Chest on the pad. / Pull your elbows back toward your hips. | Lifting your chest off the pad to finish the rep. |
-| face-pulls | Face Pulls | Rope at eye height. / Pull toward your face. / Elbows high and wide. | Letting your elbows drop so it turns into a row. |
-| seated-ohp | Seated Dumbbell Press | Back against the bench. / Press straight up. / Lower to shoulder height. | Arching your lower back off the bench to press. |
-| shoulder-press-mach | Shoulder Press Machine | Handles at shoulder height. / Press up. / Lower with control. | Shrugging your shoulders up toward your ears. |
-| lateral-raise-mach | Lateral Raise Machine | Raise your arms out to the side to shoulder height. / Lower slowly. | Swinging the pads up past shoulder height. |
-| ez-bar-curl | EZ Bar Curl | Elbows pinned to your sides. / Curl up. / Lower all the way down. | Swinging your hips and elbows to lift the bar. |
-| cable-curl | Cable Curl (single arm) | Elbow still at your side. / Curl up. / Lower slowly. | Letting the elbow drift forward as you curl. |
-| tricep-pushdown | Tricep Rope Pushdown | Elbows tucked at your sides. / Push down until your arms are straight. | Letting the elbows flare out and lean over the rope. |
-| oh-tricep-ext | Overhead Tricep Extension (cable) | Elbows pointing up. / Lower behind your head. / Straighten your arms. | Letting the elbows flare wide as you lower. |
-| bb-squat | Barbell Squat | Feet shoulder width. / Chest up. / Sit back and down, then drive up. | Letting the knees cave in on the way up. |
-| leg-press | Leg Press Machine | Feet flat. / Lower until knees bend about 90 degrees. / Push through heels. | Letting your lower back round off the pad at the bottom. |
-| rdl | Romanian Deadlift (RDL) | Soft knees. / Push your hips back. / Bar close to your legs and back flat. | Rounding your back to reach the bar lower. |
-| leg-ext | Leg Extension Machine | Sit back. / Straighten your legs. / Lower slowly. | Kicking the weight up fast and dropping it. |
-| leg-curl | Leg Curl Machine | Hips down. / Curl your heels toward you. / Lower slowly. | Lifting your hips off the pad to finish the curl. |
-| seated-calf | Seated Calf Raise Machine | Lower your heels for a stretch. / Then rise as high as you can. | Bouncing at the bottom instead of pausing in the stretch. |
-| ab-wheel | Ab Wheel Rollout | Brace your stomach. / Roll out only as far as your back stays flat. | Letting your lower back sag as you roll out. |
-| incline-bb-bench | Incline Barbell Bench Press | Feet flat. / Shoulder blades back. / Lower the bar to your upper chest. | Setting the bench so steep it becomes a shoulder press. |
-| machine-row | Machine Row | Chest on the pad. / Pull your elbows back. / Squeeze and return slowly. | Shrugging your shoulders up instead of pulling the elbows back. |
-| machine-chest-press | Machine Chest Press | Handles at chest height. / Press out. / Return with control. | Locking the elbows hard and letting the weight stack slam. |
-| sa-cable-row | Single-Arm Cable Row | Stand or sit tall. / Pull your elbow back past your side. | Twisting your whole torso to pull the handle. |
-| low-high-fly | Low-to-High Cable Fly | Cables low. / Sweep your hands up and together to chest height. | Bending the elbows so much it turns into a press. |
-| straight-arm-pd | Straight Arm Pulldown | Arms straight. / Pull the bar down to your thighs. / Return slowly. | Bending the elbows and turning it into a pushdown. |
-| rear-delt-fly | Rear Delt Machine Fly | Chest on the pad. / Sweep your arms out wide. / Slight elbow bend. | Squeezing the shoulder blades instead of moving from the shoulders. |
-| arnold-press | Dumbbell Arnold Press | Start palms facing you. / Rotate and press overhead. / Reverse on the way down. | Rushing the rotation and losing control at the bottom. |
-| cable-lat-raise | Cable Lateral Raise (single arm) | Raise your arm out to the side to shoulder height. / Lower slowly. | Leaning away and swinging the arm up. |
-| cable-face-pull | Cable Face Pull | Rope at eye height. / Pull toward your face. / Elbows high. | Using too much weight and leaning back to pull it. |
-| incline-db-curl | Incline Dumbbell Curl | Lie back on the incline. / Let your arms hang. / Curl up slowly. | Bringing the elbows forward as you curl. |
-| hammer-curl | Hammer Curls | Palms facing in. / Elbows at your sides. / Curl up and lower slowly. | Swinging the dumbbells with your body. |
-| machine-dip | Machine Dip | Sit tall. / Press the handles down until your arms are straight. | Leaning far forward and shrugging the shoulders up. |
-| skull-crusher | EZ Bar Skull Crusher | Elbows pointing up. / Lower the bar toward your forehead slowly. / Extend. | Letting the elbows drift wide or move back and forth. |
-| goblet-squat-b | Deep Goblet Squat | Hold the weight at your chest. / Sit down between your knees. / Stand. | Letting the heels lift off the floor at the bottom. |
-| cossack-squat | Cossack Squat | Wide stance. / Sit into one leg. / Other leg straight and switch sides. | Letting the heel of the bent leg come up. |
-| reverse-lunge | Reverse Lunge | Step back. / Lower your back knee. / Push through the front foot. | Letting the front knee cave inward. |
-| sissy-squat | Sissy Squat | Hold on for balance. / Lean back. / Bend your knees only as comfortable. | Going deeper than your knees are comfortable with. |
-| nordic-curl | Nordic Curl | Feet anchored. / Lower your body forward slowly. / Use your hands to catch. | Dropping fast with no control on the way down. |
-| weighted-leg-raise | Weighted Lying Leg Raise | Lower back pressed down. / Raise your legs. / Lower slowly. | Letting the lower back arch off the floor. |
-| weighted-situp | Weighted Sit-Up | Feet anchored. / Curl up with control. / Lower slowly. | Yanking on your neck to get up. |
-| db-bench | Dumbbell Bench Press | Feet flat. / Lower the dumbbells to chest level. / Press up together. | Letting the dumbbells drift too far apart at the bottom. |
-| incline-db-press | Incline Dumbbell Press | Bench at a low incline. / Lower to your upper chest. / Press up. | Setting the incline too steep so the shoulders take over. |
-| weighted-push-up | Weighted Push Up | Body in one line. / Lower your chest to the floor. / Push up. | Letting the hips sag under the extra weight. |
-| floor-press | Barbell Floor Press | Lie on the floor. / Lower until your elbows touch. / Press up. | Bouncing the elbows off the floor. |
-| pull-up | Pull Up | Hang with straight arms. / Pull your chest toward the bar. | Kicking the legs to get the chin over the bar. |
-| chin-up | Chin Up | Palms facing you. / Pull your chin over the bar. / Lower all the way. | Doing half reps without straightening the arms at the bottom. |
-| neutral-pull-up | Neutral Grip Pull Up | Palms facing each other. / Pull up. / Lower with control. | Swinging the body to finish the rep. |
-| sa-cable-pulldown | Kneeling Single Arm Cable Pulldown | Kneel under the cable. / Pull your elbow down to your side. | Pulling with the hand instead of driving the elbow down. |
-| bb-row | Barbell Row | Hinge forward with a flat back. / Pull the bar to your lower ribs. | Standing more upright each rep until it becomes a shrug. |
-| sa-db-row | Single Arm Dumbbell Row | One hand on a bench. / Pull the dumbbell toward your hip. | Twisting the torso open to lift the dumbbell. |
-| inverted-row | Inverted Row | Body straight under the bar. / Pull your chest up to it. | Letting the hips sag toward the floor. |
-| cable-chest-fly | Cable Chest Fly | Slight bend in the elbows. / Bring your hands together in front. | Using so much weight the elbows bend into a press. |
-| db-fly | Dumbbell Fly | Slight elbow bend. / Open your arms wide. / Bring them back together. | Lowering the dumbbells too far and straining the shoulders. |
-| incline-db-fly | Incline Dumbbell Fly | On a low incline. / Open your arms wide. / Bring them back together. | Straightening the arms fully and lowering too deep. |
-| reverse-db-fly | Reverse Dumbbell Fly | Chest on an incline bench. / Sweep your arms out to the sides. | Using momentum to swing the dumbbells up. |
-| band-pull-apart | Band Pull Apart | Arms straight in front. / Pull the band apart to your chest. | Bending the elbows and shrugging. |
-| standing-ohp | Standing Barbell Overhead Press | Squeeze your glutes. / Press the bar straight up. / Head through at the top. | Leaning back and arching the lower back to press. |
-| push-press | Push Press | Small knee dip. / Drive up. / Press the bar overhead. | Pressing before the legs finish driving the bar up. |
-| db-lat-raise | Dumbbell Lateral Raise | Slight lean forward. / Raise the dumbbells out to shoulder height. | Swinging the dumbbells up above shoulder height. |
-| leaning-cable-raise | Leaning Cable Raise | Hold on and lean away. / Raise your arm out to shoulder height. | Shrugging the shoulder as the arm rises. |
-| cable-y-raise | Cable Y Raise | Raise both arms up and out into a Y. / Thumbs up. | Leaning back to lift the arms higher. |
-| db-curl | Dumbbell Curl | Elbows at your sides. / Curl up and turn your palms up. / Lower slowly. | Swinging the dumbbells with your hips. |
-| bb-curl | Barbell Curl | Elbows at your sides. / Curl the bar up. / Lower all the way. | Leaning back to swing the bar up. |
-| oh-db-ext | Overhead Dumbbell Extension | Hold one dumbbell overhead. / Lower behind your head. / Straighten your arms. | Arching the lower back as you press overhead. |
-| straight-bar-pushdown | Straight Bar Pushdown | Elbows at your sides. / Push the bar down until your arms are straight. | Letting the elbows drift forward off your sides. |
-| close-grip-bench | Close Grip Bench Press | Hands shoulder width. / Elbows tucked. / Lower to your lower chest, then press. | Placing the hands so close the wrists bend. |
-| weighted-dip | Weighted Dip | Lower until your upper arms are level. / Press back up. | Dropping lower than your shoulders are comfortable with. |
-| diamond-push-up | Diamond Push Up | Hands close together under your chest. / Lower slowly. / Push up. | Letting the elbows flare straight out to the sides. |
-| front-squat | Front Squat | Bar on the front of your shoulders. / Elbows up. / Sit straight down. | Letting the elbows drop so the bar rolls forward. |
-| bulgarian-split-squat | Bulgarian Split Squat | Back foot on a bench. / Lower straight down. / Push through the front foot. | Pushing off the back foot instead of the front. |
-| db-walking-lunge | Dumbbell Walking Lunge | Long step forward. / Lower your back knee. / Step through. | Taking short steps so the front knee shoots far forward. |
-| db-step-up | Dumbbell Step Up | Whole foot on the box. / Push up and stand tall. / Step down slowly. | Pushing off the bottom foot instead of the top one. |
-| db-rdl | Dumbbell RDL | Soft knees. / Push your hips back. / Dumbbells close to your legs. | Rounding your back to reach the floor. |
-| sl-db-rdl | Single Leg Dumbbell RDL | Stand on one leg. / Hinge forward. / Free leg reaches back. | Letting the hips twist open as you hinge. |
-| good-morning | Good Morning | Bar on your back. / Push your hips back with a flat back. / Start light. | Using too much weight and rounding the back. |
-| spanish-squat | Spanish Squat | Band behind your knees. / Lean back. / Sit down with shins upright. | Letting the band slip so the knees drift forward. |
-| wall-sit | Wall Sit | Back flat on the wall. / Thighs level with the floor. / Hold. | Pushing on your thighs with your hands. |
-| reverse-nordic | Reverse Nordic | Kneel tall. / Lean back only as far as you can control. / Return. | Bending at the hips instead of keeping a straight line. |
-| sliding-leg-curl | Sliding Leg Curl | Hips up. / Slide your heels in toward you. / Slide back out. | Letting the hips drop as the heels slide out. |
-| db-leg-curl | Lying Dumbbell Leg Curl | Lie face down. / Dumbbell between your feet. / Curl it up slowly. | Using a weight you cannot keep secure between your feet. |
-| band-leg-curl | Banded Leg Curl | Band around your ankle. / Curl your heel toward you. / Lower slowly. | Letting the band snap the leg back down. |
-| standing-calf | Standing Calf Raise | Balls of your feet on a step. / Lower your heels. / Rise high. | Bouncing through short reps without the full range. |
-| sl-db-calf | Single Leg Dumbbell Calf Raise | One foot on a step. / Hold something for support. / Lower your heel, then rise high. | Rushing the lowering part of the rep. |
-| bb-calf-raise | Barbell Calf Raise | Bar on your back. / Lower your heels. / Rise onto your toes. | Bending the knees to push the weight up. |
-| hanging-leg-raise | Hanging Leg Raise | Hang still. / Raise your legs with control. / No swinging. | Swinging to get the legs up. |
-| cable-crunch | Cable Crunch | Kneel with the rope at your head. / Curl your ribs toward your hips. | Pulling with the arms instead of curling the trunk. |
-| pallof-press | Pallof Press | Stand side on to the cable. / Press out. / Resist the turn. | Letting the torso rotate toward the cable. |
-| plank | Weighted Plank | Forearms under shoulders. / Body in one line. / Squeeze your glutes and hold. | Letting the hips sag or pike up high. |
-| bb-hip-thrust | Barbell Hip Thrust | Upper back on a bench. / Drive your hips up. / Squeeze at the top. | Arching the lower back at the top instead of squeezing the glutes. |
-| sumo-deadlift | Sumo Deadlift | Wide stance. / Hands inside your knees. / Back flat and stand up. | Letting the knees cave in as you stand. |
-| glute-bridge | Barbell Glute Bridge | Lie on your back. / Feet flat. / Drive your hips up and squeeze. | Pushing through the toes instead of the heels. |
-| sl-hip-thrust | Single Leg Hip Thrust | Upper back on a bench. / One foot down. / Drive your hips up. | Letting the hips tilt to one side. |
-| db-pullover | Dumbbell Pullover | Lie across a bench. / Lower the dumbbell behind your head. / Bring it back. | Lowering the dumbbell further than the shoulders are comfortable with. |
-| band-straight-arm-pd | Band Straight Arm Pulldown | Arms straight. / Pull the band down to your thighs. | Bending the elbows as you pull. |
-| sa-cable-pullover | Single Arm Cable Pullover | Arm straight. / Sweep the cable down to your hip. / Return slowly. | Bending the elbow to finish the rep. |
-| farmer-carry | Farmer Carry | Heavy weights at your sides. / Stand tall. / Walk with short steps. | Leaning to one side or shrugging the weights up. |
-| suitcase-carry | Suitcase Carry | One weight on one side. / Stay upright. / Walk steadily. | Leaning away from or toward the weight. |
-| overhead-carry | Overhead Dumbbell Carry | Arm locked overhead. / Ribs down. / Walk slowly. | Arching the lower back to keep the arm up. |
-| sled-drag | Backward Sled Drag | Lean back. / Walk backward with short steps. | Taking long steps that pull you off balance. |
-| ski-erg-intervals | Ski Erg Intervals | Hinge at the hips as you pull. / Pull the handles down past your hips. | Pulling with the arms only and skipping the hinge. |
-| sled-push | Sled Push | Arms straight. / Lean in. / Drive with short steps. | Letting the hips rise so the back rounds. |
-| sled-rope-pull | Sled Rope Pull | Stand braced. / Pull the rope hand over hand. | Rounding the back to pull with the arms only. |
-| tire-flip | Tire Flip | Chest against the tire. / Lift with your legs. / Push it over. | Lifting with a rounded back. |
-| med-ball-slam | Med Ball Slam | Ball overhead. / Slam it down using your whole body. | Rounding the back hard as you slam. |
-| wall-ball | Wall Ball | Squat with the ball at your chest. / Stand and throw to the target. | Throwing with the arms only instead of using the legs. |
-| battle-rope | Battle Rope Waves | Knees bent. / Move your arms fast to make waves. | Standing straight up and losing the knee bend. |
-| burpee-broad-jump | Burpee Broad Jump | Chest to the floor, then stand. / Jump forward. / Land softly with bent knees. | Landing with stiff legs. |
-| deadlift | Barbell Deadlift | Bar over midfoot. / Back flat. / Push the floor away and stand tall. | Letting the bar drift away from your legs. |
-| fedb-push-up | Push Up | Hands under your shoulders. / Body in one line. / Chest to the floor. | Letting the hips sag toward the floor. |
-| fedb-incline-push-up | Incline Push Up | Hands on a bench or counter. / Body straight. / Chest to the edge. | Letting the head drop toward the bench first. |
-| fedb-wide-push-up | Wide Push Up | Hands wider than your shoulders. / Elbows out a little. / Chest low. | Placing the hands so wide the shoulders strain. |
-| fedb-decline-push-up | Decline Push Up | Feet up on a bench. / Hands under shoulders. / Lower with control. | Letting the hips sag with the feet raised. |
-| fedb-bw-tri-ext | Bodyweight Tricep Extension | Hands on a bar or bench. / Bend only at the elbows. / Press back. | Moving at the shoulders instead of only the elbows. |
-| fedb-towel-tri-ext | Towel Tricep Extension | Towel behind your head. / Top arm presses up while the other resists. | Giving too little resistance with the bottom hand. |
-| fedb-band-bench | Band Bench Press | Band behind your back. / Press forward to straight arms. / Return slowly. | Letting the band snap the arms back. |
-| fedb-band-fly | Band Chest Fly | Soft elbows. / Bring your hands together in front of your chest. | Straightening the elbows fully. |
-| fedb-band-press | Band Shoulder Press | Stand on the band. / Press overhead. / Ribs down, lower back flat. | Arching the back to press overhead. |
-| fedb-band-lat-raise | Band Lateral Raise | Stand on the band. / Raise your arms out to shoulder height. | Shrugging the shoulders as you raise. |
-| fedb-band-rev-fly | Band Reverse Fly | Arms straight in front. / Pull the band apart wide. / Squeeze your upper back. | Bending the elbows and shrugging. |
-| fedb-band-skull | Band Skull Crusher | Lie down. / Elbows pointed up. / Straighten your arms against the band. | Letting the elbows drift as you straighten. |
-| fedb-band-oh-tri | Band Overhead Tricep Extension | Band under your foot. / Hands behind your head. / Straighten your arms up. | Letting the elbows flare wide. |
-| fedb-band-calf | Band Calf Raise | Band under the balls of your feet. / Rise high. / Pause and lower slowly. | Rushing the lowering part of the rep. |
-| fedb-two-db-row | Bent Over Dumbbell Row | Hinge forward. / Flat back. / Pull both dumbbells to your hips. | Rounding the back as you pull. |
-| fedb-incline-db-row | Incline Dumbbell Row | Chest on an incline bench. / Pull your elbows back. / Pause at the top. | Lifting the chest off the bench. |
-| fedb-seated-lat-raise | Seated Lateral Raise | Sit tall. / Raise the dumbbells out to shoulder height. / Lower slowly. | Swinging the body to lift the dumbbells. |
-| fedb-lying-rear-raise | Lying Rear Delt Raise | Lie face down on a bench. / Raise your arms out wide. / Thumbs down. | Lifting the chest off the bench to raise higher. |
-| rtw-db-hip-thrust | Dumbbell Hip Thrust | Chin tucked. / Ribs down. / Drive through your heels and squeeze at the top. | Arching the lower back at the top. |
-| rtw-db-glute-bridge | Dumbbell Glute Bridge | Feet flat near your hips. / Push through your heels. / Pause at the top. | Pushing through the toes instead of the heels. |
-| rtw-band-glute-bridge | Banded Glute Bridge | Band above the knees. / Knees pushed out. / Hips up and pause. | Letting the knees fall in against the band. |
-| rtw-donkey-kick | Donkey Kick | Knee bent. / Press the foot up. / Keep your back flat. | Arching the lower back to lift the leg higher. |
-| rtw-fire-hydrant | Fire Hydrant | Knee bent. / Lift the leg out to the side. / Hips stay level. | Tipping the hips to lift the leg higher. |
-| rtw-band-kickback | Standing Band Kickback | Hold a wall. / Leg straight back and squeeze. / Keep your lower back flat. | Arching the lower back to swing the leg further. |
-| rtw-curtsy-lunge | Curtsy Lunge | Step back and across. / Front knee over your toes. / Push through the heel. | Twisting the hips as you step back. |
-| rtw-db-sumo-squat | Dumbbell Sumo Squat | Wide feet. / Toes out. / Knees track out and chest up. | Letting the knees cave inward. |
-| rtw-band-lateral-walk | Banded Lateral Walk | Half squat. / Band tight. / Step sideways without your feet touching. | Standing up tall and letting the band go slack. |
-| rtw-side-hip-abduction | Side Lying Hip Abduction | Top leg straight. / Heel leads. / Toes forward and lower slowly. | Rolling the hips back so the toes point up. |
-| rtw-band-curl | Band Curl | Stand on the band. / Elbows pinned. / Curl up and lower slowly. | Swinging the elbows forward. |
-| rtw-towel-curl | Towel Curl | Foot in the towel. / Leg resists. / Curl up slowly and lower under control. | Letting the leg give no resistance. |
-| rtw-pike-push-up | Pike Push Up | Hips high. / Lower your head between your hands. / Press back up. | Letting the hips drop so it becomes a push up. |
-| rtw-band-lat-pulldown | Band Lat Pulldown | Anchor high. / Chest up. / Pull your elbows down to your ribs. | Leaning back and pulling with the arms only. |
-| rtw-prone-y-raise | Prone Y Raise | Face down with arms in a Y. / Thumbs up. / Lift and hold. | Shrugging the shoulders toward the ears. |
+| Id | Name | Cue |
+|---|---|---|
+| mx-cable-shrug | Cable Shrug | Stand tall and lift your shoulders straight up toward your ears. Pause, then lower slowly without rolling. |
+| mx-power-clean | Power Clean | Start with a flat back, jump the weight up by snapping your hips, and catch it on your shoulders with soft knees. |
+| mx-barbell-lunge | Barbell Lunge | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-barbell-shrug | Barbell Shrug | Stand tall and lift your shoulders straight up toward your ears. Pause, then lower slowly without rolling. |
+| mx-cable-deadlift | Cable Deadlift | Keep the weight close to your legs and your back flat. Push the floor away and stand tall. |
+| mx-dumbbell-clean | Dumbbell Clean | Start with a flat back, jump the weight up by snapping your hips, and catch it on your shoulders with soft knees. |
+| mx-dumbbell-lunge | Dumbbell Lunge | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-dumbbell-shrug | Dumbbell Shrug | Stand tall and lift your shoulders straight up toward your ears. Pause, then lower slowly without rolling. |
+| mx-dumbbell-squat | Dumbbell Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-cable-hip-adduction | Cable Hip Adduction | Squeeze your legs together against the resistance. Control the way back out. |
+| mx-cable-preacher-curl | Cable Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-cable-seated-crunch | Cable Seated Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-dumbbell-rear-lunge | Dumbbell Rear Lunge | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-cable-reverse-crunch | Cable Reverse Crunch | Curl your hips off the floor toward your chest. Lower slowly without swinging your legs. |
+| mx-cable-shoulder-press | Cable Shoulder Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-machine-preacher-curl | Machine Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-ring-dip | Ring Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-tuck-crunch | Tuck Crunch | Curl your hips off the floor toward your chest. Lower slowly without swinging your legs. |
+| mx-janda-sit-up | Janda Sit Up | Curl up one vertebra at a time and lower the same way. Do not pull on your neck. |
+| mx-russian-twist | Russian Twist | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-decline-crunch | Decline Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-glute-ham-raise | Glute Ham Raise | Lock your feet in and lower your body forward slowly. Pull yourself back up with your hamstrings. |
+| mx-jackknife-sit-up | Jackknife Sit Up | Curl up one vertebra at a time and lower the same way. Do not pull on your neck. |
+| mx-mountain-climber | Mountain Climber | From a push up position, drive your knees toward your chest one at a time. Keep your hips low. |
+| mx-cross-body-crunch | Cross Body Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-donkey-calf-raise | Donkey Calf Raise | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-handstand-push-up | Handstand Push Up | Kick up against a wall, lower your head toward the floor under control, and press back up. |
+| mx-weighted-pull-up | Weighted Pull Up | Start from a dead hang. Pull your chest toward the bar and lower all the way under control. |
+| mx-weighted-bench-dip | Weighted Bench Dip | Hands behind you, elbows pointing back. Lower by bending your elbows, then press back up. |
+| mx-barbell-rear-delt-row | Barbell Rear Delt Row | Pull with your elbows flared wide toward your upper chest. Squeeze the backs of your shoulders at the top. |
+| mx-barbell-side-split-squat | Barbell Side Split Squat | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-dumbbell-prone-incline-curl | Dumbbell Prone Incline Curl | Lie chest down on an incline bench and let your arms hang. Curl up without moving your elbows. |
+| mx-cable-incline-triceps-extension | Cable Incline Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-band-assisted-pull-up | Band Assisted Pull Up | Start from a dead hang. Pull your chest toward the bar and lower all the way under control. |
+| mx-smith-machine-hip-raise | Smith Machine Hip Raise | Brace your stomach and lift your legs by curling your hips up. Lower slowly without swinging. |
+| mx-smith-machine-leg-press | Smith Machine Leg Press | Feet flat on the platform. Lower until your knees bend about 90 degrees and push through your heels. |
+| mx-smith-machine-upright-row | Smith Machine Upright Row | Pull the weight up close to your body until your elbows reach shoulder height. Stop there and lower with control. |
+| mx-deep-push-up | Deep Push Up | Hands on blocks or plates so your chest sinks below your hands. Lower slowly and press up. |
+| mx-cable-low-fly | Cable Low Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-cable-kickback | Cable Kickback | Hinge forward, pin your upper arm to your side, and straighten your elbow fully behind you. |
+| mx-cable-pushdown | Cable Pushdown | Pin your elbows to your sides and push down until your arms are straight. Let it rise slowly. |
+| mx-cable-drag-curl | Cable Drag Curl | Drag the bar up your body with your elbows moving back. Keep it close the whole way. |
+| mx-cable-lying-fly | Cable Lying Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-dumbbell-burpee | Dumbbell Burpee | Drop your chest to the floor, jump your feet in, and stand or jump up. Keep a steady pace. |
+| mx-barbell-jm-press | Barbell JM Press | Lower the bar toward your upper chest with your elbows tucked, then extend through your triceps. |
+| mx-barbell-pullover | Barbell Pullover | Keep a slight bend in your elbows and lower the weight behind your head until you feel a stretch. Pull it back over your chest. |
+| mx-barbell-thruster | Barbell Thruster | Squat down, then drive up hard and use that drive to press the weight overhead in one motion. |
+| mx-cable-middle-fly | Cable Middle Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-machine-high-row | Machine High Row | Pull the handles down and back toward your chest. Keep your chest up against the pad. |
+| mx-barbell-drag-curl | Barbell Drag Curl | Drag the bar up your body with your elbows moving back. Keep it close the whole way. |
+| mx-barbell-pin-press | Barbell Pin Press | Set the pins just above your chest. Press from a dead stop each rep without bouncing. |
+| mx-cable-bench-press | Cable Bench Press | Shoulder blades pulled back and down. Lower to your chest with control and press up without bouncing. |
+| mx-cable-decline-fly | Cable Decline Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-cable-front-raise | Cable Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-cable-incline-fly | Cable Incline Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-cable-seated-curl | Cable Seated Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-cable-side-crunch | Cable Side Crunch | Curl your ribs toward your hip on one side. Pause and lower slowly. |
+| mx-cable-upright-row | Cable Upright Row | Pull the weight up close to your body until your elbows reach shoulder height. Stop there and lower with control. |
+| mx-dumbbell-deadlift | Dumbbell Deadlift | Keep the weight close to your legs and your back flat. Push the floor away and stand tall. |
+| mx-dumbbell-rear-fly | Dumbbell Rear Fly | Lead with your elbows and sweep your arms out wide. Keep a soft bend in the elbows and do not shrug. |
+| mx-barbell-deep-squat | Barbell Deep Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-barbell-jump-squat | Barbell Jump Squat | Squat down, jump as high as you can, and land softly with bent knees. |
+| mx-barbell-rear-lunge | Barbell Rear Lunge | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-barbell-wide-squat | Barbell Wide Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-cable-reverse-curl | Cable Reverse Curl | Palms face down. Curl up with your elbows fixed and lower under control. |
+| mx-cable-seated-twist | Cable Seated Twist | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-cable-standing-fly | Cable Standing Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-machine-seated-dip | Machine Seated Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-machine-seated-fly | Machine Seated Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-machine-seated-row | Machine Seated Row | Sit tall and pull the handle to your stomach. Squeeze your shoulder blades together, then reach forward slowly. |
+| mx-barbell-front-raise | Barbell Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-barbell-upright-row | Barbell Upright Row | Pull the weight up close to your body until your elbows reach shoulder height. Stop there and lower with control. |
+| mx-cable-decline-press | Cable Decline Press | Lock your feet in, lower to your lower chest, and press back up over your shoulders. |
+| mx-cable-overhead-curl | Cable Overhead Curl | Arms out at shoulder height. Curl the handles toward your head and squeeze. |
+| mx-dumbbell-push-press | Dumbbell Push Press | Dip a few inches at the knees, then drive up and finish the press with your arms. Lock out overhead. |
+| mx-dumbbell-tate-press | Dumbbell Tate Press | Elbows out, lower the dumbbells to your chest by bending only at the elbows, then press back up. |
+| mx-machine-biceps-curl | Machine Biceps Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-barbell-seated-twist | Barbell Seated Twist | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-dumbbell-cuban-press | Dumbbell Cuban Press | Raise your elbows to shoulder height, rotate your forearms up, then press overhead. Use a light weight. |
+| mx-dumbbell-decline-fly | Dumbbell Decline Fly | Keep a soft bend in your elbows and open your arms wide until you feel a stretch. Bring them together over your chest. |
+| mx-dumbbell-front-raise | Dumbbell Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-dumbbell-hammer-curl | Dumbbell Hammer Curl | Palms face each other. Curl up with your elbows at your sides and lower slowly. |
+| mx-dumbbell-seated-curl | Dumbbell Seated Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-dumbbell-upright-row | Dumbbell Upright Row | Pull the weight up close to your body until your elbows reach shoulder height. Stop there and lower with control. |
+| mx-barbell-preacher-curl | Barbell Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-barbell-zercher-squat | Barbell Zercher Squat | Hold the bar in the crook of your elbows. Stay upright as you sit down and stand back up. |
+| mx-cable-kneeling-crunch | Cable Kneeling Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-dumbbell-goblet-squat | Dumbbell Goblet Squat | Hold the weight at your chest. Sit down between your knees and stand back up tall. |
+| mx-dumbbell-zottman-curl | Dumbbell Zottman Curl | Curl up with palms up, turn your palms down at the top, and lower slowly. |
+| mx-machine-seated-crunch | Machine Seated Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-barbell-overhead-squat | Barbell Overhead Squat | Arms locked overhead and wide. Sit down slowly while the bar stays over your midfoot. |
+| mx-dumbbell-preacher-curl | Dumbbell Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-landmine-lateral-raise | Landmine Lateral Raise | Raise your arms out to the side until they reach shoulder height. Lower slowly and keep your shoulders down. |
+| mx-machine-back-extension | Machine Back Extension | Hinge at the hips and lower your torso, then rise until your body is in a straight line. Do not arch past it. |
+| mx-machine-military-press | Machine Military Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-machine-unilateral-row | Machine Unilateral Row | Pull one handle at a time toward your hip. Keep your torso square. |
+| mx-barbell-jefferson-squat | Barbell Jefferson Squat | Straddle the bar with one foot forward. Squat straight down with a flat back and stand up. |
+| mx-barbell-lying-extension | Barbell Lying Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-barbell-decline-pullover | Barbell Decline Pullover | Keep a slight bend in your elbows and lower the weight behind your head until you feel a stretch. Pull it back over your chest. |
+| mx-cable-concentration-curl | Cable Concentration Curl | Brace your elbow against your inner thigh and curl slowly. Squeeze hard at the top. |
+| mx-cable-underhand-pulldown | Cable Underhand Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-dumbbell-seated-kickback | Dumbbell Seated Kickback | Hinge forward, pin your upper arm to your side, and straighten your elbow fully behind you. |
+| mx-dumbbell-supported-squat | Dumbbell Supported Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-dumbbell-concentration-curl | Dumbbell Concentration Curl | Brace your elbow against your inner thigh and curl slowly. Squeeze hard at the top. |
+| mx-machine-reverse-hyperextension | Machine Reverse Hyperextension | Chest on the pad. Swing your legs up to hip height using your glutes, then lower with control. |
+| mx-burpee | Burpee | Drop your chest to the floor, jump your feet in, and stand or jump up. Keep a steady pace. |
+| mx-chest-dip | Chest Dip | Lean your torso forward and let your elbows travel out slightly. Lower until you feel a stretch in your chest, then press up. |
+| mx-band-shrug | Band Shrug | Stand tall and lift your shoulders straight up toward your ears. Pause, then lower slowly without rolling. |
+| mx-band-squat | Band Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-triceps-dip | Triceps Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-band-step-up | Band Step Up | Put your whole foot on the box and push through it to stand tall. Step down slowly. |
+| mx-band-y-raise | Band Y Raise | Raise your arms up and out into a Y with thumbs up. Keep your ribs down and your neck relaxed. |
+| mx-floor-crunch | Floor Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-curtsey-squat | Curtsey Squat | Step back and across behind your front leg. Lower slowly and push through your front heel. |
+| mx-biceps-pull-up | Biceps Pull Up | Start from a dead hang. Pull your chest toward the bar and lower all the way under control. |
+| mx-hyperextension | Hyperextension | Hinge at the hips and lower your torso, then rise until your body is in a straight line. Do not arch past it. |
+| mx-quarter-sit-up | Quarter Sit Up | Curl up one vertebra at a time and lower the same way. Do not pull on your neck. |
+| mx-band-front-raise | Band Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-seated-leg-raise | Seated Leg Raise | Brace your stomach and lift your legs by curling your hips up. Lower slowly without swinging. |
+| mx-band-seated-twist | Band Seated Twist | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-floor-triceps-dip | Floor Triceps Dip | Hands behind you, elbows pointing back. Lower by bending your elbows, then press back up. |
+| mx-hanging-hip-raise | Hanging Hip Raise | Brace your stomach and lift your legs by curling your hips up. Lower slowly without swinging. |
+| mx-side-hip-abduction | Side Hip Abduction | Push your knees or leg out against the resistance. Pause and return slowly. |
+| mx-band-bicycle-crunch | Band Bicycle Crunch | Bring one elbow toward the opposite knee as the other leg extends. Move slowly and keep your lower back down. |
+| mx-bench-hip-extension | Bench Hip Extension | Hinge at the hips and lower your torso, then rise until your body is in a straight line. Do not arch past it. |
+| mx-smith-machine-shrug | Smith Machine Shrug | Stand tall and lift your shoulders straight up toward your ears. Pause, then lower slowly without rolling. |
+| mx-band-standing-crunch | Band Standing Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-floor-oblique-crunch | Floor Oblique Crunch | Curl your ribs toward your hip on one side. Pause and lower slowly. |
+| mx-smith-machine-deadlift | Smith Machine Deadlift | Keep the weight close to your legs and your back flat. Push the floor away and stand tall. |
+| mx-band-concentration-curl | Band Concentration Curl | Brace your elbow against your inner thigh and curl slowly. Squeeze hard at the top. |
+| mx-band-underhand-pulldown | Band Underhand Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-smith-machine-bent-over-row | Smith Machine Bent Over Row | Hinge with a flat back and pull the bar to your lower ribs. Lower it without letting your back round. |
+| mx-dumbbell-one-arm-upright-row | Dumbbell One Arm Upright Row | Pull the weight up close to your body until your elbows reach shoulder height. Stop there and lower with control. |
+| mx-dumbbell-one-arm-shoulder-press | Dumbbell One Arm Shoulder Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-smith-machine-incline-bench-press | Smith Machine Incline Bench Press | Set a low incline. Lower to your upper chest and press up and slightly back. |
+| mx-dumbbell-one-arm-triceps-extension | Dumbbell One Arm Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-jump-rope | Jump Rope | Squat down, jump as high as you can, and land softly with bent knees. |
+| mx-one-arm-dip | One Arm Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-one-leg-squat | One Leg Squat | Stand on one leg and sit back slowly as far as you control. Push through your heel to stand. |
+| mx-weighted-crunch | Weighted Crunch | Curl your ribs toward your hips and breathe out. Lower slowly and keep your neck relaxed. |
+| mx-ez-bar-seated-curl | EZ Bar Seated Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-ez-bar-spider-curl | EZ Bar Spider Curl | Lie chest down on an incline bench and let your arms hang. Curl up without moving your elbows. |
+| mx-barbell-press-sit-up | Barbell Press Sit Up | Curl up one vertebra at a time and lower the same way. Do not pull on your neck. |
+| mx-cable-low-seated-row | Cable Low Seated Row | Sit tall and pull the handle to your stomach. Squeeze your shoulder blades together, then reach forward slowly. |
+| mx-weighted-front-plank | Weighted Front Plank | Elbows under your shoulders and body in one straight line. Squeeze your glutes and hold. |
+| mx-weighted-front-raise | Weighted Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-weighted-triceps-dip | Weighted Triceps Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-barbell-bent-over-row | Barbell Bent Over Row | Hinge with a flat back and pull the bar to your lower ribs. Lower it without letting your back round. |
+| mx-barbell-low-bar-squat | Barbell Low Bar Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-cable-close-grip-curl | Cable Close Grip Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-cable-rope-seated-row | Cable Rope Seated Row | Sit tall and pull the handle to your stomach. Squeeze your shoulder blades together, then reach forward slowly. |
+| mx-barbell-high-bar-squat | Barbell High Bar Squat | Brace your core, sit down between your heels with your chest up, and drive up through your whole foot. |
+| mx-cambered-bar-lying-row | Cambered Bar Lying Row | Chest on the bench, pull your elbows back past your body. Pause and lower slowly. |
+| mx-weighted-russian-twist | Weighted Russian Twist | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-barbell-clean-and-press | Barbell Clean and Press | Squat down, then drive up hard and use that drive to press the weight overhead in one motion. |
+| mx-cable-incline-bench-row | Cable Incline Bench Row | Chest on the bench, pull your elbows back past your body. Pause and lower slowly. |
+| mx-cable-lying-biceps-curl | Cable Lying Biceps Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-barbell-wide-bench-press | Barbell Wide Bench Press | Shoulder blades pulled back and down. Lower to your chest with control and press up without bouncing. |
+| mx-cable-seated-chest-press | Cable Seated Chest Press | Shoulder blades pulled back and down. Lower to your chest with control and press up without bouncing. |
+| mx-cable-supine-reverse-fly | Cable Supine Reverse Fly | Lead with your elbows and sweep your arms out wide. Keep a soft bend in the elbows and do not shrug. |
+| mx-cable-wide-grip-pulldown | Cable Wide Grip Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-dumbbell-incline-t-raise | Dumbbell Incline T Raise | Sweep your arms straight out to the sides into a T. Squeeze your upper back and lower slowly. |
+| mx-dumbbell-incline-y-raise | Dumbbell Incline Y Raise | Raise your arms up and out into a Y with thumbs up. Keep your ribs down and your neck relaxed. |
+| mx-dumbbell-lying-wide-curl | Dumbbell Lying Wide Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-dumbbell-rear-delt-raise | Dumbbell Rear Delt Raise | Lead with your elbows and sweep your arms out wide. Keep a soft bend in the elbows and do not shrug. |
+| mx-assisted-standing-chin-up | Assisted Standing Chin Up | Palms facing you. Pull your chin over the bar, then lower until your arms are straight. |
+| mx-barbell-bench-front-squat | Barbell Bench Front Squat | Elbows high to hold the bar on your shoulders. Sit straight down and stand up tall. |
+| mx-barbell-bent-arm-pullover | Barbell Bent Arm Pullover | Keep a slight bend in your elbows and lower the weight behind your head until you feel a stretch. Pull it back over your chest. |
+| mx-cable-close-grip-pulldown | Cable Close Grip Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-cable-incline-bench-press | Cable Incline Bench Press | Set a low incline. Lower to your upper chest and press up and slightly back. |
+| mx-cable-standing-calf-raise | Cable Standing Calf Raise | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-cable-tuck-reverse-crunch | Cable Tuck Reverse Crunch | Curl your hips off the floor toward your chest. Lower slowly without swinging your legs. |
+| mx-dumbbell-close-grip-press | Dumbbell Close Grip Press | Keep your elbows tucked close to your sides and press straight up with your triceps. |
+| mx-machine-kneeling-leg-curl | Machine Kneeling Leg Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-machine-seated-calf-press | Machine Seated Calf Press | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-barbell-prone-incline-curl | Barbell Prone Incline Curl | Lie chest down on an incline bench and let your arms hang. Curl up without moving your elbows. |
+| mx-cable-front-shoulder-raise | Cable Front Shoulder Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-cable-pulldown-biceps-curl | Cable Pulldown Biceps Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-cable-seated-overhead-curl | Cable Seated Overhead Curl | Arms out at shoulder height. Curl the handles toward your head and squeeze. |
+| mx-dumbbell-lying-elbow-press | Dumbbell Lying Elbow Press | Keep your elbows tucked close to your sides and press straight up with your triceps. |
+| mx-dumbbell-seated-calf-raise | Dumbbell Seated Calf Raise | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-machine-seated-reverse-fly | Machine Seated Reverse Fly | Lead with your elbows and sweep your arms out wide. Keep a soft bend in the elbows and do not shrug. |
+| mx-assisted-hanging-knee-raise | Assisted Hanging Knee Raise | Brace your stomach and lift your legs by curling your hips up. Lower slowly without swinging. |
+| mx-barbell-decline-bench-press | Barbell Decline Bench Press | Lock your feet in, lower to your lower chest, and press back up over your shoulders. |
+| mx-barbell-lying-preacher-curl | Barbell Lying Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-barbell-narrow-stance-squat | Barbell Narrow Stance Squat | Pull your elbows back toward your hips and squeeze your shoulder blades. Return slowly to a full stretch. |
+| mx-barbell-seated-good-morning | Barbell Seated Good Morning | Soft knees. Push your hips back with a flat back until your torso is near level, then stand tall. |
+| mx-cable-reverse-grip-pushdown | Cable Reverse Grip Pushdown | Pin your elbows to your sides and push down until your arms are straight. Let it rise slowly. |
+| mx-cable-reverse-preacher-curl | Cable Reverse Preacher Curl | Rest your upper arm flat on the pad. Curl up, then lower all the way to a long stretch. |
+| mx-cable-straight-arm-pulldown | Cable Straight Arm Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-dumbbell-bench-seated-press | Dumbbell Bench Seated Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-dumbbell-lying-hammer-press | Dumbbell Lying Hammer Press | Palms face each other the whole time. Lower to your chest and press up with your elbows slightly tucked. |
+| mx-dumbbell-seated-biceps-curl | Dumbbell Seated Biceps Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-dumbbell-seated-front-raise | Dumbbell Seated Front Raise | Lift the weight straight in front of you to eye level. Keep your torso still and lower under control. |
+| mx-dumbbell-seated-hammer-curl | Dumbbell Seated Hammer Curl | Palms face each other. Curl up with your elbows at your sides and lower slowly. |
+| mx-dumbbell-stiff-leg-deadlift | Dumbbell Stiff Leg Deadlift | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-dumbbell-waiter-biceps-curl | Dumbbell Waiter Biceps Curl | Elbows stay at your sides. Curl up without swinging and lower all the way down. |
+| mx-machine-decline-chest-press | Machine Decline Chest Press | Lock your feet in, lower to your lower chest, and press back up over your shoulders. |
+| mx-machine-incline-chest-press | Machine Incline Chest Press | Set a low incline. Lower to your upper chest and press up and slightly back. |
+| mx-cable-standing-hip-extension | Cable Standing Hip Extension | Hinge at the hips and lower your torso, then rise until your body is in a straight line. Do not arch past it. |
+| mx-dumbbell-decline-bench-press | Dumbbell Decline Bench Press | Lock your feet in, lower to your lower chest, and press back up over your shoulders. |
+| mx-dumbbell-incline-bench-press | Dumbbell Incline Bench Press | Set a low incline. Lower to your upper chest and press up and slightly back. |
+| mx-dumbbell-standing-calf-raise | Dumbbell Standing Calf Raise | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-machine-overhand-triceps-dip | Machine Overhand Triceps Dip | Stay upright with your elbows pointing back. Lower until your upper arms are level, then press up to straight arms. |
+| mx-machine-seated-hip-abduction | Machine Seated Hip Abduction | Push your knees or leg out against the resistance. Pause and return slowly. |
+| mx-machine-seated-hip-adduction | Machine Seated Hip Adduction | Squeeze your legs together against the resistance. Control the way back out. |
+| mx-barbell-seated-overhead-press | Barbell Seated Overhead Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-barbell-straight-leg-deadlift | Barbell Straight Leg Deadlift | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-dumbbell-decline-hammer-press | Dumbbell Decline Hammer Press | Palms face each other the whole time. Lower to your chest and press up with your elbows slightly tucked. |
+| mx-dumbbell-incline-hammer-press | Dumbbell Incline Hammer Press | Palms face each other the whole time. Lower to your chest and press up with your elbows slightly tucked. |
+| mx-dumbbell-seated-lateral-raise | Dumbbell Seated Lateral Raise | Raise your arms out to the side until they reach shoulder height. Lower slowly and keep your shoulders down. |
+| mx-dumbbell-seated-shoulder-press | Dumbbell Seated Shoulder Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-dumbbell-straight-arm-pullover | Dumbbell Straight Arm Pullover | Keep a slight bend in your elbows and lower the weight behind your head until you feel a stretch. Pull it back over your chest. |
+| mx-dumbbell-straight-leg-deadlift | Dumbbell Straight Leg Deadlift | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-barbell-lying-triceps-extension | Barbell Lying Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-barbell-standing-bradford-press | Barbell Standing Bradford Press | Press the bar just over your head, then lower it to the other side. Keep the weight light and the path short. |
+| mx-dumbbell-seated-bench-extension | Dumbbell Seated Bench Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-cable-kneeling-triceps-extension | Cable Kneeling Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-dumbbell-lying-triceps-extension | Dumbbell Lying Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-dumbbell-standing-overhead-press | Dumbbell Standing Overhead Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-dumbbell-seated-triceps-extension | Dumbbell Seated Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-dumbbell-decline-triceps-extension | Dumbbell Decline Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-dumbbell-incline-triceps-extension | Dumbbell Incline Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-dumbbell-standing-triceps-extension | Dumbbell Standing Triceps Extension | Keep your upper arms still and bend only at the elbows. Straighten your arms fully at the end of each rep. |
+| mx-wide-grip-pull-up | Wide Grip Pull Up | Start from a dead hang. Pull your chest toward the bar and lower all the way under control. |
+| mx-wide-hand-push-up | Wide Hand Push Up | Hands wider than your shoulders. Lower your chest between them and press back up with a straight body. |
+| mx-bench-dip-on-floor | Bench Dip on Floor | Hands behind you, elbows pointing back. Lower by bending your elbows, then press back up. |
+| mx-close-grip-chin-up | Close Grip Chin Up | Palms facing you. Pull your chin over the bar, then lower until your arms are straight. |
+| mx-mixed-grip-chin-up | Mixed Grip Chin Up | Palms facing you. Pull your chin over the bar, then lower until your arms are straight. |
+| mx-reverse-grip-pull-up | Reverse Grip Pull Up | Start from a dead hang. Pull your chest toward the bar and lower all the way under control. |
+| mx-shoulder-tap-push-up | Shoulder Tap Push Up | Do a push up, then tap each shoulder with the opposite hand while keeping your hips still. |
+| mx-three-quarter-sit-up | Three Quarter Sit Up | Curl up one vertebra at a time and lower the same way. Do not pull on your neck. |
+| mx-barbell-one-leg-squat | Barbell One Leg Squat | Stand on one leg and sit back slowly as far as you control. Push through your heel to stand. |
+| mx-barbell-one-arm-snatch | Barbell One Arm Snatch | Drive through your legs and hips, pull the weight close to your body, and punch it overhead in one move. |
+| mx-cable-one-arm-pulldown | Cable One Arm Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-band-stiff-leg-deadlift | Band Stiff Leg Deadlift | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-dumbbell-one-arm-snatch | Dumbbell One Arm Snatch | Drive through your legs and hips, pull the weight close to your body, and punch it overhead in one move. |
+| mx-incline-twisting-sit-up | Incline Twisting Sit Up | Sit tall with your core braced. Turn your shoulders side to side, moving the weight with your torso. |
+| mx-smith-machine-toe-raise | Smith Machine Toe Raise | Lower your heels for a full stretch, pause, then rise as high as you can. |
+| mx-band-close-grip-pulldown | Band Close Grip Pulldown | Chest up, lean back a little, and pull the bar down to your upper chest. Let it rise slowly to a full stretch. |
+| mx-smith-machine-hack-squat | Smith Machine Hack Squat | Back flat on the pad. Lower deep with control and drive up through your whole foot. |
+| mx-smith-machine-narrow-row | Smith Machine Narrow Row | Hinge with a flat back and pull the bar to your lower ribs. Lower it without letting your back round. |
+| mx-smith-machine-sumo-squat | Smith Machine Sumo Squat | Wide stance, toes out. Push your knees out and stand up tall with your chest up. |
+| mx-dumbbell-single-leg-squat | Dumbbell Single Leg Squat | Stand on one leg and sit back slowly as far as you control. Push through your heel to stand. |
+| mx-side-bridge-hip-abduction | Side Bridge Hip Abduction | Push your knees or leg out against the resistance. Pause and return slowly. |
+| mx-band-straight-leg-deadlift | Band Straight Leg Deadlift | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-band-vertical-pallof-press | Band Vertical Pallof Press | Hold the handle at your chest and press it out. Resist being pulled to the side. |
+| mx-bodyweight-drop-jump-squat | Bodyweight Drop Jump Squat | Squat down, jump as high as you can, and land softly with bent knees. |
+| mx-hanging-oblique-knee-raise | Hanging Oblique Knee Raise | Brace your stomach and lift your legs by curling your hips up. Lower slowly without swinging. |
+| mx-hanging-straight-leg-raise | Hanging Straight Leg Raise | Legs nearly straight. Hinge at the hips with a flat back until you feel your hamstrings stretch, then stand. |
+| mx-smith-machine-sprint-lunge | Smith Machine Sprint Lunge | Take a long step and lower your back knee toward the floor. Push through your front foot to come up. |
+| mx-barbell-single-leg-deadlift | Barbell Single Leg Deadlift | Balance on one leg and hinge forward as the other leg reaches back. Keep your hips square. |
+| mx-machine-alternate-leg-press | Machine Alternate Leg Press | Feet flat on the platform. Lower until your knees bend about 90 degrees and push through your heels. |
+| mx-band-horizontal-pallof-press | Band Horizontal Pallof Press | Hold the handle at your chest and press it out. Resist being pulled to the side. |
+| mx-dumbbell-single-leg-deadlift | Dumbbell Single Leg Deadlift | Balance on one leg and hinge forward as the other leg reaches back. Keep your hips square. |
+| mx-smith-machine-shoulder-press | Smith Machine Shoulder Press | Brace your core and press straight up overhead. Lower to about chin height with control. |
+| mx-resistance-band-leg-extension | Resistance Band Leg Extension | Sit back and straighten your legs fully. Pause at the top and lower slowly. |
