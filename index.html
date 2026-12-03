@@ -9083,8 +9083,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function cxAdopt() {
     var changed = false;
     Object.keys(customEx || {}).forEach(function(k) { (customEx[k] || []).forEach(function(r) {
-      if (!r || !r.id || !r.name || cxFind(r.name)) return;
-      cxLib.push({ id: r.id, name: String(r.name).slice(0, 60), group: MUSCLE_GROUP[r.muscle] || 'other', created: todayKey() }); changed = true;
+      if (!r || !r.name || cxFind(r.name) || !/^[A-Za-z0-9_-]{1,60}$/.test(String(r.id || ''))) return;
+      cxLib.push({ id: String(r.id), name: String(r.name).replace(/[<>]/g, '').trim().slice(0, 60), group: MUSCLE_GROUP[r.muscle] || 'other', created: todayKey() }); changed = true;
     }); });
     return changed;
   }
@@ -9122,10 +9122,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!host) return;
     var on = cxLib.filter(function(r) { return !r.del; }), off = cxLib.filter(function(r) { return r.del; });
     host.innerHTML = (on.length ? on.map(function(r) {
-        return '<div class="cx-row"><span>' + styleEsc(r.name) + ' <span class="cx-g">' + cxGroupLabel(r.group) + '</span></span><button type="button" class="bw-act" data-id="' + r.id + '" aria-label="Delete ' + styleEsc(r.name) + '" onclick="cxDelete(this.dataset.id)">Delete</button></div>';
+        return '<div class="cx-row"><span>' + styleEsc(r.name) + ' <span class="cx-g">' + cxGroupLabel(r.group) + '</span></span><button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" aria-label="Delete ' + styleEsc(r.name) + '" onclick="cxDelete(this.dataset.id)">Delete</button></div>';
       }).join('') : '<span class="liftdays-desc">None yet. Any exercise you type is saved here.</span>')
       + (off.length ? '<span class="liftdays-label cx-off">Deleted</span>' + off.map(function(r) {
-        return '<div class="cx-row"><span>' + styleEsc(r.name) + '</span><button type="button" class="bw-act" data-id="' + r.id + '" aria-label="Restore ' + styleEsc(r.name) + '" onclick="cxRestore(this.dataset.id)">Restore</button></div>';
+        return '<div class="cx-row"><span>' + styleEsc(r.name) + '</span><button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" aria-label="Restore ' + styleEsc(r.name) + '" onclick="cxRestore(this.dataset.id)">Restore</button></div>';
       }).join('') : '');
   }
   function cxById(id) { return cxLib.filter(function(r) { return r.id === id; })[0] || null; }
