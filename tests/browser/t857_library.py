@@ -20,7 +20,9 @@ with sync_playwright() as p:
     check('no duplicate names', len(names) == len(set(names)), [n for n in names if names.count(n) > 1][:4])
     check('no duplicate ids', len({e['id'] for e in ex}) == len(ex))
     new = [e for e in ex if e['day'] == 'mx']
-    check('every new lift has a cue of one or two sentences', all(e['cue'] and 1 <= len(re.findall(r'[.]', e['cue'])) <= 2 for e in new), [e['name'] for e in new if not e['cue']][:3])
+    form = pg.evaluate("EXERCISES.filter(e=>e.day==='mx').map(e=>[e.name,e.cues||[],e.mistake||''])")
+    check('every new lift has a cue, two or three short cues and one common mistake', all(e['cue'] for e in new) and all(2 <= len(c) <= 3 and all(0 < len(x) <= 90 for x in c) and m for n, c, m in form), [f[0] for f in form if not (2 <= len(f[1]) <= 3 and f[2])][:3])
+    check('no dash or "!" in new cues or mistakes', not [f for f in form if re.search(r'[-\u2013\u2014!]', ' '.join(f[1]) + f[2])])
     check('no dash or "!" in new names or cues', not [e for e in new if re.search(r'[-–—!]', e['name'] + e['cue'])])
     check('new lifts use known muscles and equipment', pg.evaluate("(l)=>l.every(e=>MUSCLE_LABEL[e.muscle]&&e.equip.every(q=>EQUIP_LABEL[q]))", new))
     # ---- Swap lists per group, usual lifts first.

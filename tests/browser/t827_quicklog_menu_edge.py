@@ -49,7 +49,7 @@ with sync_playwright() as p:
     check('focus goes to the first empty field', ev("document.activeElement&&document.activeElement.id")=='qsw-2-0', ev("document.activeElement&&document.activeElement.id"))
     check('exact match shows no add row', (lambda: (pg.locator('#qlAddExBtn').click(), pg.wait_for_timeout(150), pg.locator('#exSheetQ').fill('Zercher Hold'), pg.wait_for_timeout(200), pg.locator('#exSheetList .ex-row-new').count()==0)[-1])())
     ev("closeExSheet()")
-    check('new exercise shows up in search', ev("exerciseSearch('zercher').map(e=>e.id).join()")==cid)
+    check('new exercise shows up in search, first', ev("exerciseSearch('zercher').map(e=>e.id)[0]")==cid)
     # own plan
     ev("setTrainStyle('own',3);openOwnPlanEditor();opOpenAdd(0)"); pg.wait_for_timeout(300); pg.locator('#opSearch').fill('zercher'); pg.wait_for_timeout(200)
     check('new exercise shows up in an own plan search and adds', pg.locator('#opResults .ex-result[data-id="%s"]'%cid).count()==1 and (pg.locator('#opResults .ex-result[data-id="%s"]'%cid).click() or True) and ev("ownPlan.days[0].ex.some(x=>x.id==='%s')"%cid))
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     ev("""()=>new Promise(r=>{localStorage.removeItem('monk_custom_ex_v1');const q=indexedDB.deleteDatabase('monk_mode_store');q.onsuccess=q.onerror=q.onblocked=()=>r()})"""); pg.reload(); pg.wait_for_timeout(1500)
     check('wiped custom exercises', 'Zercher' not in ev("JSON.stringify(customEx)"))
     ev("""(txt)=>{const dt=new DataTransfer();dt.items.add(new File([txt],'b.json'));const i=document.createElement('input');i.type='file';i.files=dt.files;importData(i);}""", bk); pg.wait_for_timeout(2000)
-    check('restore keeps the new custom exercises', ev("JSON.stringify(customEx)")==snap and ev("exerciseSearch('zercher').length")==1)
+    check('restore keeps the new custom exercises', ev("JSON.stringify(customEx)")==snap and ev("exerciseSearch('zercher').filter(e=>e.custom).length")==1)
     check('no page errors', not errs, errs[:3])
     b.close()
 n=sum(1 for r in RES if not r[1]); print('\n%d checks, %d failed'%(len(RES),n)); sys.exit(1 if n else 0)
