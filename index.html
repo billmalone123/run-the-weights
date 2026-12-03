@@ -3958,6 +3958,13 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-sb:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 1px; }
 .pa-sb:active { transform: scale(0.94); }
 .pa-bw { justify-content: center; }
+/* 8.58: log type switch and the one tap BW button. */
+.pa-lt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 10px; }
+.pa-ltb { min-height: 44px; border: 2px solid var(--ultramarine); border-radius: 999px; background: transparent; color: var(--ultramarine); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0 4px; }
+.pa-ltb.on { background: var(--ultramarine); color: #fff; }
+.pa-ltb:focus-visible, .pa-bwbtn:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 2px; }
+.pa-bwbtn.ql-bw { width: auto; padding: 0 20px; margin: 8px 0 0; }
+.pa-bwbtn { width: 100%; min-height: 44px; margin: 0 0 6px; border: 2px solid var(--ultramarine); border-radius: 14px; background: #fff; color: var(--ultramarine); font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; cursor: pointer; }
 .pa-bwt { font-size: 15px; font-weight: 700; color: var(--ink); }
 .pa-log { display: block; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--persimmon); color: var(--ink); font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; transition: transform 120ms ease-out; touch-action: manipulation; }
 .pa-log:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 3px; }
@@ -5406,12 +5413,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       <label for="qlDate">Day</label>
       <select class="run-input rl-date" id="qlDate" onchange="qlPickDate(this.value)"></select>
     </div>
+    <div class="pa-lt" id="qlLt" role="group" aria-label="Log type"></div>
     <div class="quicklog-field">
-      <label for="qlWeight">Weight (<span class="wu-lbl">lbs</span>)</label>
+      <label for="qlWeight"><span id="qlWLbl">Weight</span> (<span class="wu-lbl">lbs</span>)</label>
       <input class="wu-in" type="number" inputmode="decimal" id="qlWeight" placeholder="e.g. 225">
+      <button type="button" class="pa-bwbtn ql-bw" id="qlBW" onclick="qlLogBW()">BW</button>
     </div>
     <div class="quicklog-field">
-      <label for="qlReps">Reps</label>
+      <label for="qlReps" id="qlRLbl">Reps</label>
       <input type="number" inputmode="numeric" id="qlReps" placeholder="e.g. 5">
     </div>
     <div class="quicklog-field">
@@ -5797,7 +5806,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.57</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.58</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -6004,6 +6013,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function loadSessions() { try { return JSON.parse(localStorage.getItem(SESSIONS_KEY)) || {}; } catch { return {}; } }
   var storageOK = true;
   function saveSessions() {
+    _ltW = null;
     var payload = JSON.stringify(sessions);
     try {
       localStorage.setItem(SESSIONS_KEY, payload);
@@ -6658,7 +6668,106 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     return m * (setsFor(ex.id) / 2);
   }
   var NO_LOAD_EQUIP = { bodyweight:1, skierg:1, rope:1, band:1, 'pullup-bar':1 };
+  //     LOG TYPE (8.58). Weighted (the default), bodyweight or timed, per
+  //  exercise name. monk_log_type_v1 = { v: 1, t: { normName: 'bodyweight' } }
+  //  holds only what the user picked; everything else comes from the lift's
+  //  default. A set logged as bodyweight carries k: 'b' (w is added weight,
+  //  a is assistance), a timed set k: 't' (r is seconds). Sets without k are
+  //  weighted and read exactly as they always have.
+  const LOG_TYPE_KEY = 'monk_log_type_v1';
+  var LOG_TYPES = ['weighted', 'bodyweight', 'timed'], LOG_TYPE_LABEL = { weighted: 'Weighted', bodyweight: 'Bodyweight', timed: 'Timed' };
+  var logTypes = {}, _ltDef = {};
+  function loadLogTypes() {
+    logTypes = {};
+    try { var v = JSON.parse(localStorage.getItem(LOG_TYPE_KEY)); var t = v && v.t && typeof v.t === 'object' ? v.t : {};
+      Object.keys(t).forEach(function(k) { if (LOG_TYPES.indexOf(t[k]) !== -1 && k.length <= 80) logTypes[k] = t[k]; }); } catch(e) {}
+  }
+  function persistLogTypes() { try { localStorage.setItem(LOG_TYPE_KEY, JSON.stringify({ v: 1, t: logTypes })); } catch(e) {} }
+  //  The default for a lift: its unit and name, then its equipment.
+  function defaultLogType(name, lib) {
+    var k = normName(name);
+    if (_ltDef[k]) return _ltDef[k];
+    var n = String(name || '').toLowerCase(), eq = (lib && lib.equip) || [], out = 'weighted';
+    //  Loaded equipment, or a start seeded from a max, means the lift is already logged with weight: keep it weighted.
+    var loaded = /barbell|dumbbell|cable|machine|smith|\bez\b|kettlebell|sled|band|med ball|medicine|front raise|lateral raise/.test(n)
+      || !!(lib && lib.maxKey) || eq.some(function(q) { return ['barbell', 'dumbbell', 'cable', 'machine', 'smith', 'sled', 'medball', 'band', 'tire'].indexOf(q) !== -1; });
+    if ((lib && lib.unit === 'sec') || (/\bplank\b|wall sit|\bhold\b|dead hang|hollow body|l sit/.test(n) && !/carry|raise|press/.test(n))) out = 'timed';
+    else if (!loaded && (/pull ?ups?\b|chin ?ups?\b|push ?ups?\b|\bdips?\b|muscle ?up|inverted row|hanging (leg|knee|hip)|sit ?ups?\b|crunch|burpee|climber|pistol|nordic|glute ham|hyperextension|back extension|\blunges?\b|step ?ups?\b|split squat|air squat|jump|bridge|leg raise|knee raise|hip raise/.test(n)
+      || (eq.length && eq.every(function(q) { return q === 'bodyweight' || q === 'pullup-bar'; })))) out = 'bodyweight';
+    return (_ltDef[k] = out);
+  }
+  function logTypeOfName(name) {
+    var k = normName(name);
+    if (logTypes[k]) return logTypes[k];
+    var lib = typeof EX_BY_NAME === 'object' ? EX_BY_NAME[k] : null;
+    if (lib && lib.lt) return lib.lt;
+    var d = defaultLogType(name, lib);
+    //  A lift already logged with weight before 8.58 stays weighted until switched.
+    return d !== 'weighted' && ltWeighedNames()[k] ? 'weighted' : d;
+  }
+  var _ltW = null, _ltWSrc = null;
+  function ltWeighedNames() {
+    if (_ltW && _ltWSrc === sessions) return _ltW;
+    _ltW = {}; _ltWSrc = sessions;
+    Object.keys(sessions || {}).forEach(function(id) {
+      var ex = EX_BY_ID[id];
+      (sessions[id] || []).forEach(function(e) { if (e && !e.k && e.weight > 0) _ltW[normName(ex ? entryVariant(e, ex) : (e.variant || id))] = 1; });
+    });
+    return _ltW;
+  }
+  function logTypeOf(ex) { return ex ? logTypeOfName(activeVariant(ex)) : 'weighted'; }
+  function setLogType(exId, t) {
+    var ex = EX_BY_ID[exId];
+    if (!ex || LOG_TYPES.indexOf(t) === -1) return;
+    var k = normName(activeVariant(ex));
+    logTypes[k] = t;
+    persistLogTypes();
+    PA.key = null; PA.assist = 0;
+    if (typeof renderPlanActive === 'function') renderPlanActive();
+  }
+  //  "BW x 12", "BW plus 25 x 8", "Assisted 40 x 6", "45 sec". Null for a
+  //  weighted set, so every caller keeps its own weighted wording.
+  function kindSetTxt(st) {
+    if (!st || !st.k) return null;
+    var r = +st.r || 0;
+    if (st.k === 't') return r + ' sec' + (st.w > 0 ? ' plus ' + fmtNum(wNum(st.w)) : '');
+    if (st.a > 0) return 'Assisted ' + fmtNum(wNum(st.a)) + ' x ' + r;
+    return 'BW' + (st.w > 0 ? ' plus ' + fmtNum(wNum(st.w)) : '') + ' x ' + r;
+  }
+  //  The same for a whole entry: its best set when every set is bodyweight or timed.
+  function kindEntryTxt(e) {
+    if (!e || !e.k) return null;
+    var best = null;
+    ALL_SLOTS.forEach(function(sl) { var st = normSet(e, e[sl]); if (st && st.k && (!best || (st.w || 0) > (best.w || 0) || ((st.w || 0) === (best.w || 0) && st.r > best.r))) best = st; });
+    return kindSetTxt(best || { k: e.k, w: 0, r: e.reps });
+  }
+  //  Reps first: last reps plus one up to the top of the range, then the
+  //  smallest weight step, but only on a lift with added weight history.
+  //  Easy weeks take about 15 percent off the reps. Timed sets add 5 seconds.
+  function bwTarget(ex, hist) {
+    var lt = logTypeOf(ex), range = ex.repRange || [8, 12], top = range[1] || range[0] || 10, wk = currentTrainWeek;
+    var name = activeVariant(ex), last = null, addedHist = false;
+    (hist || []).forEach(function(e) {
+      //  Old no load sets of this lift (a pull up at weight 0 before 8.58) count too.
+      if (!e || entryVariant(e, ex) !== name || (!e.k && e.weight > 0)) return;
+      if (e.week === wk && !e.quickLog) return;
+      ALL_SLOTS.forEach(function(sl) { var st = normSet(e, e[sl]); if (st && st.w > 0) addedHist = true; });
+      if (!last || String(e.d) >= String(last.d)) last = e;
+    });
+    var unit = lt === 'timed' ? 'sec' : (ex.unit || 'reps');
+    if (!last) return { mode: 'baseline', weight: null, reps: range[0], bw: 1, msg: 'First time logging this as ' + LOG_TYPE_LABEL[lt].toLowerCase() + '. Start in the ' + repRangeText(ex) + ' ' + unit + ' range.' };
+    var sets = ALL_SLOTS.map(function(sl) { return normSet(last, last[sl]); }).filter(function(x) { return x && (x.k || !(x.w > 0)); });
+    var r = Math.max.apply(null, sets.map(function(x) { return +x.r || 0; }).concat([+last.reps || 0])) || range[0];
+    var w = Math.max.apply(null, sets.map(function(x) { return +x.w || 0; }).concat([0]));
+    var nr, nw = w > 0 ? w : null, msg;
+    if (lt === 'timed') { nr = r < top ? r + 5 : r; msg = 'Last time ' + r + ' sec. Aim for ' + nr + ' sec.'; }
+    else if (r < top || !addedHist) { nr = r + 1; msg = 'Last time ' + r + ' reps. Aim for ' + nr + '.'; }
+    else { nw = w + (wUnit() === 'kg' ? wToLb(1.25) : 2.5); nr = range[0]; msg = 'You reached ' + top + ' reps. Add a little weight and start at ' + nr + '.'; }
+    if (isDeloadWeek(wk)) { nr = Math.max(1, Math.floor(nr * 0.85)); msg = 'Easy week. About 15 percent fewer ' + unit + ': ' + nr + '.'; }
+    return { mode: 'plan', weight: nw, reps: nr, bw: 1, msg: msg };
+  }
   function weightOptional(ex) {
+    if (ex && typeof logTypeOf === 'function' && logTypeOf(ex) !== 'weighted') return true;
     return !!ex && !ex.maxKey && (ex.equip || []).length > 0
       && ex.equip.every(function(q) { return NO_LOAD_EQUIP[q]; });
   }
@@ -8919,6 +9028,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  nothing is left out for being used in another slot. Hidden names stay out.
   function swapOptions(ex) {
     var key = slotKey(ex), seen = {}, curated = [], more = [];
+    //  8.58: a bodyweight lift swaps with any lift in its muscle group.
+    var bwAny = logTypeOfName(activeVariant(ex)) === 'bodyweight';
     seen[normName(ex.name)] = 1;
     (EX_ALTS[ex.id] || []).forEach(function(n) {
       var k = normName(n);
@@ -8927,7 +9038,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     });
     EXERCISES.forEach(function(o) {
       var k = normName(o.name);
-      if (seen[k] || o.id === ex.id || o.day === 'anchor' || isHiddenName(o.name) || o.muscle !== ex.muscle) return;
+      if (seen[k] || o.id === ex.id || o.day === 'anchor' || isHiddenName(o.name) || (o.muscle !== ex.muscle && !(bwAny && MUSCLE_GROUP[o.muscle] === MUSCLE_GROUP[ex.muscle]))) return;
       seen[k] = 1; more.push(o.name);
     });
     //  Custom exercises for the same muscle, so your own movements swap in too.
@@ -9090,6 +9201,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var c = typeof r.created === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.created) ? r.created : todayKey();
       var o = { id: id, name: name, group: g, created: c };
       if (r.del) o.del = 1;
+      if (r.lt === 'bodyweight' || r.lt === 'timed') o.lt = r.lt;
       out.push(o);
     });
     return out;
@@ -9116,13 +9228,14 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function cxFind(name) { var k = normName(name); return k ? cxLib.filter(function(r) { return normName(r.name) === k; })[0] || null : null; }
   //  The one place a typed name becomes an exercise. A known name comes back
   //  as it is (a deleted one is restored); a new one needs its group.
-  function cxRemember(name, group) {
+  function cxRemember(name, group, lt) {
     name = String(name || '').replace(/[<>]/g, '').trim().slice(0, 60);
     if (!normName(name)) return null;
     var e = cxFind(name);
     if (e) { if (e.del) { delete e.del; persistCxLib(); } return e; }
     if (!CX_GROUP_MUSCLE.hasOwnProperty(group)) return null;
     e = { id: customExId(name), name: name, group: group, created: todayKey() };
+    if (lt === 'bodyweight' || lt === 'timed') { e.lt = lt; logTypes[normName(name)] = lt; persistLogTypes(); }
     cxLib.push(e); persistCxLib(); registerCustomExercises();
     return e;
   }
@@ -9207,6 +9320,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     (cxLib || []).forEach(function(r) {
       if (!EX_BY_ID[r.id]) EX_BY_ID[r.id] = makeCustomEx('any', { id: r.id, name: r.name, muscle: CX_GROUP_MUSCLE[r.group] || undefined });
       EX_BY_ID[r.id].group = r.group;
+      if (r.lt) EX_BY_ID[r.id].lt = r.lt;
       if (typeof EX_BY_NAME === 'object' && !EX_BY_NAME[normName(r.name)]) EX_BY_NAME[normName(r.name)] = EX_BY_ID[r.id];
     });
   }
@@ -9675,6 +9789,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  [{w, r}] in lb, rounded in the lifter's unit, never under the empty bar,
   //  no step repeated, none at or over the working weight.
   function warmupPlan(ex, workLb, reps) {
+    if (logTypeOf(ex) !== 'weighted') return [];
     var k = warmupKind(ex);
     if (!k || !(workLb > 0)) return [];
     var scheme = k === 'barbell' && reps > 0 && reps <= 5 ? WARMUP_SCHEME.barbellLow : WARMUP_SCHEME[k];
@@ -9814,6 +9929,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  The slot's own lift is the source: its prescribed weight this week, from
   //  the same function every screen uses, so easy weeks carry through.
   function swapEstimate(ex, hist) {
+    if (logTypeOf(ex) !== 'weighted' || logTypeOfName(ex.name) !== 'weighted') return null;
     var to = libId(activeVariant(ex)), from = libId(ex.name) || ex.id, r = to && swapRatio(from, to);
     if (!r) return null;
     var keep = _asVariant, src;
@@ -9935,7 +10051,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   //  programming called for"), not just the no-history fallback. Accessories
   //  pass the normal target through untouched, same as effectiveRepRange.
   function effectiveTarget(ex, hist) {
-    var target = getSessionTarget(ex, hist);
+    if (logTypeOf(ex) !== 'weighted') return bwTarget(ex, hist);
+    var target = getSessionTarget(ex, (hist || []).filter(function(e) { return !(e && e.k); }));
     if (!maintenanceMode || !isAnchorLift(ex)) return target;
     var range = effectiveRepRange(ex);
     var reps = target.reps == null || target.reps < range[0] ? range[0] : target.reps;
@@ -10146,7 +10263,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     function num(id) { var el = document.getElementById(id); var v = el ? parseInt(el.value, 10) : NaN; return isNaN(v) ? null : v; }
     //  The group is optional here, as the muscle always was: none picked is Other.
-    var e = cxRemember(name, _musclePick['addex-' + dayId] || 'other');
+    var e = cxRemember(name, _musclePick['addex-' + dayId] || 'other', _ltPick['addex-' + dayId]); _ltPick['addex-' + dayId] = null;
     if (!e) return;
     _musclePick['addex-' + dayId] = null;
     if ((customEx[dayId] || []).some(function(r) { return r && r.id === e.id; })) { if (hint) hint.textContent = e.name + ' is already on this day.'; return; }
@@ -10921,7 +11038,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function e1rm(w, r) { return (w > 0 && r > 0) ? w * (1 + r / 30) : 0; }
   function entryBestE1rm(e) {
     var best = e1rm(e.weight, e.reps);
-    ALL_SLOTS.forEach(function(k) { var st = normSet(e, e[k]); if (st) best = Math.max(best, e1rm(st.w, st.r)); });
+    ALL_SLOTS.forEach(function(k) { var st = normSet(e, e[k]); if (st && !st.k) best = Math.max(best, e1rm(st.w, st.r)); });
     return best;
   }
   function prState(hist, ex) {
@@ -10963,7 +11080,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       //  entry renders exactly the two sets it has.
       var loggedSets = ALL_SLOTS.map(function(sl) { return normSet(shown, shown[sl]); }).filter(Boolean);
       var setsTxt = loggedSets.length
-        ? loggedSets.map(function(s) { return wNum(s.w) + ' × ' + s.r; }).join(' · ')
+        ? loggedSets.map(function(s) { return kindSetTxt(s) || wNum(s.w) + ' × ' + s.r; }).join(' · ')
         : wNum(shown.weight) + ' × ' + shown.reps;
       out += '<span class="last-session-chip has-data">' + label + ': ' + setsTxt + fTxt + '</span>';
     }
@@ -11322,11 +11439,16 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function onWarmupCommit(inp) { commitWarmups(inp.dataset.ex); }
 
+  //  The kind of the set being logged right now, by exId|slot: { k: 'b' or 't', a: assistance }.
+  var _setKind = {};
   function autoSaveExercise(exId, fireTimer) {
     var ex = EX_BY_ID[exId];
     if (!ex) return;
     var aimW = parseFloat(document.getElementById('w-' + exId).value);
     if (isNaN(aimW) || aimW <= 0) aimW = null;
+    //  8.58: a bodyweight or timed lift never borrows the weighted aim.
+    var lt = logTypeOf(ex);
+    if (lt !== 'weighted') aimW = null;
     function readSet(slot) {
       var wEl = document.getElementById(slot + 'w-' + exId);
       var rEl = document.getElementById(slot + 'r-' + exId);
@@ -11334,8 +11456,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var sw = parseFloat(wEl.value);
       var sr = parseInt(rEl.value, 10);
       if (isNaN(sr) || sr <= 0) return null;
-      if (isNaN(sw) || sw <= 0) sw = aimW;
+      if (isNaN(sw) || sw <= 0) sw = _setKind[exId + '|' + slot] ? null : aimW;
       if (sw) return { w: sw, r: sr };
+      if (_setKind[exId + '|' + slot]) return { w: 0, r: sr };
       //  Ski erg calories, a plank hold, an ab wheel set: no load to enter,
       //  so the reps alone are the set. Logged at weight 0, which the
       //  weight based progression and PR math already skip.
@@ -11345,7 +11468,6 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     //  reading them would bring back a set the user just removed.
     var liveN = setsFor(exId), got = {};
     ALL_SLOTS.forEach(function(sl, i) { got[sl] = i < liveN ? readSet(sl) : null; });
-    var set1 = got.s1, set2 = got.s2, set3 = got.s3;
     var anySet = ALL_SLOTS.some(function(sl) { return got[sl]; });
     syncFromDisk();
     autoBackupOnce();
@@ -11377,6 +11499,18 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           && (hist[i].d === t || (lateNight && hist[i].d === yest) || pastWeek) && (!lday || entryForDay(hist[i], lday))) { idx = i; break; }
     }
     var prev = idx >= 0 ? hist[idx] : null;
+    //  8.58: each set keeps the kind it was logged with. An unchanged set keeps
+    //  its old shape exactly; a new or changed set takes the kind just logged,
+    //  else the lift's log type.
+    ALL_SLOTS.forEach(function(sl) {
+      var g = got[sl]; if (!g) return;
+      var pk = _setKind[exId + '|' + sl], old = prev ? normSet(prev, prev[sl]) : null;
+      if (!pk && old && old.w === g.w && old.r === g.r) { if (old.k) { g.k = old.k; if (old.a > 0) g.a = old.a; } return; }
+      var k = pk ? pk.k : (lt === 'bodyweight' ? 'b' : lt === 'timed' ? 't' : null);
+      if (k) { g.k = k; if (k === 'b' && pk && pk.a > 0) { g.a = pk.a; g.w = 0; } }
+    });
+    ALL_SLOTS.forEach(function(sl) { delete _setKind[exId + '|' + sl]; });
+    var set1 = got.s1, set2 = got.s2, set3 = got.s3;
     if (!anySet) {
       // Everything erased: remove today's entry if it exists
       if (prev) {
@@ -11392,13 +11526,17 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       return;
     }
     //  Top set across every slot that was logged, not just the first two.
-    var best = null;
+    //  Weighted sets give the entry its weight. An entry of only bodyweight or
+    //  timed sets is stored at weight 0 with k, so no load math ever reads it.
+    var best = null, kbest = null;
     ALL_SLOTS.map(function(sl) { return got[sl]; }).forEach(function(s) {
       if (!s) return;
+      if (s.k) { if (!kbest || s.r > kbest.r) kbest = s; return; }
       if (!best || s.w > best.w || (s.w === best.w && s.r > best.r)) best = s;
     });
     var fail = document.getElementById('f-' + exId).classList.contains('on');
-    var entry = { d: prev ? prev.d : t, week: currentTrainWeek, weight: best.w, reps: best.r, s1: set1, s2: set2, failure: fail, variant: activeVariant(ex) };
+    var entry = { d: prev ? prev.d : t, week: currentTrainWeek, weight: best ? best.w : 0, reps: best ? best.r : kbest.r, s1: set1, s2: set2, failure: fail, variant: activeVariant(ex) };
+    if (!best) entry.k = kbest.k;
     //  s3 is added only when there is one. An entry logged with two sets keeps
     //  exactly the shape it has always had, so this never rewrites the stored
     //  shape for the people already carrying it — and switching back down to 2
@@ -11495,6 +11633,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (form) form.style.display = '';
     var title = document.getElementById('quicklogFormTitle');
     if (title) title.textContent = QUICK_LOG_LIFTS[exId] || ex.name;
+    qlTypeUI();
     _qlEdit = null; qlRenderDate();
     ['qlWeight', 'qlReps', 'qlRpe', 'qlNotes'].forEach(function(id) {
       var el = document.getElementById(id);
@@ -11515,7 +11654,22 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (wEl) wEl.focus();
   }
 
-  function quickLogSet(exId, weight, reps, rpe, notes, dateKey) {
+  //  8.58: the Quick Log form follows the lift's log type, with its own switch and BW.
+  function qlTypeUI() {
+    var ex = EX_BY_ID[_quickLogExId]; if (!ex) return;
+    var lt = logTypeOf(ex), sw = document.getElementById('qlLt'), wl = document.getElementById('qlWLbl'), rl = document.getElementById('qlRLbl'), bw = document.getElementById('qlBW'), w = document.getElementById('qlWeight');
+    if (sw) sw.innerHTML = LOG_TYPES.map(function(t) { var on = t === lt;
+      return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-t="' + t + '" onclick="setLogType(_quickLogExId,this.dataset.t);qlTypeUI()">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('');
+    if (wl) wl.textContent = lt === 'bodyweight' ? 'Added weight, minus for assisted' : lt === 'timed' ? 'Weight, optional' : 'Weight';
+    if (rl) rl.textContent = lt === 'timed' ? 'Seconds' : 'Reps';
+    if (bw) bw.hidden = lt === 'timed';
+    if (w) w.placeholder = lt === 'weighted' ? 'e.g. 225' : '0';
+  }
+  var _qlBW = false;
+  function qlLogBW() { var w = document.getElementById('qlWeight'); if (w) w.value = ''; _qlBW = true; saveQuickLog(); _qlBW = false; }
+  //  kind: { k: 'b' or 't', a: assistance } for a bodyweight or timed set. The
+  //  set rides in s1 so its added weight is kept; weight stays 0 for load math.
+  function quickLogSet(exId, weight, reps, rpe, notes, dateKey, kind) {
     var ex = EX_BY_ID[exId];
     if (!ex) return null;
     syncFromDisk();
@@ -11528,6 +11682,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (qday) entry.day = qday;
     if (rpe != null) entry.rpe = rpe;
     if (notes) entry.notes = notes;
+    if (kind && kind.k) {
+      entry.s1 = { w: weight > 0 ? weight : 0, r: reps, k: kind.k }; if (kind.a > 0) entry.s1.a = kind.a;
+      entry.weight = 0; entry.k = kind.k;
+    }
     hist.push(entry);
     saveSessions();
     renderProgressView();
@@ -11551,7 +11709,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var rpeRaw = rpeEl.value;
     var rpe = rpeRaw === '' ? null : parseFloat(rpeRaw);
     var notes = (notesEl.value || '').trim();
-    if (isNaN(w) || w <= 0 || isNaN(r) || r <= 0) {
+    var lt = logTypeOf(ex), kind = _qlBW ? { k: 'b' } : lt === 'bodyweight' ? { k: 'b', a: w < 0 ? -w : 0 } : lt === 'timed' ? { k: 't' } : null;
+    if (kind) {
+      if (isNaN(w) || w < 0) w = 0;
+      if (isNaN(r) || r <= 0) { if (confirmEl) confirmEl.textContent = lt === 'timed' ? 'Enter the seconds to save.' : 'Enter reps to save.'; return; }
+    } else if (isNaN(w) || w <= 0 || isNaN(r) || r <= 0) {
       if (confirmEl) confirmEl.textContent = 'Enter a weight and reps to save.';
       return;
     }
@@ -11561,10 +11723,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     flushLiftNotes();
     var dk = logDay(), ed = _qlEdit;
-    if (ed && ed.exId === exId) qlReplace(ed, w, r, rpe, notes, dk); else quickLogSet(exId, w, r, rpe, notes, dk);
+    if (ed && ed.exId === exId) qlReplace(ed, w, r, rpe, notes, dk, kind); else quickLogSet(exId, w, r, rpe, notes, dk, kind);
     _qlEdit = null; qlRenderDate();
     var label = QUICK_LOG_LIFTS[exId] || ex.name;
-    var msg = (ed ? 'Changed: ' : 'Logged: ') + label + ' ' + w + 'x' + r + (rpe != null ? ' @ RPE ' + rpe : '') + (dk !== todayKey() ? ' on ' + fmtRunDate(parseDateKey(dk)) : '');
+    var msg = (ed ? 'Changed: ' : 'Logged: ') + label + ' ' + (kind ? kindSetTxt({ k: kind.k, w: w, a: kind.a, r: r }) : w + 'x' + r) + (rpe != null ? ' @ RPE ' + rpe : '') + (dk !== todayKey() ? ' on ' + fmtRunDate(parseDateKey(dk)) : '');
     if (confirmEl) confirmEl.textContent = '✓ ' + msg;
     wEl.value = ''; rEl.value = ''; rpeEl.value = ''; notesEl.value = '';
     wEl.focus();
@@ -11610,7 +11772,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     host.innerHTML = recent.map(function(item) {
       var e = item.entry;
       var label = QUICK_LOG_LIFTS[item.exId] || (EX_BY_ID[item.exId] && EX_BY_ID[item.exId].name) || item.exId;
-      var line = quickLogFriendlyDate(e.d) + ' · ' + quickLogEscape(label) + ' ' + e.weight + 'x' + e.reps
+      var line = quickLogFriendlyDate(e.d) + ' · ' + quickLogEscape(label) + ' ' + (kindEntryTxt(e) || e.weight + 'x' + e.reps)
         + (e.rpe != null ? ' @ RPE ' + e.rpe : '');
       var notesLine = e.notes ? '<div class="quicklog-recent-notes">' + quickLogEscape(e.notes) + '</div>' : '';
       var a = '\'' + paJs(item.exId) + '\',' + (+e.ts || 0);
@@ -11646,18 +11808,21 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (logDayOk(e.d)) setLogDay(e.d, 'ql');
     _qlEdit = { exId: exId, ts: ts }; qlRenderDate();
     var set = function(id, v) { var el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
-    set('qlWeight', e.weight); set('qlReps', e.reps); set('qlRpe', e.rpe); set('qlNotes', e.notes || '');
+    var k1 = e.k && e.s1 ? e.s1 : null;
+    set('qlWeight', k1 ? (k1.a > 0 ? -k1.a : k1.w > 0 ? k1.w : '') : e.weight); set('qlReps', e.reps); set('qlRpe', e.rpe); set('qlNotes', e.notes || '');
     var c = document.getElementById('quicklogConfirm'); if (c) c.textContent = 'Changing the set from ' + quickLogFriendlyDate(e.d) + '.';
     if (form && form.scrollIntoView) form.scrollIntoView({ block: 'start' });
   }
-  function qlReplace(ed, w, r, rpe, notes, dk) {
+  function qlReplace(ed, w, r, rpe, notes, dk, kind) {
     syncFromDisk(); autoBackupOnce();
-    var i = qlFind(ed.exId, ed.ts); if (i < 0) return quickLogSet(ed.exId, w, r, rpe, notes, dk);
+    var i = qlFind(ed.exId, ed.ts); if (i < 0) return quickLogSet(ed.exId, w, r, rpe, notes, dk, kind);
     var e = sessions[ed.exId][i], k = dk < todayKey() ? dk : todayKey();
     e.d = k; e.week = k === todayKey() ? currentTrainWeek : trainWeekOfDate(k); e.weight = w; e.reps = r;
     var qd = k === todayKey() ? todayDayId() : qlDayOn(k); if (qd) e.day = qd; else delete e.day;
     if (rpe != null) e.rpe = rpe; else delete e.rpe;
     if (notes) e.notes = notes; else delete e.notes;
+    if (kind && kind.k) { e.s1 = { w: w > 0 ? w : 0, r: r, k: kind.k }; if (kind.a > 0) e.s1.a = kind.a; e.weight = 0; e.k = kind.k; }
+    else if (e.k) { delete e.k; delete e.s1; }
     qlAfterChange();
     return e;
   }
@@ -13502,7 +13667,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
       sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned },
-      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx,
+      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
       quick: { sessions: quickSessions, minutes: quickMinutes },
@@ -13601,6 +13766,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
           try { localStorage.setItem(BW_BAND_KEY, JSON.stringify(bwBand)); } catch(e) {}
         }
         if (data.profile && typeof data.profile === 'object') { userProfile = data.profile; persistUserProfile(); }
+        //  8.58: absent on older backups, which leaves every lift on its default.
+        if (data.logTypes && data.logTypes.t && typeof data.logTypes.t === 'object') {
+          Object.keys(data.logTypes.t).forEach(function(k) { var t = data.logTypes.t[k]; if (LOG_TYPES.indexOf(t) !== -1 && k.length <= 80 && !logTypes[k]) logTypes[k] = t; });
+          persistLogTypes();
+        }
         if (Array.isArray(data.favEx)) { favEx = data.favEx.filter(function(x) { return typeof x === 'string'; }); persistFavEx(); }
         if (data.weekMoves && typeof data.weekMoves === 'object') { weekMoves = data.weekMoves; }
         if (data.shortDays && typeof data.shortDays === 'object') { shortDays = data.shortDays; }
@@ -13729,6 +13899,18 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
 
   function progressCardHTML(ex, hist, earliestByExId) {
+    var head = '<div class="prog-card">'
+      + '<div class="prog-card-header"><div class="prog-card-lift" style="font-size:var(--fs-4)">' + ex.name + '</div>'
+      + '<span class="badge" style="background:rgba(var(--ink-rgb),0.12);color:var(--accent);border:1px solid rgba(var(--ink-rgb),0.28);margin-left:auto">' + (DAY_LABELS[ex.day] || '') + '</span></div>';
+    //  8.58: a bodyweight or timed session is compared on reps or seconds only.
+    if (hist.length && hist[hist.length - 1].k) {
+      var kl = hist[hist.length - 1], kp = null, ku = kl.k === 't' ? ' sec' : ' reps';
+      for (var ki = hist.length - 2; ki >= 0; ki--) if (hist[ki] && hist[ki].k === kl.k) { kp = hist[ki]; break; }
+      var dr = kp ? (kl.reps || 0) - (kp.reps || 0) : null;
+      return head + progRow('Last time', kindEntryTxt(kl), kp ? (dr > 0 ? 'Up ' + dr + ku + ' from last time.' : dr < 0 ? 'Down ' + (-dr) + ku + ' from last time.' : 'Same as last time.') : 'First time logging this.', true) + '</div>';
+    }
+    hist = hist.filter(function(e) { return e && !e.k; });
+    if (!hist.length) return '';
     var latest = hist[hist.length - 1];
     var prev = hist.length > 1 ? hist[hist.length - 2] : null;
     var rows = '';
@@ -14279,10 +14461,22 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var MUSCLE_PICKS = CX_GROUPS;
   var _musclePick = {};
   function musclePickHTML(key) {
-    return '<p class="cx-say" id="cxsay-' + key + '" role="status"></p><div class="muscle-pick" role="group" aria-label="Muscle group" id="mp-' + key + '"><span class="log-inline-label">Muscle group</span><div class="muscle-pick-row">'
+    return '<p class="cx-say" id="cxsay-' + key + '" role="status"></p><div class="muscle-pick" role="group" aria-label="Muscle group" id="mp-' + key + '"><span class="log-inline-label">How you log it</span>' + ltPickHTML(key) + '<span class="log-inline-label">Muscle group</span><div class="muscle-pick-row">'
       + MUSCLE_PICKS.map(function(m) { var on = _musclePick[key] === m[0];
         return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-k="' + key + '" data-m="' + m[0] + '" onclick="pickMuscle(this.dataset.k, this.dataset.m)">' + m[1] + '</button>'; }).join('')
       + '</div></div>';
+  }
+  //  8.58: the log type of a new exercise, asked with its group. Weighted unless picked.
+  var _ltPick = {};
+  function ltPickHTML(key) {
+    var cur = _ltPick[key] || 'weighted';
+    return '<div class="pa-lt cx-lt" role="group" aria-label="Log type" id="lt-' + key + '">' + LOG_TYPES.map(function(t) { var on = t === cur;
+      return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-k="' + key + '" data-t="' + t + '" onclick="pickLt(this.dataset.k,this.dataset.t)">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('') + '</div>';
+  }
+  function pickLt(key, t) {
+    _ltPick[key] = t;
+    var host = document.getElementById('lt-' + key);
+    if (host) host.querySelectorAll('button').forEach(function(b) { var on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   function pickMuscle(key, m) {
     _musclePick[key] = _musclePick[key] === m ? null : m;
@@ -14290,10 +14484,10 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (host) host.querySelectorAll('button').forEach(function(b) { var on = b.dataset.m === _musclePick[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   //  A typed exercise that lives outside any plan day ("any" group).
-  function addAnyDayExercise(name, group, lo, hi) {
+  function addAnyDayExercise(name, group, lo, hi, lt) {
     //  A muscle id (older callers, backups) maps to its group and stays the record's muscle.
     var mus = MUSCLE_GROUP[group] ? group : null;
-    var e = cxRemember(name, mus ? MUSCLE_GROUP[group] : group);
+    var e = cxRemember(name, mus ? MUSCLE_GROUP[group] : group, lt);
     if (!e) return null;
     //  Also kept as an any day record, as before 8.55, so older builds see it.
     if (!(customEx.any || []).some(function(r) { return r && r.id === e.id; })) {
@@ -14468,7 +14662,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var name = nEl ? nEl.value : '';
     if (!String(name).trim()) { if (hint) hint.textContent = 'Give it a name first.'; if (nEl) nEl.focus(); return; }
     if (!cxFind(name) && !_musclePick.op) { if (hint) hint.textContent = 'Tap its muscle group.'; return; }
-    var id = addAnyDayExercise(name, _musclePick.op);
+    var id = addAnyDayExercise(name, _musclePick.op, null, null, _ltPick.op); _ltPick.op = null;
     _musclePick.op = null;
     if (id) opPick(id);
   }
@@ -14531,7 +14725,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var r = document.getElementById('freeRecent');
     if (r) r.innerHTML = rec.length ? rec.map(function(x) {
       return '<button type="button" class="ex-result" data-id="' + x.ex.id + '" onclick="freePick(this.dataset.id)">' + styleEsc(activeVariant(x.ex))
-        + '<span class="ex-result-m">' + (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps') + ', ' + shortDate(x.e.d) + '</span></button>';
+        + '<span class="ex-result-m">' + (kindEntryTxt(x.e) || (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps')) + ', ' + shortDate(x.e.d) + '</span></button>';
     }).join('') : '<div class="panel-meta">Nothing logged yet. Find an exercise above.</div>';
   }
   function freeSearch(v) {
@@ -14551,7 +14745,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var name = nEl ? nEl.value : '';
     if (!String(name).trim()) { if (hint) hint.textContent = 'Give it a name first.'; if (nEl) nEl.focus(); return; }
     if (!cxFind(name) && !_musclePick.free) { if (hint) hint.textContent = 'Tap its muscle group.'; return; }
-    var id = addAnyDayExercise(name, _musclePick.free);
+    var id = addAnyDayExercise(name, _musclePick.free, null, null, _ltPick.free); _ltPick.free = null;
     _musclePick.free = null;
     if (nEl) nEl.value = '';
     if (hint) hint.textContent = '';
@@ -14591,9 +14785,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var chg = prev ? last.weight - prev.weight : null;
     var row = function(k, v) { return '<div class="prog-stat"><span class="prog-stat-k">' + k + '</span><span class="prog-stat-v">' + v + '</span></div>'; };
     return '<div class="prog-stats">'
-      + row('Best', fmtNum(wNum(best.weight)) + ' ' + wLb() + ' × ' + (best.reps || 0) + ', ' + shortDate(best.d))
-      + row('Last time', fmtNum(wNum(last.weight)) + ' ' + wLb() + ' × ' + (last.reps || 0) + ', ' + shortDate(last.d))
-      + (chg == null ? '' : row('Since last session', chg > 0 ? '+' + fmtNum(wNum(chg)) + ' ' + wLb() : chg < 0 ? fmtNum(wNum(-chg)) + ' ' + wLb() + ' lighter' : 'Same weight'))
+      + row('Best', (kindEntryTxt(best) || fmtNum(wNum(best.weight)) + ' ' + wLb() + ' × ' + (best.reps || 0)) + ', ' + shortDate(best.d))
+      + row('Last time', (kindEntryTxt(last) || fmtNum(wNum(last.weight)) + ' ' + wLb() + ' × ' + (last.reps || 0)) + ', ' + shortDate(last.d))
+      + (chg == null || last.k || (prev && prev.k) ? '' : row('Since last session', chg > 0 ? '+' + fmtNum(wNum(chg)) + ' ' + wLb() : chg < 0 ? fmtNum(wNum(-chg)) + ' ' + wLb() + ' lighter' : 'Same weight'))
       + '</div><div class="prog-suggest">' + nextSuggestion(ex, liftEntries(id, true)) + '</div>';
   }
   //  The smallest delete: one past entry, a plain confirm, then every total
@@ -14604,7 +14798,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!e || e.d !== d) { idx = -1; for (var i = h.length - 1; i >= 0; i--) if (h[i] && h[i].d === d) { idx = i; break; } e = h[idx]; }
     if (!e) return;
     var ex = EX_BY_ID[exId];
-    if (!confirm('Delete ' + (ex ? activeVariant(ex) : 'this lift') + ' on ' + shortDate(e.d) + ', ' + fmtNum(wNum(e.weight || 0)) + ' ' + wLb() + ' × ' + (e.reps || 0) + '? This cannot be undone.')) return;
+    if (!confirm('Delete ' + (ex ? activeVariant(ex) : 'this lift') + ' on ' + shortDate(e.d) + ', ' + (kindEntryTxt(e) || fmtNum(wNum(e.weight || 0)) + ' ' + wLb() + ' × ' + (e.reps || 0)) + '? This cannot be undone.')) return;
     autoBackupOnce();
     h.splice(idx, 1);
     if (!h.length) delete sessions[exId];
@@ -14905,7 +15099,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!host) return;
     var q = String(v || '').replace(/[<>]/g, '').trim(), k = normName(q), html = '';
     if (_sheetNew) {
-      host.innerHTML = '<div class="ex-sheet-new">Muscle group for <strong>' + styleEsc(_sheetNew) + '</strong></div>'
+      host.innerHTML = '<div class="ex-sheet-new">How you log <strong>' + styleEsc(_sheetNew) + '</strong></div>' + ltPickHTML('sheet')
+        + '<div class="ex-sheet-new">Muscle group</div>'
         + '<div class="muscle-pick-row" role="group" aria-label="Muscle group">' + MUSCLE_PICKS.map(function(m) {
           return '<button type="button" class="liftdays-btn" data-m="' + m[0] + '" onclick="exSheetMuscle(this.dataset.m)">' + m[1] + '</button>'; }).join('') + '</div>'
         + '<button type="button" class="today-link" onclick="_sheetNew=null;renderExSheet(document.getElementById(\'exSheetQ\').value)">Back to search</button>';
@@ -14915,7 +15110,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       var rec = freeRecents(12);
       html = rec.length ? '<div class="ex-sheet-label">Recent</div>' + rec.map(function(x) {
         return '<button type="button" class="ex-row" data-id="' + x.ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(activeVariant(x.ex)) + '</span>'
-          + '<span class="ex-row-m">' + (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps') + '</span></button>';
+          + '<span class="ex-row-m">' + (kindEntryTxt(x.e) || (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps')) + '</span></button>';
       }).join('') : '<div class="panel-meta">Type to search every exercise.</div>';
     } else {
       var res = exerciseSearch(q, 40), exact = res.some(function(ex) { return normName(ex.name) === k; });
@@ -14934,7 +15129,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   function exSheetMuscle(m) {
     if (!_sheetNew || !CX_GROUP_MUSCLE.hasOwnProperty(m)) return;
-    var id = addAnyDayExercise(_sheetNew, m);
+    var id = addAnyDayExercise(_sheetNew, m, null, null, _ltPick.sheet); _ltPick.sheet = null;
     _sheetNew = null;
     if (id) exSheetPick(id);
   }
@@ -18459,7 +18654,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
         var rows = l.slice().reverse();
         var hAll = sessions[_progEx] || [];
         html += progTable(['Date', 'Top set', 'Sets', '<span class="sr-only">Delete</span>'], (_progMore ? rows : rows.slice(0, 5)).map(function(e) {
-          return [e._blk ? shortDate(e.d) : '<button type="button" class="prog-day" aria-label="View workout of ' + shortDate(e.d) + '" onclick="wsumOpen({ date: \'' + e.d + '\' })">' + shortDate(e.d) + '</button>', wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
+          return [e._blk ? shortDate(e.d) : '<button type="button" class="prog-day" aria-label="View workout of ' + shortDate(e.d) + '" onclick="wsumOpen({ date: \'' + e.d + '\' })">' + shortDate(e.d) + '</button>', kindEntryTxt(e) || wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
             e._blk ? '<span class="prog-blk">Block ' + e._blk + '</span>'
             : '<button type="button" class="prog-del" aria-label="Delete ' + shortDate(e.d) + ' entry" onclick="deleteLiftEntry(\'' + _progEx + '\',' + hAll.indexOf(e) + ',\'' + e.d + '\')">Delete</button>'];
         }), rows.length);
@@ -18725,6 +18920,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     loadVariants();
     loadHiddenEx();
     loadFavEx();
+    loadLogTypes();
     loadUserProfile();
     loadLifeHappens();
     loadAdvanced();
@@ -20042,7 +20238,16 @@ function paSeed(ex, slot) {
   if (!isDeloadWeek(currentTrainWeek) && lastW && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) planW = 0;
   var w0 = lg ? lg.w : ps && ps.w ? ps.w : planW ? planW : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
-  PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0];
+  PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0]; PA.assist = 0;
+  //  8.58: bodyweight and timed sets start from what was logged, else the reps first target. No weight is guessed.
+  if (logTypeOf(ex) !== 'weighted') {
+    var bt = effectiveTarget(ex, hist), lgk = lg && lg.k ? lg : null;
+    PA.wLb = lg ? (lg.w > 0 ? lg.w : 0) : (bt.weight > 0 ? bt.weight : 0);
+    PA.assist = lgk && lgk.a > 0 ? lgk.a : 0;
+    PA.r = lg ? lg.r : (bt.reps > 0 ? bt.reps : ex.repRange[0]);
+    PA.plan = 0; PA.key = ex.id + '|' + slot + '|' + currentTrainWeek; PA.draft = false;
+    return;
+  }
   //  Normal week: the card keeps the last logged weight, and a small Plan line shows the prescription beside it.
   PA.plan = !lg && !planW && planShown > 0 && planShown !== PA.wLb ? planShown : 0;
   PA.key = ex.id + '|' + slot + '|' + currentTrainWeek;
@@ -20064,7 +20269,7 @@ function paSoon() {
 }
 function paCk() { return '<span class="pa-ck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>'; }
 function paTarget(ex) { return effectiveTarget(ex, getHistory(ex.id)); }
-function paSetTxt(lg, ex) { return lg.w > 0 ? wNum(lg.w) + ' ' + wLbs() + ' x ' + lg.r : lg.r + ' ' + (ex.unit || 'reps'); }
+function paSetTxt(lg, ex) { var kt = kindSetTxt(lg); if (kt) return kt; return lg.w > 0 ? wNum(lg.w) + ' ' + wLbs() + ' x ' + lg.r : lg.r + ' ' + (ex.unit || 'reps'); }
 function paMovesText(list) {
   var m = paMoves(list).split(' + ').filter(Boolean);
   return m.length > 1 ? m.slice(0, -1).join(', ') + ' and ' + m[m.length - 1] : (m[0] || '');
@@ -20124,13 +20329,13 @@ function renderPlanActive() {
   var liftHTML = function(x) {
     var r = document.getElementById('row-' + x.id); if (r) r.classList.add('pa-listed');
     if (paOpenSlot(x)) return '<button type="button" class="pa-lift-done pa-lift-next" onclick="paPickEx(\'' + paJs(x.id) + '\')" aria-label="' + paEsc(activeVariant(x)) + ', ' + shownSets(x.id) + ' sets. Open this lift">'
-      + '<span class="pa-ck" aria-hidden="true"></span><span class="t"><b>' + paEsc(activeVariant(x)) + '</b><span class="d">' + shownSets(x.id) + ' sets · ' + paRange(x) + ' ' + paEsc(x.unit || 'reps') + '</span></span></button>';
+      + '<span class="pa-ck" aria-hidden="true"></span><span class="t"><b>' + paEsc(activeVariant(x)) + '</b><span class="d">' + shownSets(x.id) + ' sets · ' + paRange(x) + ' ' + paEsc(logTypeOf(x) === 'timed' ? 'sec' : (x.unit || 'reps')) + '</span></span></button>';
     return finOne(x);
   };
   var finOne = function(x) {
     var n = shownSets(x.id), done = [];
-    for (var i = 1; i <= n; i++) { var lg = paLoggedSet(x, 's' + i); if (lg) done.push(lg.w > 0 ? wNum(lg.w) + ' x ' + lg.r : String(lg.r)); }
-    quickSetsOn(day, x.id).forEach(function(q) { done.push(q.w > 0 ? wNum(q.w) + ' x ' + q.r : String(q.r)); });
+    for (var i = 1; i <= n; i++) { var lg = paLoggedSet(x, 's' + i); if (lg) done.push(kindSetTxt(lg) || (lg.w > 0 ? wNum(lg.w) + ' x ' + lg.r : String(lg.r))); }
+    quickSetsOn(day, x.id).forEach(function(q) { done.push(kindSetTxt(q) || (q.w > 0 ? wNum(q.w) + ' x ' + q.r : String(q.r))); });
     if (b.added && b.added[x.id]) n = done.length;
     var r = document.getElementById('row-' + x.id); if (r) r.classList.add('pa-fin');
     return '<button type="button" class="pa-lift-done" onclick="paPickEx(\'' + paJs(x.id) + '\')" aria-label="' + paEsc(activeVariant(x)) + ', done, ' + done.length + ' of ' + n + ' sets. Change a set">'
@@ -20156,15 +20361,21 @@ function renderPlanActive() {
   //  An empty weight seeds again, so a start that loads after the card (maxes, a reopened day) still fills it.
   if (PA.key !== ex.id + '|' + slot + '|' + currentTrainWeek || (!(PA.wLb > 0) && !PA.draft)) paSeed(ex, slot);
   var hist = getHistory(ex.id), prevRef = movementPrevEntry(hist, currentTrainWeek, ex);
-  var unit = ex.unit || 'reps';
-  var noLoad = weightOptional(ex) && !(PA.wLb > 0);
+  var lt = logTypeOf(ex), unit = lt === 'timed' ? 'sec' : (ex.unit || 'reps');
+  var noLoad = lt === 'weighted' && weightOptional(ex) && !(PA.wLb > 0);
   var qs = quickSetsOn(day, ex.id), isAdd = !!(b.added && b.added[ex.id]);
-  var sub = (isAdd ? 'Added to this day · ' : '') + (qs.length ? 'Single sets ' + qs.map(function(x) { return paSetTxt(x, ex); }).join(', ') + ' · ' : '') + (prevRef && prevRef.reps ? 'Last time ' + (prevRef.weight > 0 ? wNum(prevRef.weight) + ' x ' : '') + prevRef.reps : (activeVariant(ex) !== ex.name && !paLoggedSet(ex, 's1') ? paTarget(ex).msg.replace(/\.$/, '') : 'First time on this lift')) + ' · target ' + paRange(ex) + ' ' + unit;
+  var sub = (isAdd ? 'Added to this day · ' : '') + (qs.length ? 'Single sets ' + qs.map(function(x) { return paSetTxt(x, ex); }).join(', ') + ' · ' : '') + (prevRef && prevRef.reps ? 'Last time ' + (kindEntryTxt(prevRef) || ((prevRef.weight > 0 ? wNum(prevRef.weight) + ' x ' : '') + prevRef.reps)) : (activeVariant(ex) !== ex.name && !paLoggedSet(ex, 's1') ? paTarget(ex).msg.replace(/\.$/, '') : 'First time on this lift')) + ' · target ' + paRange(ex) + ' ' + unit;
   var isLogged = !!paLoggedSet(ex, slot);
-  var wBox = noLoad
+  //  8.58: one tap BW logs the set with no load, on weighted and bodyweight lifts.
+  var bwBtn = lt === 'timed' ? '' : '<button type="button" class="pa-bwbtn" id="paBW" onclick="paLogBW()" aria-label="Log set ' + n + ' at body weight, no load">BW</button>';
+  var wBox = lt === 'bodyweight'
+    ? '<div class="pa-box pa-addw"><input class="pa-in" id="paW" type="text" inputmode="text" autocomplete="off" placeholder="0" value="' + (PA.assist > 0 ? '-' + wNum(PA.assist) : PA.wLb > 0 ? wNum(PA.wLb) : '') + '" aria-label="Added weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '. Minus for assisted" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,-]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">'
+      + '<span class="pa-lab" aria-hidden="true">Added weight</span>' + bwBtn
+      + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Less added weight" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="More added weight" onclick="paStep(\'w\',1)">+</button></div></div>'
+    : noLoad
     ? '<div class="pa-box pa-bw"><span class="pa-bwt">Body weight</span></div>'
     : '<div class="pa-box"><input class="pa-in" id="paW" type="text" inputmode="decimal" autocomplete="off" value="' + wNum(PA.wLb) + '" aria-label="Weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">'
-      + '<span class="pa-lab" aria-hidden="true">' + wLbs() + '</span>'
+      + '<span class="pa-lab" aria-hidden="true">' + (lt === 'timed' ? 'Weight, optional' : wLbs()) + '</span>' + bwBtn
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Lighter" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="Heavier" onclick="paStep(\'w\',1)">+</button></div></div>';
   var rBox = '<div class="pa-box"><input class="pa-in" id="paR" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + PA.r + '" aria-label="' + paEsc(unit) + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length)paSet(\'r\',this.value)" onchange="paSet(\'r\',this.value)">'
       + '<span class="pa-lab" aria-hidden="true">' + paEsc(unit) + '</span>'
@@ -20181,7 +20392,7 @@ function renderPlanActive() {
     var s = 's' + i, lg = paLoggedSet(ex, s);
     if (s === slot) { rows += frame; continue; }
     if (lg) rows += '<button type="button" class="pa-set done' + (PA.flash === s ? ' pa-flash' : '') + '" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', ' + paSetTxt(lg, ex) + ', done. Change this set">' + paCk() + '<span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + paSetTxt(lg, ex) + '</span></button>';
-    else rows += '<button type="button" class="pa-set next" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', next. Go to this set"><span class="pa-ck" aria-hidden="true"></span><span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + (PA.wLb > 0 ? wNum(PA.wLb) + ' ' + wLbs() + easyTagHTML() + ' · ' : '') + paRange(ex) + ' ' + unit + '</span></button>';
+    else rows += '<button type="button" class="pa-set next" onclick="paPick(\'' + s + '\')" aria-label="Set ' + i + ', next. Go to this set"><span class="pa-ck" aria-hidden="true"></span><span aria-hidden="true">Set ' + i + '</span><span class="r" aria-hidden="true">' + (lt === 'bodyweight' ? 'BW · ' : PA.wLb > 0 ? wNum(PA.wLb) + ' ' + wLbs() + easyTagHTML() + ' · ' : '') + paRange(ex) + ' ' + unit + '</span></button>';
   }
   var wuWork = PA.wLb > 0 ? PA.wLb : (paTarget(ex).weight || 0);
   var wuPlan = warmupFirst(ex, paList(day)) ? warmupPlan(ex, wuWork, PA.r || paTarget(ex).reps || 0) : [];
@@ -20202,6 +20413,8 @@ function renderPlanActive() {
   var html = head + '<div class="pa-body">' + finHTML
     + '<section class="pa-card" aria-labelledby="paName">'
     + '<h3 class="pa-name" id="paName">' + paEsc(activeVariant(ex)) + '</h3>'
+    + '<div class="pa-lt" role="group" aria-label="Log type">' + LOG_TYPES.map(function(t) { var on = t === lt;
+        return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-t="' + t + '" onclick="setLogType(\'' + paJs(ex.id) + '\',this.dataset.t)">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('') + '</div>'
     + '<p class="pa-sub">' + sub + '</p>'
     + '<div class="pa-sets">' + rows + '</div>'
     + '<div class="pa-links">'
@@ -20234,8 +20447,13 @@ function paAfterPlace(h, row) {
 }
 function paStep(k, dir) {
   PA.draft = true;
-  if (k === 'r') PA.r = Math.max(1, Math.min(100, (PA.r || 0) + dir));
-  else {
+  var lt = logTypeOf(EX_BY_ID[PA.ex]);
+  if (k === 'r') PA.r = lt === 'timed' ? Math.max(5, Math.min(3600, (PA.r || 0) + dir * 5)) : Math.max(1, Math.min(100, (PA.r || 0) + dir));
+  else if (lt === 'bodyweight') {
+    //  Below zero is assistance.
+    var st = wUnit() === 'kg' ? 2.5 : 5, cu = wNum(PA.wLb || 0) - wNum(PA.assist || 0), nx = Math.round((cu + dir * st) / st) * st;
+    if (nx < 0) { PA.assist = wToLb(-nx); PA.wLb = 0; } else { PA.assist = 0; PA.wLb = wToLb(nx); }
+  } else {
     var step = wUnit() === 'kg' ? 2.5 : 5, cur = wNum(PA.wLb || 0);
     var next = Math.max(0, Math.round((cur + dir * step) / step) * step);
     PA.wLb = wToLb(next);
@@ -20252,8 +20470,17 @@ function paSet(k, v) {
   PA.draft = true;
   var n = parseFloat(String(v).replace(',', '.')), msg = '';
   var inp = document.getElementById(k === 'r' ? 'paR' : 'paW');
-  if (k === 'r') { if (isFinite(n) && n >= 1 && n <= 100) PA.r = Math.round(n); else msg = 'Enter a number from 1 to 100.'; }
-  else {
+  var lt = logTypeOf(EX_BY_ID[PA.ex]), rmax = lt === 'timed' ? 3600 : 100;
+  if (k === 'r') { if (isFinite(n) && n >= 1 && n <= rmax) PA.r = Math.round(n); else msg = 'Enter a number from 1 to ' + rmax + '.'; }
+  else if (lt === 'bodyweight') {
+    var mx = wUnit() === 'kg' ? 300 : 600;
+    if (!String(v).trim()) { PA.wLb = 0; PA.assist = 0; }
+    else if (isFinite(n) && n >= -mx && n <= mx) { if (n < 0) { PA.assist = wToLb(-n); PA.wLb = 0; } else { PA.assist = 0; PA.wLb = wToLb(n); } }
+    else msg = 'Enter added weight from minus ' + mx + ' to ' + mx + ' ' + wLb() + '.';
+    if (inp) inp.value = PA.assist > 0 ? '-' + wNum(PA.assist) : PA.wLb > 0 ? wNum(PA.wLb) : '';
+    var mm = document.getElementById('paMsg'); if (mm) mm.textContent = msg;
+    PA.html = null; return;
+  } else {
     var max = wUnit() === 'kg' ? 900 : 2000;
     if (isFinite(n) && n >= 0 && n <= max) PA.wLb = wToLb(n); else msg = 'Enter a weight from 0 to ' + max + ' ' + wLb() + '.';
   }
@@ -20293,8 +20520,22 @@ function paLog() {
   var ex = EX_BY_ID[PA.ex], slot = PA.slot;
   if (!ex || !slot) return;
   var wEl = document.getElementById(slot + 'w-' + ex.id), rEl = document.getElementById(slot + 'r-' + ex.id);
-  var r = PA.r, w = PA.wLb;
-  if (!(r > 0)) { PA.msg = 'Enter how many you did.'; renderPlanActive(); return; }
+  var r = PA.r, w = PA.wLb, lt = logTypeOf(ex), bwNow = PA.bwNow; PA.bwNow = false;
+  if (!(r > 0)) { PA.msg = lt === 'timed' ? 'Enter how many seconds.' : 'Enter how many you did.'; renderPlanActive(); return; }
+  //  8.58: the kind of this set. BW logs it with no load on any lift.
+  if (bwNow) { _setKind[ex.id + '|' + slot] = { k: 'b' }; w = 0; }
+  else if (lt === 'bodyweight') { _setKind[ex.id + '|' + slot] = { k: 'b', a: PA.assist > 0 ? PA.assist : 0 }; if (PA.assist > 0) w = 0; }
+  else if (lt === 'timed') _setKind[ex.id + '|' + slot] = { k: 't' };
+  else delete _setKind[ex.id + '|' + slot];
+  if (_setKind[ex.id + '|' + slot]) { var wE = document.getElementById(slot + 'w-' + ex.id), rE = document.getElementById(slot + 'r-' + ex.id);
+    if (wE && rE) { wE.value = w > 0 ? w : ''; wE.dataset.dirty = 1; rE.value = r; clearTimeout(_autoSaveT[ex.id]); autoSaveExercise(ex.id, true);
+      if (!slotLogged(ex, slot)) { PA.msg = setNotSavedMsg(); renderPlanActive(); return; }
+      try { markDoneBtn(ex.id, slot, true); renderLiftRowState(ex); } catch(e) {}
+      PA.flash = slot; var nx0 = paOpenSlot(ex);
+      if (nx0) PA.slot = nx0; else { PA.ex = null; PA.slot = null; PA.details = false; PA.warm = false; }
+      PA.key = null; renderPlanActive();
+      var lb0 = document.getElementById('paLogBtn') || document.getElementById('paFinishBtn'); if (lb0) lb0.focus();
+      return; } }
   if (!(w > 0) && !weightOptional(ex)) { PA.msg = 'Enter the weight you used.'; renderPlanActive(); return; }
   if (!wEl || !rEl) { PA.msg = 'This lift is not on the Lift screen right now.'; renderPlanActive(); return; }
   wEl.value = w > 0 ? w : ''; wEl.dataset.dirty = 1; rEl.value = r;
@@ -20312,6 +20553,7 @@ function paLog() {
   var lb = document.getElementById('paLogBtn') || document.getElementById('paFinishBtn'); if (lb) lb.focus();
   if (!nx) { var ph = document.getElementById('planActive'); if (ph) try { ph.scrollIntoView({ block: 'start' }); } catch(e) {} }
 }
+function paLogBW() { PA.bwNow = true; paLog(); }
 var _paUndo = null, _paUndoT = null;
 function paDelete() {
   var ex = EX_BY_ID[PA.ex], slot = PA.slot;
@@ -20320,7 +20562,7 @@ function paDelete() {
   if (!lg) return;
   var wEl = document.getElementById(slot + 'w-' + ex.id), rEl = document.getElementById(slot + 'r-' + ex.id);
   if (!wEl || !rEl) return;
-  _paUndo = { ex: ex.id, slot: slot, w: lg.w, r: lg.r };
+  _paUndo = { ex: ex.id, slot: slot, w: lg.w, r: lg.r, k: lg.k || null, a: lg.a || 0 };
   wEl.value = ''; rEl.value = ''; delete wEl.dataset.dirty;
   clearTimeout(_autoSaveT[ex.id]);
   autoSaveExercise(ex.id, false);
@@ -20343,6 +20585,7 @@ function paUndoDelete() {
   var wEl = document.getElementById(u.slot + 'w-' + ex.id), rEl = document.getElementById(u.slot + 'r-' + ex.id);
   if (!wEl || !rEl) return;
   wEl.value = u.w > 0 ? u.w : ''; rEl.value = u.r;
+  if (u.k) _setKind[ex.id + '|' + u.slot] = { k: u.k, a: u.a || 0 };
   clearTimeout(_autoSaveT[ex.id]);
   autoSaveExercise(ex.id, false);
   try { markDoneBtn(ex.id, u.slot, true); renderLiftRowState(ex); } catch(e) {}
@@ -20941,10 +21184,11 @@ function finDayOf(ex) {
 })();
 function finSets(e) {
   if (!e) return [];
-  if (e.quickLog) return e.reps > 0 ? [{ w: e.weight > 0 ? e.weight : 0, r: e.reps }] : [];
-  return ALL_SLOTS.map(function(k) { return normSet(e, e[k]); }).filter(Boolean).map(function(s) { return { w: s.w > 0 ? +s.w : 0, r: +s.r }; });
+  function kd(o, s) { if (s && s.k) { o.k = s.k; if (s.a > 0) o.a = +s.a; } return o; }
+  if (e.quickLog) return e.s1 && e.s1.k ? [kd({ w: e.s1.w > 0 ? +e.s1.w : 0, r: +e.s1.r }, e.s1)] : e.reps > 0 ? [{ w: e.weight > 0 ? e.weight : 0, r: e.reps }] : [];
+  return ALL_SLOTS.map(function(k) { return normSet(e, e[k]); }).filter(Boolean).map(function(s) { return kd({ w: s.w > 0 ? +s.w : 0, r: +s.r }, s); });
 }
-function finVol(sets) { return sets.reduce(function(t, s) { return t + s.w * s.r; }, 0); }
+function finVol(sets) { return sets.reduce(function(t, s) { return t + (s.k === 't' ? 0 : s.w * s.r); }, 0); }
 function finInt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function finW(lb) { return wNum(lb) + ' ' + wLb(); }
 //  Highlights from plain data so the rules are testable on their own.
@@ -21232,7 +21476,7 @@ function wsumOpen(o) {
   var d0 = parseDateKey(s.dates[0] || o.date || todayKey());
   var when = d0 ? PA_DOWS[mondayIndex(d0)] + ', ' + WS_MONTHS[d0.getMonth()] + ' ' + d0.getDate() : '';
   var title = s.day && SPLIT_DAYS[s.day] ? dayWorkoutName(s.day) : 'Workout';
-  var setRow = function(x, i, tag) { return '<li><span class="wsum-n">' + (i + 1) + '</span><span>' + (x.w > 0 ? wNum(x.w) + ' ' + wLb() : 'Body weight') + ' × ' + x.r + '</span>' + (tag ? '<span class="wsum-tag">' + tag + '</span>' : '') + '</li>'; };
+  var setRow = function(x, i, tag) { return '<li><span class="wsum-n">' + (i + 1) + '</span><span>' + (kindSetTxt(x) || (x.w > 0 ? wNum(x.w) + ' ' + wLb() : 'Body weight') + ' × ' + x.r) + '</span>' + (tag ? '<span class="wsum-tag">' + tag + '</span>' : '') + '</li>'; };
   var body = !s.items.length ? '<p class="wsum-empty">Nothing logged this day.</p>'
     : s.items.map(function(it) {
         return '<section class="wsum-lift"><h3>' + paEsc(it.name) + '</h3><ol class="wsum-sets">'
@@ -21493,7 +21737,7 @@ function blockProposal(src) {
       var r0 = ex.repRange[0], best = null;
       (src[ex.id] || []).forEach(function(e) {
         if (!e || e.week == null || earlierPlan(e) || e.week < from || e.week > total - 1 || isDeloadWeek(e.week) || entryVariant(e, ex) !== ex.name) return;
-        finSets(e).forEach(function(st) { if (st.w > 0 && st.r >= r0 && (!best || st.w > best.w || (st.w === best.w && st.r > best.r))) best = { w: st.w, r: st.r, week: e.week }; });
+        finSets(e).forEach(function(st) { if (!st.k && st.w > 0 && st.r >= r0 && (!best || st.w > best.w || (st.w === best.w && st.r > best.r))) best = { w: st.w, r: st.r, week: e.week }; });
       });
       if (best) per.push({ id: ex.id, pct: ex.maxPct, w: best.w, r: best.r, week: best.week, implied: e1rm(best.w, best.r) / e1rm(1, r0) / ex.maxPct });
     });
