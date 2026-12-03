@@ -424,8 +424,14 @@ noThrow('restoring a backup with neither new key', function () {
 eq('older backup leaves everything at the 2-set default', ctx.setsFor(anExercise()), 2);
 
 section('11. Rep-range explanations — one per exercise, rendered on both paths');
-var allEx = ev('EXERCISES.map(function(e){return {id:e.id,tag:e.tag,range:e.repRange.join("-"),why:e.repWhy};})');
-eq('library holds 143 exercises (43 programmed, 67 library, 18 imported, 15 ours)', allEx.length, 143);
+var allEx = ev('EXERCISES.map(function(e){return {id:e.id,tag:e.tag,range:e.repRange.join("-"),why:e.repWhy,day:e.day};})');
+// 8.56: the mx library lifts share one sentence per rep range; the hand written 143 stay one of a kind.
+eq('library holds 400 exercises (143 hand written, 257 mx)', allEx.length, 400);
+eq('257 of them are the mx library', allEx.filter(function (e) { return e.day === 'mx'; }).length, 257);
+var mxWhy = allEx.filter(function (e) { return e.day === 'mx'; });
+ok('every mx lift has a repWhy', mxWhy.every(function (e) { return e.why && String(e.why).trim(); }));
+allEx = allEx.filter(function (e) { return e.day !== 'mx'; });
+eq('the hand written set is still 143', allEx.length, 143);
 eq('every exercise has a repWhy', allEx.filter(function (e) { return !e.why || !String(e.why).trim(); }).length, 0);
 var whys = allEx.map(function (e) { return e.why; });
 eq('no two exercises share the same sentence', new Set(whys).size, allEx.length);
