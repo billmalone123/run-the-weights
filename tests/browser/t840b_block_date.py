@@ -1,5 +1,5 @@
-"""8.40.1: the block card on the 8.39.1 date rule. Week 10 done at 70 percent of each day's lifts, and a workout
-in progress today comes before the block card."""
+"""8.40.1: the block card on the 8.39.1 date rule; 8.68: days logged from today on are done only with DONE. Week 10
+with DONE on each day, and a workout in progress today comes before the block card."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -8,16 +8,19 @@ def card(pg): return pg.evaluate("!!document.querySelector('#tbWork.tb-block #bl
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx, pg, errs = page(b, 390, 844, seed=False)
-    pg.evaluate(BS, {}); pg.reload(); pg.wait_for_timeout(1500); go(pg, 'today')
-    check('week 10 fully logged: block card shows', card(pg))
+    pg.evaluate(BS, {}); pg.reload(); pg.wait_for_timeout(1500)
+    #  DONE pressed on every week 10 day, as the user would.
+    pg.evaluate("(()=>{splitDayIds().forEach(d=>{const ds=[...new Set(Object.values(sessions).flat().filter(e=>e&&e.week===9&&e.day===d).map(e=>e.d))];ds.forEach(k=>finTimes[k+'|'+d]={f:2})});finSaveTimes()})()")
+    pg.reload(); pg.wait_for_timeout(1500); go(pg, 'today')
+    check('week 10 fully logged with DONE: block card shows', card(pg))
     # Drop one lift from every day of week 10: still at least 70 percent, still done.
     pg.evaluate("""(()=>{splitDayIds().forEach(d=>{const ex=buildSession(d,9).list.slice(-1)[0];sessions[ex.id]=(sessions[ex.id]||[]).filter(e=>!(e.week===9&&e.day===d))});saveSessions();})()""")
     pg.reload(); pg.wait_for_timeout(1500); go(pg, 'today')
-    check('one lift short a day (70 percent or more) still ends the block', pg.evaluate("blockEnded()") and card(pg))
-    # Half of one day: not done, so the block is not over while the week runs.
-    pg.evaluate("""(()=>{const d=splitDayIds()[0],l=buildSession(d,9).list;l.slice(0,Math.ceil(l.length/2)).forEach(ex=>{sessions[ex.id]=(sessions[ex.id]||[]).filter(e=>!(e.week===9&&e.day===d))});saveSessions();})()""")
+    check('one lift short a day, DONE pressed, still ends the block', pg.evaluate("blockEnded()") and card(pg))
+    # 8.68: a day dated today without DONE is not done, so the block is not over while the week runs.
+    pg.evaluate("(()=>{const d=splitDayIds().filter(d=>Object.values(sessions).flat().some(e=>e&&e.week===9&&e.day===d&&e.d>=todayKey()))[0];Object.keys(finTimes).filter(k=>k.endsWith('|'+d)).forEach(k=>delete finTimes[k]);finSaveTimes()})()")
     pg.reload(); pg.wait_for_timeout(1500); go(pg, 'today')
-    check('a day under 70 percent keeps the block open this week', not pg.evaluate("blockEnded()") and not card(pg), pg.evaluate("tbWork.innerText")[:80])
+    check('a day without DONE keeps the block open this week', not pg.evaluate("blockEnded()") and not card(pg), pg.evaluate("tbWork.innerText")[:80])
     ctx.close()
     # A workout logged in the last hours leads over the block card; Finish for today hands it back.
     ctx, pg, errs = page(b, 390, 844, seed=False)

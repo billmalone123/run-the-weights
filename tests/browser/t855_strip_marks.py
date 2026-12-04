@@ -46,10 +46,10 @@ with sync_playwright() as p:
             go(pg, 'training'); log_all(pg)
             c = cells(pg)
             check(L + ': a set on every lift but no DONE: still partial, no check anywhere', c[ri].startswith('part:') and not others_checked(pg, ri, start), c)
-            #  Today counts a day with 70 percent of its lifts logged as done (dayDoneOn, kept as it is) and moves
-            #  on, offering Reopen on its Done today line; the strip says partial. The user reopens it and taps DONE.
-            go(pg, 'today'); pg.click('#todayB .tb-doneday .tb-reopen'); pg.wait_for_timeout(400)
-            check(L + ': Today offered Reopen; still partial on the strip', state(pg, ri) == 'part', cells(pg))
+            #  8.68: sets alone never make a day done, so Today offers no Done today line; the user taps DONE.
+            go(pg, 'today')
+            check(L + ': no Done today line without DONE', not pg.query_selector('#todayB .tb-doneday'))
+            check(L + ': still partial on the strip', state(pg, ri) == 'part', cells(pg))
             go(pg, 'training'); pg.click('#paDoneBtn, #paFinishBtn'); pg.wait_for_timeout(300)
             check(L + ': DONE: check at once (strip behind the finish card)', pg.evaluate("(i)=>!!document.querySelectorAll('#tbStrip .wg-day')[i].querySelector('.wg-mark svg')||!!document.querySelectorAll('#weekGlance .wg-day')[i]?.querySelector('.wg-mark svg')", ri))
             pg.evaluate("finClose(true)")

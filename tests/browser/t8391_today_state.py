@@ -67,10 +67,13 @@ with sync_playwright() as p:
     pg.evaluate(LOG, ['chest', 2, 1]); pg.wait_for_timeout(300)
     check('a set after Start fresh is a new entry, nothing overwritten', pg.evaluate(COUNT) == n0 + 2 and pg.evaluate("Object.values(sessions).flat().filter(e=>e.d==='2026-11-23').length") == 5, pg.evaluate(COUNT))
     pg.evaluate(LOG, ['chest', 5, 1]); pg.wait_for_timeout(300)
-    #  Part D: Today still counts 70 percent as done and moves on; the strip waits for DONE or Finish.
+    #  8.68: 70 percent is not done; the card stays and the strip waits for DONE. DONE moves it on.
     check('5 of 7 lifts (70 percent): strip partial until DONE', pg.evaluate(STRIP).startswith('23:part'), pg.evaluate(STRIP))
-    check('done: the card moves on', 'CHEST + BACK' not in pg.evaluate("(document.querySelector('#tbWork .tb-day')||{}).textContent||''").upper(), card(pg))
-    check('done: the Done today line is present', pg.evaluate("[...document.querySelectorAll('#tbWork .tb-doneday')].some(e=>/^Done today: Chest \\+ Back\\./.test(e.textContent))"), card(pg))
+    check('8.68: 70 percent without DONE: the card stays on Chest + Back', 'CHEST + BACK' in pg.evaluate("(document.querySelector('#tbWork .tb-day')||{}).textContent||''").upper(), card(pg))
+    check('8.68: 70 percent without DONE: no Done today line', not pg.evaluate("[...document.querySelectorAll('#tbWork .tb-doneday')].length"), card(pg))
+    pg.evaluate("PA.day='chest';finDone();finClose(true)"); pg.wait_for_timeout(300); go(pg, 'today')
+    check('done: after DONE the card moves on', 'CHEST + BACK' not in pg.evaluate("(document.querySelector('#tbWork .tb-day')||{}).textContent||''").upper(), card(pg))
+    check('done: after DONE the Done today line is present', pg.evaluate("[...document.querySelectorAll('#tbWork .tb-doneday')].some(e=>/^Done today: Chest \\+ Back\\./.test(e.textContent))"), card(pg))
     check('volume and history include both sessions', pg.evaluate("Object.values(sessions).flat().filter(e=>e.d==='2026-11-23').length") == 8)
     check('no page errors', not errs, errs); ctx.close()
     # 3. An old partial from earlier today: 4 hours ago.

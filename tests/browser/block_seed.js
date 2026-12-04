@@ -21,6 +21,10 @@
   }
   Object.keys(o.bump || {}).forEach(id => { const b = o.bump[id], e = (s[id] || []).filter(x => x.week === b[0])[0]; if (e) { e.weight = b[1]; e.reps = b[2]; e.s1 = { w: b[1], r: b[2] }; } });
   localStorage.setItem('monk_sessions_v1', JSON.stringify(s));
+  //  8.68: these are finished workouts, so each day has DONE (f: 2), unless opts.noDone.
+  if (!o.noDone) { let ft = {}; try { ft = JSON.parse(localStorage.getItem('monk_session_times_v1')) || {}; } catch (e) {}
+    Object.values(s).forEach(l => l.forEach(e => { if (e.d && e.day) ft[e.d + '|' + e.day] = Object.assign({}, ft[e.d + '|' + e.day], { f: 2 }); }));
+    localStorage.setItem('monk_session_times_v1', JSON.stringify(ft)); }
   localStorage.setItem('monk_mode_maxes_v1', JSON.stringify(mx));
   localStorage.setItem('monk_mode_train_week_v1', String(last));
   return Object.keys(s).length;

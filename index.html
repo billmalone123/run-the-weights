@@ -5871,7 +5871,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.67</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.68</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -6080,6 +6080,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   var storageOK = true;
   function saveSessions() {
     _ltW = null;
+    try { doneRuleWrite(); } catch(e) {}
     var payload = JSON.stringify(sessions);
     try {
       localStorage.setItem(SESSIONS_KEY, payload);
@@ -19964,7 +19965,30 @@ function todayPlannedDay() {
 //  weekday in full, the choices saved for that date, and the sets logged on
 //  that date. Only weights carry over. Nothing here deletes or moves a set.
 var RECENT_HOURS = 3;      // a part logged workout leads Today only on its own date, this soon after its last set
-var DONE_FRACTION = 0.7;   // this share of a day's planned lifts logged counts the day as done
+var DONE_FRACTION = 0.7;   // 8.68: only for days logged before the DONE rule began on this device
+//  8.68: DONE (f: 2) is the only rule for a day logged on or after the date this
+//  build first ran here. Days logged before it keep the 70 percent rule, so old
+//  history and streaks read exactly as before. Nothing is rewritten.
+var DONE_RULE_KEY = 'monk_done_rule_v1', _doneSince = null;
+function doneRuleWrite() {
+  if (localStorage.getItem(DONE_RULE_KEY)) return;
+  _doneSince = todayKey();
+  try { localStorage.setItem(DONE_RULE_KEY, JSON.stringify({ v: 1, since: _doneSince })); } catch(e) {}
+}
+function doneRuleSince() {
+  if (_doneSince) return _doneSince;
+  try { var o = JSON.parse(localStorage.getItem(DONE_RULE_KEY)); if (o && /^\d{4}-\d{2}-\d{2}$/.test(o.since)) return (_doneSince = o.since); } catch(e) {}
+  //  Not stored yet: no set has been saved since this build arrived, so every logged day is older than today.
+  //  Only a save writes the date (doneRuleWrite), so viewing never adds a key.
+  return todayKey();
+}
+//  The latest date a day's own sets carry in a range, or null.
+function dayLastDate(dayId, w, from, to) {
+  var last = null;
+  Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && e.week === w && !e.quickLog && e.d && e.d >= from && e.d <= to && entryForDay(e, dayId) && (!last || e.d > last)) last = e.d; }); });
+  return last;
+}
+function oldRuleDone(p, last) { return !!last && last < doneRuleSince() && p.total > 0 && p.done >= Math.ceil(p.total * DONE_FRACTION - 1e-9); }
 var WEEK_ANCHOR_KEY = 'monk_week_anchor_v1';   // { week, monday }: the plan week picked for a calendar week
 var _weekNote = null, _noShort = null;
 function weekRangeKeys(w) { return [dateKeyOfRun(slotDate(w, 0)), dateKeyOfRun(slotDate(w, 6))]; }
@@ -19979,9 +20003,10 @@ function dayLiftsOn(dayId, w, from, to) {
 }
 function dayDoneOn(dayId, w, from, to) {
   if (dayReopened(dayId, from, to)) return false;
+  //  8.68: DONE is the only rule. Sets alone never make a day done, except days logged before the rule began.
   var p = dayLiftsOn(dayId, w, from, to);
-  if (p.total > 0 && p.done >= Math.ceil(p.total * DONE_FRACTION - 1e-9)) return true;
-  return p.done > 0 && finDoneTapped(dayId, from, to);
+  if (p.done > 0 && finDoneTapped(dayId, from, to)) return true;
+  return oldRuleDone(p, dayLastDate(dayId, w, from, to));
 }
 //  8.41: DONE on the workout screen stores f: 2 on that date and day. Finish
 //  for today and Reset this week store f: 1, which only stops a workout leading.
@@ -20852,7 +20877,7 @@ function renderTodayB() {
         partial = tpart && tpart.recent ? tpart.day : null;
         next = partial || take;
         if (!next && tp) {
-          if (tpart && tpart.day === tp) next = tp;
+          if (tpart && tpart.day === tp) { if (!(finRecToday(tp) || {}).f) next = tp; }   // 8.68: Finish for today hands Today on
           else if (!hasLogsForDay(tp, currentTrainWeek)) next = tp;
           else if (!hasLogsForDay(tp, currentTrainWeek, tk, tk)) early = dayLogDate(tp, currentTrainWeek, weekRangeKeys(currentTrainWeek)[0]);
         }
@@ -20959,7 +20984,9 @@ function wsTodayDay() {
   var tk = takenToday(), p = partialDayThisWeek(), tp = todayPlannedDay(), t = todayKey(), n = null;
   if (tk) return tk;
   if (p) return p;
-  if (tp && !dayDoneOn(tp, currentTrainWeek, t, t)) return tp;
+  //  8.68: Finish for today (f: 1) or DONE stops today's planned day leading, as 70 percent once did.
+  var fr = finRecToday(tp);
+  if (tp && !dayDoneOn(tp, currentTrainWeek, t, t) && !(fr && fr.f)) return tp;
   try { n = findNextUnloggedDay(); } catch(e) {}
   return n;
 }
@@ -21409,8 +21436,10 @@ function finWeekDone(w) {
   var ids = splitDayIds(), r = weekRangeKeys(currentTrainWeek);
   return ids.length > 0 && ids.every(function(id) {
     if (w === currentTrainWeek) return dayDoneOn(id, w, r[0], r[1]);
-    var p = dayLiftsOn(id, w, '0000-01-01', '9999-12-31');
-    return p.total > 0 && p.done >= Math.ceil(p.total * DONE_FRACTION - 1e-9);
+    //  8.68: done where DONE was pressed on a date that day was logged, or by the old rule before it began.
+    var ds = {}; Object.keys(sessions || {}).forEach(function(x) { (sessions[x] || []).forEach(function(e) { if (e && e.week === w && !e.quickLog && e.d && entryForDay(e, id)) ds[e.d] = 1; }); });
+    if (Object.keys(ds).some(function(d) { return finDoneTapped(id, d, d) && !dayReopened(id, d, d); })) return true;
+    return oldRuleDone(dayLiftsOn(id, w, '0000-01-01', '9999-12-31'), dayLastDate(id, w, '0000-01-01', '9999-12-31'));
   });
 }
 //  Names the workout Today will lead with next (the first one not yet logged
@@ -21994,7 +22023,7 @@ function finAfterFlags() {
   if (typeof renderToday === 'function') try { renderToday(); } catch(e) {}
   if (typeof renderPlanActive === 'function') try { renderPlanActive(); } catch(e) {}
 }
-//  REOPEN. A finished day (f: 1 or f: 2, or done at DONE_FRACTION) becomes
+//  REOPEN. A finished day (f: 1 or f: 2) becomes
 //  active again: f goes and o: 1 marks it open, so DONE works again. The sets
 //  are never touched. After START BLOCK 2 the block's sets are archived, so its
 //  workouts stay closed.
@@ -22175,7 +22204,7 @@ function blockEnded() {
     if (splitDayIds().some(function(id) { return dayReopened(id, r0[0], r0[1]); })) return false;
     var m = planWeekMonday(w), mon = addDays(startOfToday(), -mondayIndex(startOfToday()));
     if (m && mon.getTime() > m.getTime()) return true;
-    //  8.40.1: fully logged means every planned day done at DONE_FRACTION, on this week's dates.
+    //  8.68: fully logged means DONE pressed on every planned day, on this week's dates.
     var r = weekRangeKeys(w);
     return !partialDayThisWeek() && splitDayIds().every(function(id) { return dayDoneOn(id, w, r[0], r[1]); });
   } catch(e) { return false; }

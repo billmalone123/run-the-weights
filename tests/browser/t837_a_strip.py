@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 PLANS = [('upper and lower', ''), ('arnold', "setSplit('arnold')"), ('advanced runner', "setAdvanced(true);setRunning(true)")]
 CLOSE = "document.querySelectorAll('.settings-modal-overlay').forEach(m=>{if(m.id!=='dayTakeover')m.style.display='none'})"
 KEYS = json.load(open(os.path.join(HERE, 'baselines', 'storage_keys_835b.json')))
+KEYS = KEYS + ['monk_done_rule_v1']   # 8.68: the date the DONE rule began, written on the first save
 DATA = "JSON.stringify(['monk_sessions_v1','monk_day_added_v1','monk_quick_sessions_v1','monk_week_moves_v1','monk_short_days_v1','monk_mode_train_week_v1'].map(k=>localStorage.getItem(k)))"
 CELLS = """(h)=>[...document.querySelectorAll(h+' .wg-day')].map(b=>{var r=b.getBoundingClientRect(),t=b.querySelector('.wg-title');
   return {c:b.className,p:b.getAttribute('aria-pressed'),a:b.getAttribute('aria-label'),w:r.width,h:r.height,cut:!t.classList.contains('wg-cut')&&t.scrollWidth>t.clientWidth+1,vis:!!b.offsetParent}})"""

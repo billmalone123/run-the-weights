@@ -191,12 +191,12 @@ with sync_playwright() as p:
     check('no set logged: no DONE button', not pg.evaluate("!!document.getElementById('paDoneBtn')||!!document.getElementById('paFinishBtn')"))
     pg.evaluate("PA.day='upper-b';finDone()")
     check('no set logged: finDone opens nothing', pg.evaluate("!document.getElementById('finSheet')||finSheet.hidden"))
-    # 70 percent by logging alone counts as done, no card
+    # 8.68: logging alone, however much, is not done without DONE; no card opens by itself
     pg.evaluate("tbStart('upper-b')"); pg.wait_for_timeout(300)
     for i in range(40):
-        if pg.evaluate("dayDoneOn('upper-b',5,'2026-11-16','2026-11-22')") or not pg.evaluate("!!document.getElementById('paLogBtn')"): break
+        if pg.evaluate("(()=>{const p=dayLiftsOn('upper-b',5,'2026-11-16','2026-11-22');return p.done>=Math.ceil(p.total*0.7)})()") or not pg.evaluate("!!document.getElementById('paLogBtn')"): break
         pg.evaluate("if(!(PA.wLb>0))paSet('w','50')"); pg.click('#paLogBtn'); pg.wait_for_timeout(120); pg.evaluate("dismissTimer&&dismissTimer();document.querySelectorAll('.rest-modal-overlay').forEach(m=>m.classList.remove('visible'))")
-    check('70 percent logged counts as done without a tap', pg.evaluate("dayDoneOn('upper-b',5,'2026-11-16','2026-11-22')") and pg.evaluate("!(finTimes['2026-11-19|upper-b']||{}).f"))
+    check('8.68: 70 percent logged is not done without DONE', not pg.evaluate("dayDoneOn('upper-b',5,'2026-11-16','2026-11-22')") and pg.evaluate("!(finTimes['2026-11-19|upper-b']||{}).f"))
     check('the card never opens by itself', pg.evaluate("!document.getElementById('finSheet')||finSheet.hidden"))
     check('logging: no page errors', not errs, errs); ctx.close()
     # ---------- finished on a different date than it started ----------
