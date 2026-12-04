@@ -96,7 +96,8 @@ with sync_playwright() as p:
     w = pg.evaluate(ALLW)
     #  Item 3: a swap with no history and no ratio starts blank (No history for this lift), so the card, box,
     #  set row and aim agree on blank or on one estimate; the next row then shows only the rep range.
-    check('a swapped lift shows one weight, its own start, not 80 or 95', w['card'] == w['box'] == w['row'] == w['aim'] and w['card'] not in (80, 95) and (w['card'] == 0 or same(w)), [sw, w])
+    #  8.71: a blank weight box reads as empty, not 0.
+    check('a swapped lift shows one weight, its own start, not 80 or 95', w['card'] == (w['box'] or 0) == w['row'] == w['aim'] and w['card'] not in (80, 95) and (w['card'] == 0 or same(w)), [sw, w])
     ctx.close()
     # A lift with no history at all: card and target agree.
     ctx, pg, errs = load(b, 0, 0)

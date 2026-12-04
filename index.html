@@ -1608,6 +1608,8 @@
   .rest-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
   .rest-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; }
   .rest-item span { font-weight: 600; }
+  .pa-empty { margin: 4px 0 0; }
+  .pa-empty b { font-weight: 700; }
   .rd-feel { margin: 14px 0 0; }
   .rd-feel p { margin: 0 0 8px; font-weight: 600; }
   .rd-feel-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
@@ -5884,7 +5886,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.70</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.71</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -20519,7 +20521,7 @@ function renderPlanActive() {
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Less added weight" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="More added weight" onclick="paStep(\'w\',1)">+</button></div></div>'
     : noLoad
     ? '<div class="pa-box pa-bw"><span class="pa-bwt">Body weight</span></div>'
-    : '<div class="pa-box"><input class="pa-in" id="paW" type="text" inputmode="decimal" autocomplete="off" value="' + wNum(PA.wLb) + '" aria-label="Weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">'
+    : '<div class="pa-box"><input class="pa-in" id="paW" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (PA.wLb > 0 ? wNum(PA.wLb) : '') + '" aria-label="Weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">'
       + '<span class="pa-lab" aria-hidden="true">' + (lt === 'timed' ? 'Weight, optional' : wLbs()) + '</span>' + bwBtn
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Lighter" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="Heavier" onclick="paStep(\'w\',1)">+</button></div></div>';
   var rBox = '<div class="pa-box"><input class="pa-in" id="paR" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + PA.r + '" aria-label="' + paEsc(unit) + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length)paSet(\'r\',this.value)" onchange="paSet(\'r\',this.value)">'
@@ -20560,7 +20562,7 @@ function renderPlanActive() {
     + '<h3 class="pa-name" id="paName">' + paEsc(activeVariant(ex)) + '</h3>'
     + '<div class="pa-lt" role="group" aria-label="Log type">' + LOG_TYPES.map(function(t) { var on = t === lt;
         return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-t="' + t + '" onclick="setLogType(\'' + paJs(ex.id) + '\',this.dataset.t)">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('') + '</div>'
-    + '<p class="pa-sub">' + sub + '</p>'
+    + '<p class="pa-sub">' + sub + '</p>' + paEmptyHTML(ex, prevRef)
     + '<div class="pa-sets">' + rows + '</div>'
     + '<div class="pa-links">'
     + '<button type="button" class="pa-link" onclick="paRest()" aria-label="Start a ' + restTxt + ' rest timer">Rest ' + restTxt + '</button>'
@@ -22453,6 +22455,23 @@ document.addEventListener('keydown', function(e) {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
+
+//  EMPTY LIFT START (8.71). A weighted lift never logged and with no suggested
+//  weight says how to start, and names the latest weight on another lift of the
+//  same muscle group for reference. Nothing is filled in.
+function paEmptyHTML(ex, prevRef) {
+  try {
+    if (prevRef || logTypeOf(ex) !== 'weighted' || weightOptional(ex) || paLoggedSet(ex, 's1') || (getHistory(ex.id) || []).length) return '';
+    var t = paTarget(ex); if (t && t.weight > 0) return '';
+    var ref = null;
+    Object.keys(sessions || {}).forEach(function(id) {
+      var o = EX_BY_ID[id]; if (!o || id === ex.id || !o.muscle || o.muscle !== ex.muscle) return;
+      (sessions[id] || []).forEach(function(e) { var w = e && finSets(e).reduce(function(m, x) { return x.w > m ? x.w : m; }, 0); if (w > 0 && e.d && (!ref || e.d > ref.d || (e.d === ref.d && w > ref.w))) ref = { d: e.d, w: w, name: activeVariant(o) }; });
+    });
+    return '<p class="pa-empty" id="paEmpty">No weight yet. Start light and add weight each set.'
+      + (ref ? '<br><span id="paEmptyRef">Your ' + paEsc(ref.name) + ': <b>' + wTxt(ref.w) + '</b></span>' : '') + '</p>';
+  } catch(e) { return ''; }
+}
 
 //  HOW IT FELT (8.70). After DONE the roundup asks how the workout felt (five
 //  plain choices) and its effort out of 10. Both are optional; leaving them is
