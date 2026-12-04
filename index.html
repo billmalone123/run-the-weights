@@ -5886,7 +5886,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.71</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.72</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -18519,7 +18519,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (o.logs && !o.noRuns && (run || runLogs[dateKeyOfRun(date)])) parts.push(runLogInputsHTML({ date: date }, o.scope || 'cal'));
       var wn = date.getTime() <= today.getTime() && typeof workoutNotes === 'object' ? workoutNotes[dateKeyOfRun(date)] : '';
       var dk = dateKeyOfRun(date);
-      if (date.getTime() <= today.getTime() && Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === dk; }); }))
+      if (date.getTime() <= today.getTime() && (Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === dk; }); }) || !!wsumArchiveFor({ date: dk })))
         parts.push('<button type="button" class="cal-view" onclick="wsumOpen({ date: \'' + dk + '\' })">View workout</button>');
       if (wn) parts.push('<div class="cal-workout-note"><div class="cal-workout-note-label">Workout notes</div>' + workoutNoteEscape(wn) + '</div>');
       return '<div class="cal-day' + (!slot.rest || run ? ' has-work' : '') + (isToday ? ' is-today' : '') + '">'
@@ -18774,7 +18774,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         var rows = l.slice().reverse();
         var hAll = sessions[_progEx] || [];
         html += progTable(['Date', 'Top set', 'Sets', '<span class="sr-only">Delete</span>'], (_progMore ? rows : rows.slice(0, 5)).map(function(e) {
-          return [e._blk ? shortDate(e.d) : '<button type="button" class="prog-day" aria-label="View workout of ' + shortDate(e.d) + '" onclick="wsumOpen({ date: \'' + e.d + '\' })">' + shortDate(e.d) + '</button>', kindEntryTxt(e) || wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
+          return ['<button type="button" class="prog-day" aria-label="View workout of ' + shortDate(e.d) + (e._blk ? ', block ' + e._blk : '') + '" onclick="wsumOpen({ date: \'' + e.d + '\' })">' + shortDate(e.d) + '</button>', kindEntryTxt(e) || wNum(e.weight) + ' × ' + e.reps, entrySetCount(e),
             e._blk ? '<span class="prog-blk">Block ' + e._blk + '</span>'
             : '<button type="button" class="prog-del" aria-label="Delete ' + shortDate(e.d) + ' entry" onclick="deleteLiftEntry(\'' + _progEx + '\',' + hAll.indexOf(e) + ',\'' + e.d + '\')">Delete</button>'];
         }), rows.length);
@@ -21957,8 +21957,20 @@ function wsumData(o) {
     notes: ds.map(function(d) { return workoutNotes[d] || ''; }).filter(Boolean) };
 }
 var _wsumBack = null, _wsumData = null;
+//  8.72: a date from an earlier block reads from that block's archive, read only.
+function wsumArchiveFor(o) {
+  if (!o || !o.date) return null;
+  var here = Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === o.date; }); });
+  if (here) return null;
+  var a = blockArchive(), hit = null;
+  a.forEach(function(b, i) { if (!hit && b && b.sessions && Object.keys(b.sessions).some(function(id) { return (b.sessions[id] || []).some(function(e) { return e && e.d === o.date; }); })) hit = { sessions: b.sessions, n: i + 1 }; });
+  return hit;
+}
 function wsumOpen(o) {
-  var s = wsumData(o), el = document.getElementById('wsumSheet');
+  var arch = wsumArchiveFor(o), s;
+  if (arch) { var keep = sessions; sessions = arch.sessions; try { s = wsumData(o); } finally { sessions = keep; } s.blk = arch.n; }
+  else s = wsumData(o);
+  var el = document.getElementById('wsumSheet');
   _wsumData = s;
   var ro = reopenState(s.day || archivedDayOn(o.date), s.dates.length ? s.dates : (o.date ? [o.date] : []));
   if (!el) {
@@ -21983,17 +21995,17 @@ function wsumOpen(o) {
       }).join('') + cdHTML;
   var stats = s.items.length ? '<ul class="fin-stats" style="--n:' + (s.mins ? 3 : 2) + '"><li><b>' + s.sets + '</b><span>sets</span></li><li><b>' + fmtInt(wNum(s.vol)) + '</b><span>' + wLbs() + ' volume</span></li>'
     + (s.mins ? '<li><b>' + s.mins + '</b><span>min</span></li>' : '') + '</ul>' : '';
-  el.innerHTML = '<div class="fin-in"><section class="fin-card"><p class="fin-k">' + paEsc(when) + (s.week != null ? ', week ' + (s.week + 1) : '') + '</p>'
+  el.innerHTML = '<div class="fin-in"><section class="fin-card"><p class="fin-k">' + paEsc(when) + (s.week != null ? ', week ' + (s.week + 1) : '') + (s.blk ? ', block ' + s.blk : '') + '</p>'
     + '<h2 class="fin-title" id="wsumTitle" tabindex="-1">' + paEsc(title) + '</h2>' + stats + '</section>'
     + (s.prs.length ? '<div class="wsum-prs"><h3>PRs that day</h3><ul>' + s.prs.map(function(p) { return '<li>' + paEsc(p.line) + '</li>'; }).join('') + '</ul></div>' : '')
     + body
-    + (s.items.length && s.dates.length ? (function() { var fk = feelKeyOf(s.dates[s.dates.length - 1], s.day), fv = feelGet(fk); return '<div class="rest-item wsum-feel"><span>How it felt: ' + paEsc(feelTxt(fv)) + '</span><button type="button" id="wsumFeel" onclick="rdFromWsum()">' + (fv ? 'Change' : 'Add') + '</button></div>'; })() : '')
+    + (s.items.length && s.dates.length && !s.blk ? (function() { var fk = feelKeyOf(s.dates[s.dates.length - 1], s.day), fv = feelGet(fk); return '<div class="rest-item wsum-feel"><span>How it felt: ' + paEsc(feelTxt(fv)) + '</span><button type="button" id="wsumFeel" onclick="rdFromWsum()">' + (fv ? 'Change' : 'Add') + '</button></div>'; })() : '')
     + (s.notes.length ? '<div class="wsum-wnote"><h3>Workout notes</h3>' + s.notes.map(function(t) { return '<p>' + workoutNoteEscape(t) + '</p>'; }).join('') + '</div>' : '')
     + '<div class="fin-btns">'
-    + '<button type="button" class="fin-share" id="wsumRoundup" onclick="rdFromWsum()">Roundup</button><p class="fin-msg" id="wsumMsg" role="status"></p>'
+    + (s.blk ? '<p class="fin-msg" id="wsumMsg" role="status">From block ' + s.blk + ', read only.</p>' : '<button type="button" class="fin-share" id="wsumRoundup" onclick="rdFromWsum()">Roundup</button><p class="fin-msg" id="wsumMsg" role="status"></p>')
     + (ro === 'open' ? '<button type="button" class="fin-share" id="wsumReopen" onclick="wsumReopen()">Reopen workout</button>' : '')
     + (ro === 'closed' ? '<button type="button" class="fin-share" id="wsumReopen" disabled aria-describedby="wsumReopenWhy">Reopen workout</button><p class="fin-msg" id="wsumReopenWhy">' + paEsc(reopenClosedMsg()) + '</p>' : '')
-    + '<button type="button" class="fin-share" onclick="wsumClose()">Close</button></div></div>';
+    + '<button type="button" class="fin-share" id="wsumClose" onclick="wsumClose()">' + (s.blk ? 'Back' : 'Close') + '</button></div></div>';
   el.hidden = false; el.scrollTop = 0;
   document.body.classList.add('fin-open');
   var t = document.getElementById('wsumTitle'); if (t) t.focus();
