@@ -44,8 +44,8 @@ with sync_playwright() as p:
         pg.click('#storySheet .story-styles button[data-s="%s"]' % st) if pg.evaluate("RD.style") != st else pg.evaluate("storyPaint()")
         pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
         ft = [x.upper() for x in pg.evaluate("window._ft")]
-        check('story %s shows how it felt and the effort' % st, any('FELT GOOD, EFFORT 7 OF 10' in x for x in ft), ft)
-        check('story %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(x) for x in ft if x != 'RUNTHEWEIGHTS.VERCEL.APP'), ft)
+        check('story %s shows the effort as EFFORT 7/10' % st, 'EFFORT 7/10' in ft, ft)
+        check('story %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(x) for x in ft), ft)
     pg.evaluate("storyClose&&storyClose()"); pg.evaluate("finClose(true)")
     pg.reload(); pg.wait_for_timeout(1300); pg.evaluate(CLOSE)
     w = view_from_today(pg)

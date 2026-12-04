@@ -107,8 +107,8 @@ with sync_playwright() as p:
     pg.click('#finShareBtn'); pg.wait_for_timeout(300)
     for st in ['bold', 'clean', 'lifts']:
         ft = story(pg, st)
-        check('cardio only %s: 45 and MIN BIKE are drawn' % st, ('45' in ft or '45 MIN BIKE' in ft) and any('MIN BIKE' in t for t in ft), ft)
-        check('cardio only %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(t) for t in ft if t != 'RUNTHEWEIGHTS.VERCEL.APP'), ft)
+        check('cardio only %s: a BIKE row with 45 MIN is drawn' % st, 'BIKE' in ft and '45 MIN' in ft, ft)
+        check('cardio only %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(t) for t in ft), ft)
         SAVED.append(save(pg, 'cardio-only-%s.png' % st))
     pg.click('#storySheet button[onclick*="storyClose"], #storySheet .story-back'); pg.wait_for_timeout(200)
     check('no page errors (cardio)', not errs, errs[:3]); ctx.close()
@@ -127,8 +127,8 @@ with sync_playwright() as p:
     pg.click('#finShareBtn'); pg.wait_for_timeout(300)
     for st in ['bold', 'clean', 'lifts']:
         ft = story(pg, st)
-        check('lift plus cardio %s: the lift and the cardio line are drawn' % st, any('MOVED' in t for t in ft) and any('CARDIO: ROW 20 MIN' in t for t in ft), ft)
-        check('lift plus cardio %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(t) for t in ft if t != 'RUNTHEWEIGHTS.VERCEL.APP'), ft)
+        check('lift plus cardio %s: the lift row and a ROW 20 MIN row are drawn' % st, pg.evaluate("FIN.rd.lifts[0].name.toUpperCase()") in ft and 'ROW' in ft and '20 MIN' in ft and not any('MOVED' in t for t in ft), ft)
+        check('lift plus cardio %s: no dash, exclamation mark, NaN or undefined' % st, not any(bad(t) for t in ft), ft)
         SAVED.append(save(pg, 'lift-plus-cardio-%s.png' % st))
     check('no page errors (lift plus cardio)', not errs, errs[:3]); ctx.close()
 

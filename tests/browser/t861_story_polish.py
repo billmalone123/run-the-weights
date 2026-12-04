@@ -1,4 +1,4 @@
-"""8.61 story image polish, as a user at 390. Days with one, four and six lifts and a PR day with a streak, each in
+"""8.61 story image polish (checks brought to the 8.78 card), as a user at 390. Days with one, four and six lifts and a PR day with a streak, each in
 Bold, Clean and Lifts. The card fills the safe zone (no more than 15 percent of it blank above the logo), nothing is in
 the top or bottom 250 px, Bold shows up to four lifts with best set and change and a persimmon bar, Lifts is
 ultramarine with one row per lift and the change on a persimmon pill, ink text only on Clean and on persimmon fills,
@@ -57,57 +57,32 @@ def pixels(pg, bg):
 def bad(t): return re.search(r'NaN|undefined|Infinity|null|[-‐-―!]', t)
 SAVED = []
 def cards(pg, tag, names, save=True, expect_wk=None, expect_streak=None):
+    # 8.78: the card has no hook line, URL, pounds moved or week text lines; t878 covers the new parts.
+    # expect_wk and expect_streak stay on the roundup and are no longer drawn.
     pg.click('#finShareBtn'); pg.wait_for_timeout(300)
-    hooks = pg.evaluate("STORY_HOOKS")
-    hook0 = pg.input_value('#storyHook')
-    check(tag + ': the hook line starts from the plain set', hook0 in hooks and not bad(hook0), hook0)
-    check(tag + ': the hook field and Another line are 44 px or more', pg.evaluate("['storyHook','storyHookNext'].every(i=>document.getElementById(i).getBoundingClientRect().height>=44)"))
+    check(tag + ': no hook field', not pg.query_selector('#storyHook'))
     for st in ['bold', 'clean', 'lifts']:
         ft = paint(pg, st); px = pixels(pg, BG[st]); txt = [f[0] for f in ft]; up = [t.upper() for t in txt]
         check('%s %s: nothing in the top or bottom 250 px' % (tag, st), px['top'] and px['bot'], px)
-        body = [f for f in ft if f[0] != hook0 and f[0] != 'runtheweights.vercel.app']
+        body = [f for f in ft if f[0] not in ('Lift. Run. One plan.',) and not f[0].startswith('EARLY ACCESS')]
         last = max(f[2] for f in body)
-        check('%s %s: no more than 15 percent of the safe zone blank above the logo' % (tag, st), LOGO_TOP - last <= 0.15 * 1420, LOGO_TOP - last)
-        check('%s %s: the content starts near the top safe line' % (tag, st), px['first'] - 250 <= 0.15 * 1420, px['first'])
-        check('%s %s: the hook line sits above the logo' % (tag, st), any(f[0] == hook0 and last < f[2] < LOGO_TOP for f in ft), [f for f in ft if f[0] == hook0])
-        check('%s %s: no dash, exclamation mark, NaN or undefined in any text' % (tag, st), not any(bad(t) for t in txt if t != 'runtheweights.vercel.app'), [t for t in txt if bad(t)])
-        shown = names[:6] if st == 'lifts' else names[:4]
-        check('%s %s: every lift up to %d is drawn' % (tag, st, len(shown)), all(any(n.upper() in u for u in up) for n in shown), (shown, txt))
-        if len(names) > len(shown): check('%s %s: the rest are counted' % (tag, st), ('%d more lift' % (len(names) - len(shown))) in ' '.join(txt), txt)
-        cols = set(f[3] for f in ft if f[0] not in ('PR',) and not re.match(r'^(UP |DOWN |SAME |FIRST )', f[0]))
+        check('%s %s: the content fills the safe zone' % (tag, st), px['first'] - 250 <= 0.15 * 1420 and last > 1670 - 0.35 * 1420, (px['first'], last))
+        check('%s %s: no dash, exclamation mark, NaN or undefined in any text' % (tag, st), not any(bad(t) for t in txt), [t for t in txt if bad(t)])
+        check('%s %s: no URL and no pounds moved' % (tag, st), not any('VERCEL' in u or 'MOVED' in u for u in up), up)
+        shown = names[:6]
+        check('%s %s: every lift up to %d is drawn' % (tag, st, len(shown)), all(n.upper() in up for n in shown), (shown, txt))
+        if len(names) > len(shown): check('%s %s: the rest are counted' % (tag, st), ('+%d more' % (len(names) - len(shown))) in txt, txt)
+        cols = set(f[3] for f in ft if not (f[0] in ('PR',) or f[0].endswith('TODAY') or f[0] == 'DONE'))
         if st == 'clean': check('clean %s: text is ink or ultramarine only' % tag, cols <= {'#141414', '#1c2fb5'}, cols)
         else: check('%s %s: text is cream, ink only on persimmon fills' % (tag, st), cols == {'#f2eee4'}, cols)
         check('%s %s: no persimmon text' % (tag, st), all(f[3] != '#f2552c' for f in ft))
-        if expect_wk: check('%s %s: workouts this week' % (tag, st), expect_wk.upper() in up, up)
-        if expect_streak: check('%s %s: streak in weeks' % (tag, st), expect_streak.upper() in up, up)
-        elif expect_streak is False: check('%s %s: no streak without the data' % (tag, st), not any('IN A ROW' in u for u in up))
-        if st == 'bold':
-            check('bold %s: the persimmon accent bar is drawn' % tag, px['persimmon'] >= 170 * 14 * 0.8, px['persimmon'])
-            rows = [f for f in ft if f[4] == 'right' and f[0] != 'runtheweights.vercel.app']
-            check('bold %s: each lift with a change has it on the right' % tag, len(rows) == min(4, len(names)), [r[0] for r in rows])
-        if st == 'lifts':
-            check('lifts %s: ultramarine background' % tag, px['top'])
-            sets = [f for f in ft if f[4] == 'right' and f[0] != 'runtheweights.vercel.app']
-            check('lifts %s: one row per lift with the set on the right' % tag, len(sets) == len(shown) and all(re.search(r' x |BW|sec', s[0]) for s in sets), [s[0] for s in sets])
-            pills = [f for f in ft if re.match(r'^(UP |DOWN |SAME |FIRST )', f[0])]
-            check('lifts %s: each change is ink on a persimmon pill' % tag, pills and all(f[3] == '#141414' for f in pills) and px['persimmon'] > 2000, (pills, px['persimmon']))
+        check('%s %s: the persimmon chip is drawn' % (tag, st), px['persimmon'] > 3000, px['persimmon'])
         if save:
             d = pg.evaluate("storyCanvas.toDataURL('image/png')")
             fn = os.path.join(OUT, '%s-%s.png' % (tag, st)); open(fn, 'wb').write(base64.b64decode(d.split(',')[1])); SAVED.append(fn)
-    # The hook can be changed, swapped and cleared before sharing.
-    pg.fill('#storyHook', 'My own words'); pg.wait_for_timeout(300); pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
-    check(tag + ': an edited hook is drawn on the image', 'My own words' in pg.evaluate("window._ft.map(f=>f[0])"))
     pg.evaluate("window._shared=null;navigator.canShare=f=>!!(f&&f.files);navigator.share=o=>{window._shared=o.files.map(f=>[f.name,f.size]);return Promise.resolve()};0")
     same = pg.evaluate("new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result===storyCanvas.toDataURL('image/png'));f.readAsDataURL(RD.blob)})")
-    check(tag + ': the shared file is the edited preview', same)
-    pg.click('#storyHookNext'); pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
-    check(tag + ': Another line picks one from the set', pg.input_value('#storyHook') in hooks)
-    pg.fill('#storyHook', ''); pg.wait_for_timeout(300); pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
-    pg.evaluate("window._ft=[]"); pg.evaluate("storyPaint()"); pg.wait_for_function("RD.ready&&!!RD.blob", timeout=8000)
-    check(tag + ': a blank hook draws no hook', not any(t in hooks for t in pg.evaluate("window._ft.map(f=>f[0])")))
-    pg.click('#storyBack'); pg.wait_for_timeout(200)
-    pg.click('#finShareBtn'); pg.wait_for_timeout(300)
-    check(tag + ': the edit is kept for the same workout', pg.input_value('#storyHook') == '')
+    check(tag + ': the shared file is the preview', same)
     pg.click('#storyBack'); pg.wait_for_timeout(200)
     pg.evaluate("RD.style='bold'")
 with sync_playwright() as p:
