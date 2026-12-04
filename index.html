@@ -3361,6 +3361,13 @@ nav .nav-gear:focus-visible { outline: 2px solid var(--fill); outline-offset: 2p
 .lift-head-swap:active { background: var(--surface-2); }
 .lift-row.open .lift-head-swap { display: none; }
 .swap-sheet-now { font-size: var(--fs-2); color: var(--muted); margin: 2px 0 12px; }
+.swap-find { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-c); background: var(--card, #fff); color: var(--text); font: inherit; font-size: 16px; }
+.swap-find:focus { outline: 2px solid var(--fill); outline-offset: 1px; }
+.swap-find-res { display: grid; gap: 8px; margin-bottom: 8px; }
+.swap-find-add { min-height: 44px; width: 100%; border: 1px dashed var(--border); border-radius: var(--r-c); background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; padding: 10px 14px; overflow-wrap: break-word; cursor: pointer; }
+.swap-finding { display: none !important; }
+.swap-find-res .swap-row { min-height: 44px; grid-template-areas: "name eq"; }
+#swapSheetAll .variant-custom { display: none; }
 .swap-top { display: flex; flex-direction: column; gap: 8px; }
 .swap-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name eq" "why why"; gap: 2px 10px; min-height: 64px; padding: 12px 14px; text-align: left; border: 1px solid var(--border); border-radius: var(--r-c); background: var(--surface); color: var(--text); cursor: pointer; }
 .swap-row.on { border-color: var(--fill); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -4391,6 +4398,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   <div class="settings-modal-card swap-sheet" role="dialog" aria-modal="true" aria-labelledby="swapSheetTitle">
     <div class="settings-modal-title" id="swapSheetTitle">Swap this exercise</div>
     <div class="swap-sheet-now" id="swapSheetNow"></div>
+    <input type="search" class="swap-find" id="swapFind" placeholder="Search or add your own lift" aria-label="Search lifts or add your own" maxlength="40" autocomplete="off" oninput="swapFindRun()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); swapFindEnter(); }">
+    <div class="swap-find-res" id="swapFindRes" style="display:none"></div>
     <div class="swap-top" id="swapSheetTop"></div>
     <div class="swap-choice" id="swapSheetChoice" style="display:none"></div>
     <button type="button" class="swap-all-btn" id="swapSeeAll" aria-expanded="false" aria-controls="swapSheetAll" onclick="showAllSwaps()">See all options</button>
@@ -5894,7 +5903,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.75</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.76</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -9562,6 +9571,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var ex = EX_BY_ID[exId];
     if (!ex) return;
     _swapEx = exId; _swapPick = null;
+    var f = document.getElementById('swapFind'); if (f) f.value = '';
+    swapFindRun();
     renderSwapSheet();
     var all = document.getElementById('swapSheetAll'), btn = document.getElementById('swapSeeAll');
     if (all) { all.style.display = 'none'; all.innerHTML = ''; }
@@ -9591,6 +9602,46 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         + '<button type="button" class="today-start" onclick="applySwap(\'today\')">Just today</button>'
         + '<button type="button" class="today-secondary" onclick="applySwap(\'keep\')">Keep it</button>' : '';
     }
+  }
+  //  8.76: the search box at the top of the sheet. It filters every option for this lift, and what you type can be
+  //  added as your own lift for this slot (the same save as Add your own).
+  function swapFindMatches(ex, q) {
+    var words = q.toLowerCase().split(' ').filter(Boolean), o = swapOptions(ex), seen = {}, out = [];
+    [ex.name].concat(o.curated, o.more).forEach(function(n) {
+      var l = String(n).toLowerCase();
+      if (!seen[l] && words.every(function(w) { return l.indexOf(w) !== -1; })) { seen[l] = 1; out.push(n); }
+    });
+    return out;
+  }
+  function swapFindQ() { var f = document.getElementById('swapFind'); return f ? f.value.replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, 40) : ''; }
+  function swapFindRun() {
+    var ex = EX_BY_ID[_swapEx], q = swapFindQ(), res = document.getElementById('swapFindRes');
+    ['swapSheetTop', 'swapSeeAll', 'swapSheetAll', 'swapSheetChoice'].forEach(function(id) { var el = document.getElementById(id); if (el) el.classList.toggle('swap-finding', !!q); });
+    if (!res) return;
+    res.style.display = q ? '' : 'none';
+    if (!q || !ex) { res.innerHTML = ''; return; }
+    var hits = swapFindMatches(ex, q), active = activeVariant(ex), exact = hits.some(function(n) { return n.toLowerCase() === q.toLowerCase(); });
+    res.innerHTML = (exact ? '' : '<button type="button" class="swap-find-add" id="swapFindAdd" onclick="swapFindAdd()">Add ' + paEsc(q) + ' as your own</button>')
+      + hits.slice(0, 12).map(function(n) {
+      var on = n === active;
+      return '<button type="button" class="swap-row' + (on ? ' on' : '') + '" data-name="' + paEsc(n) + '"' + (on ? ' disabled' : ' onclick="swapFindPick(this.dataset.name)"') + '>'
+        + '<span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (on ? 'Now' : (EQUIP_LABEL[nameEquip(n)] || 'Other')) + '</span></button>';
+    }).join('') + (hits.length ? '' : '<p class="panel-meta">No lift by that name in your options.</p>');
+  }
+  function swapFindPick(name) { var f = document.getElementById('swapFind'); if (f) f.value = ''; swapFindRun(); pickSwap(name); }
+  function swapFindAdd() {
+    var id = _swapEx, q = swapFindQ();
+    if (!id || !q) return;
+    commitCustomVariant(id, q);
+    closeSwapSheet();
+    afterSwap(id);
+    tbSay('Now doing ' + q + '.');
+  }
+  function swapFindEnter() {
+    var ex = EX_BY_ID[_swapEx], q = swapFindQ();
+    if (!ex || !q) return;
+    var hit = swapFindMatches(ex, q).filter(function(n) { return n.toLowerCase() === q.toLowerCase(); })[0];
+    if (hit) { if (hit !== activeVariant(ex)) swapFindPick(hit); } else swapFindAdd();
   }
   function pickSwap(name) { _swapPick = name; renderSwapSheet(); var y = document.querySelector('#swapSheetChoice .today-start'); if (y) y.focus(); }
   function showAllSwaps() {
