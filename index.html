@@ -1603,6 +1603,14 @@
   .settings-top { position: sticky; top: -36px; z-index: 2; background: var(--surface); margin: -36px -40px 6px; padding: 28px 40px 10px; justify-content: space-between; }
   .settings-top-close { min-height: 44px; min-width: 64px; padding: 0 14px; border: 1px solid var(--border-hi); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .labs-badge { margin-left: auto; padding: 4px 8px; border-radius: 10px; background: var(--persimmon, #F2552C); color: #141414; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .rest-log { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .rest-log button, .rest-pick button, .rest-item button { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink, #141414); border-radius: 12px; background: transparent; color: var(--ink, #141414); font: inherit; font-weight: 700; cursor: pointer; }
+  .rest-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .rest-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; }
+  .rest-item span { font-weight: 600; }
+  .rest-why { margin: 4px 0 0; font-size: 13px; color: var(--ink, #141414); }
+  .rest-roundup[disabled] { opacity: .5; cursor: default; }
+  .cd-acts .rl-type { min-height: 44px; }
   .labs-panel { margin: 14px 0 0; padding: 16px; border: 2px solid var(--ink, #141414); border-radius: 16px; }
   .labs-panel h3 { margin: 0 0 6px; font-size: 18px; }
   .labs-panel p { margin: 0 0 10px; font-size: 14px; }
@@ -4343,6 +4351,22 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     <button type="button" class="settings-cancel-btn" id="rlDel" hidden onclick="deleteQuickRun()">Delete this run</button>
   </div>
 </div>
+<!-- CARDIO SHEET (8.65). Bike, swim, row and the rest: minutes, optional distance, effort and note. -->
+<div class="settings-modal-overlay" id="cardioSheet" style="display:none" onclick="if (event.target === this) closeCardio()">
+  <div class="settings-modal-card run-log-sheet" role="dialog" aria-modal="true" aria-labelledby="cardioTitle">
+    <div class="settings-modal-title" id="cardioTitle" tabindex="-1">Log cardio</div>
+    <div class="rl-field"><label for="cdDate">Day</label><select class="run-input rl-date" id="cdDate"></select></div>
+    <div class="rl-types cd-acts" role="radiogroup" aria-label="Activity" id="cdActs"></div>
+    <div class="rl-field"><label for="cdMin">Minutes</label><input class="run-input" id="cdMin" type="text" inputmode="numeric" autocomplete="off" placeholder="45"></div>
+    <div class="rl-field"><label for="cdDist" id="cdDistL">Distance, optional</label><input class="run-input" id="cdDist" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div class="rl-field"><label for="cdEff">Effort out of 10, optional</label><select class="run-input" id="cdEff"></select></div>
+    <div class="rl-field"><label for="cdNote">Note, optional</label><textarea class="run-note-input" id="cdNote" rows="2" maxlength="300"></textarea></div>
+    <div class="rl-msg" id="cdMsg" role="alert"></div>
+    <button type="button" class="today-start" id="cdSave" onclick="saveCardio()">Save</button>
+    <button type="button" class="settings-cancel-btn" id="cdCancel" onclick="closeCardio()">Cancel</button>
+    <button type="button" class="settings-cancel-btn" id="cdDel" hidden onclick="deleteCardio()">Delete this cardio</button>
+  </div>
+</div>
 <!-- SWAP SHEET. Three like for like options first, everything else one tap away. -->
 <div class="settings-modal-overlay" id="swapSheet" style="display:none" onclick="if (event.target === this) closeSwapSheet()">
   <div class="settings-modal-card swap-sheet" role="dialog" aria-modal="true" aria-labelledby="swapSheetTitle">
@@ -5846,7 +5870,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.64</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.65</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -8082,9 +8106,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var rp = restPlanFor(slot, currentTrainWeek), key = slotDateKey(slot), done = !!restDone[key];
     var runBtn = function(t) { return '<button type="button" class="rest-run-btn" onclick="openRunLog(\'easy\', \'' + key + '\')">' + t + '</button>'; };
     var main = REST_OPTS[rp.list[0]], alts = rp.list.slice(1).map(function(id) { return id === 'run' ? runBtn(REST_OPTS[id].text) : REST_OPTS[id].text; });
-    return '<div class="today-card-kicker kicker-now">' + (rp.recovery ? 'Recovery' : 'Rest day') + ' · ' + TODAY_DOWS[slot] + '</div>'
+    return '<div class="today-card-kicker kicker-now">' + (restLoggedOn(key) ? 'Rest day, logged' : (rp.recovery ? 'Recovery' : 'Rest day')) + ' · ' + TODAY_DOWS[slot] + '</div>'
       + '<div class="rest-main">' + (rp.list[0] === 'run' ? runBtn(main.text) : main.text) + '</div>'
       + '<div class="rest-alts">Or: ' + alts.join(' · ') + '</div>'
+      + restLogHTML(key)
       + '<button type="button" class="today-secondary rest-done-btn' + (done ? ' on' : '') + '" aria-pressed="' + done + '" onclick="toggleRestDone(' + slot + ')">' + (done ? 'Done ✓' : 'Mark done') + '</button>';
   }
   function toggleRestDone(slot) {
@@ -13728,7 +13753,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
       sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned },
-      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes },
+      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
       quick: { sessions: quickSessions, minutes: quickMinutes },
@@ -13831,6 +13856,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         if (data.logTypes && data.logTypes.t && typeof data.logTypes.t === 'object') {
           Object.keys(data.logTypes.t).forEach(function(k) { var t = data.logTypes.t[k]; if (LOG_TYPES.indexOf(t) !== -1 && k.length <= 80 && !logTypes[k]) logTypes[k] = t; });
           persistLogTypes();
+        }
+        //  8.65: absent on older backups. Entries merge by id; nothing already here is replaced.
+        if (data.cardio && typeof data.cardio === 'object') {
+          var have = {}; getCardio().forEach(function(c) { have[c.id] = 1; });
+          cleanCardio(data.cardio).forEach(function(c) { if (!have[c.id]) cardioLog.push(c); });
+          persistCardio();
         }
         if (Array.isArray(data.favEx)) { favEx = canonList(data.favEx.filter(function(x) { return typeof x === 'string'; })); persistFavEx(); }
         if (data.weekMoves && typeof data.weekMoves === 'object') { weekMoves = data.weekMoves; }
@@ -20694,6 +20725,12 @@ function paSessionsIn(a, b) {
       if (ex && ex.day && ex.day !== 'library' && !e.quickLog) days[ex.day] = 1;
     });
   });
+  //  8.65: a run or cardio on a rest day counts as a session that day.
+  try {
+    var wk = activeSplit().week, restOn = function(d) { var x = parseDateKey(d); return !!x && dayIsRest(wk[mondayIndex(x)]); };
+    getCardio().forEach(function(c) { if (c.d >= a && c.d < b && restOn(c.d)) dates[c.d] = 1; });
+    Object.keys(runLogs || {}).forEach(function(d) { var r = runLogs[d]; if (r && r.miles > 0 && d >= a && d < b && restOn(d)) dates[d] = 1; });
+  } catch(e) {}
   return Math.max(Object.keys(dates).length, Object.keys(days).length);
 }
 function paFirstLog() {
@@ -20771,7 +20808,7 @@ function renderTodayB() {
   var isRest = week[ti] === 'rest' || (SPLIT_DAYS[week[ti]] || {}).rest;
   var hello = document.getElementById('tbHello');
   var nm = (typeof userName === 'string' && userName) ? userName : '';
-  if (hello) hello.textContent = (isRest ? 'Rest day' : 'Ready to lift') + (nm ? ', ' + nm : '') + '.';
+  if (hello) hello.textContent = (isRest ? (restLoggedOn(todayKey()) ? 'Rest day, logged' : 'Rest day') : 'Ready to lift') + (nm ? ', ' + nm : '') + '.';
   //  Streak pill in the header. Hidden at zero: no number we cannot back.
   var st = document.getElementById('navStreak'), sn = weekStreak();
   if (st) { st.hidden = !sn; st.textContent = sn + ' week streak'; }
@@ -20926,7 +20963,7 @@ function wsTodayDay() {
   return n;
 }
 //  On a rest day too, as Today offers the next workout under the rest line.
-function slotDayId(i) { return slotWhen(i) === 'today' ? (wsTodayDay() || splitWeekOf(currentTrainWeek)[i]) : slotShow(i).id; }
+function slotDayId(i) { var rk = dateKeyOfRun(slotDate(currentTrainWeek, i)); if (_restLift[rk] && SPLIT_DAYS[_restLift[rk]]) return _restLift[rk]; return slotWhen(i) === 'today' ? (wsTodayDay() || splitWeekOf(currentTrainWeek)[i]) : slotShow(i).id; }
 //  The workout logged on a date of this week, the planned one first. Null when none.
 function dayDoneOnDate(k, w, plan) {
   var any = Object.keys(sessions || {}).some(function(id) { return (sessions[id] || []).some(function(e) { return e && e.d === k && e.week === w && !e.quickLog; }); });
@@ -20949,13 +20986,16 @@ function stripMark(i) {
   var w = currentTrainWeek, plan = splitWeekOf(w)[i], k = dateKeyOfRun(slotDate(w, i)), out = { id: plan, done: false, part: false };
   if (k > todayKey()) return out;
   var real = null; try { real = dayDoneOnDate(k, w, plan); } catch(e) {}
-  if (!real) return out;
+  //  8.65: a rest day with a run, cardio or quick sets is logged, and done.
+  if (!real) { if (dayIsRest(plan) && restLoggedOn(k)) { out.done = true; out.logged = true; } return out; }
   var r = (typeof finTimes === 'object' && finTimes && finTimes[k + '|' + real]) || {};
   out.id = real; out.done = (r.f === 1 || r.f === 2) && r.o !== 1; out.part = !out.done;
   return out;
 }
 function slotShow(i) {
   var w = currentTrainWeek, plan = splitWeekOf(w)[i], a = dateKeyOfRun(slotDate(w, 0)), z = dateKeyOfRun(slotDate(w, 6));
+  var rk = dateKeyOfRun(slotDate(w, i));
+  if (_restLift[rk] && SPLIT_DAYS[_restLift[rk]] && !(w === homeWeek() && dayDoneOnDate(rk, w, plan))) return { id: _restLift[rk], k0: rk, k1: rk, off: true };
   if (w !== homeWeek() || slotWhen(i) !== 'past') return { id: plan, k0: a, k1: z };
   var k = dateKeyOfRun(slotDate(w, i)), real = dayDoneOnDate(k, w, plan);
   if (real) return { id: real, k0: k, k1: k, off: real !== plan };
@@ -21040,14 +21080,14 @@ function renderWeekGlance() {
       else { done = !rest && dayDoneOn(id, w, sh.k0, sh.k1); part = !rest && !done && hasLogsForDay(id, w, sh.k0, sh.k1); }
       short = !rest && !done && !part && when !== 'past' && sessionIsShort(id);
     } catch(e) {}
-    var full = rest ? 'rest day' : dayWorkoutName(id);
+    var full = rest ? (mk && mk.logged ? 'rest day, logged' : 'rest day') : dayWorkoutName(id);
     var state = done ? 'done' : rest ? 'rest' : part ? 'part' : short ? 'short' : 'open';
     var mark = done ? WS_CHECK : part ? '<i class="wg-part"></i>' : short ? '<i class="wg-half"></i>' : rest ? '' : '<i class="wg-ring"></i>';
     var say = PA_DOWS[i] + ', ' + WS_MONTHS[dt.getMonth()] + ' ' + dt.getDate() + ', ' + full
       + (when === 'today' ? ', today' : '') + (done ? ', done' : '') + (part ? ', partly logged' : '') + (short ? ', shortened' : '') + (!rest && !done && when === 'future' ? ', upcoming' : '');
     return '<button type="button" class="wg-day ' + state + (when === 'today' ? ' today' : '') + (i === sel ? ' picked' : '') + '" aria-pressed="' + (i === sel) + '" aria-label="' + paEsc(say) + '" onclick="selectSlot(' + i + ')">'
       + '<span class="wg-in"><span class="wg-dow">' + PA_DOWS[i].charAt(0) + '</span><span class="wg-date">' + dt.getDate() + '</span>'
-      + '<span class="wg-title">' + paEsc(rest ? 'Rest' : wsShort(full.replace(/^Short /, ''))) + '</span><span class="wg-mark">' + mark + '</span></span></button>';
+      + '<span class="wg-title">' + paEsc(rest ? (mk && mk.logged ? 'Logged' : 'Rest') : wsShort(full.replace(/^Short /, ''))) + '</span><span class="wg-mark">' + mark + '</span></span></button>';
   }).join('');
   var html = '<div class="ws-nav"><button type="button" class="ws-arr" aria-label="Previous week" onclick="stepTrainWeek(-1)"' + (w <= 0 ? ' disabled' : '') + '>&#8249;</button>'
     + '<p class="ws-wk"><b>Week ' + (w + 1) + (isDeloadWeek(w) ? ', easy' : '') + '</b><span>' + range + '</span></p>'
@@ -21154,8 +21194,8 @@ function wsPreviewHTML(sel) {
   var when = slotWhen(sel), dt = slotDate(w, sel);
   var kick = '<p class="tb-kick">' + PA_DOWS[sel] + ', ' + MON3[dt.getMonth()] + ' ' + dt.getDate() + '</p>';
   if (rest) {
-    var rp = restPlanFor(sel, w);
-    return kick + '<h2 class="tb-day">Rest</h2><p class="tb-meta">' + paEsc(REST_OPTS[rp.list[0]].text) + '</p>';
+    var rp = restPlanFor(sel, w), rk = dateKeyOfRun(dt);
+    return kick + '<h2 class="tb-day">' + (restLoggedOn(rk) ? 'Rest day, logged' : 'Rest') + '</h2><p class="tb-meta">' + paEsc(REST_OPTS[rp.list[0]].text) + '</p>' + restLogHTML(rk);
   }
   var bs = {}; try { bs = buildSession(id, w); } catch(e) {}
   var list = bs.list || [], mins = bs.minutes || 0;
@@ -21517,8 +21557,9 @@ function rdBuild(s) {
   var reps = all.reduce(function(t, x) { return t + (x.k === 't' ? 0 : x.r); }, 0);
   var run = null;
   dates.forEach(function(d) { var e = runLogs && runLogs[d]; if (!run && e && e.miles > 0) run = { miles: e.miles, secs: e.secs || 0, feel: e.feel || null }; });
-  var rd = { day: day, dates: dates, week: week, lifts: lifts, run: run, title: day ? dayWorkoutName(day) : (run && !lifts.length ? 'Run' : 'Workout'), date: rdDateTxt(dates[dates.length - 1]) };
-  rd.empty = !lifts.length && !run;
+  var cardio = []; dates.forEach(function(d) { cardio = cardio.concat(cardioOn(d)); });
+  var rd = { day: day, dates: dates, week: week, lifts: lifts, run: run, cardio: cardio, title: day ? dayWorkoutName(day) : (run && !lifts.length ? 'Run' : !lifts.length && cardio.length ? 'Cardio' : 'Workout'), date: rdDateTxt(dates[dates.length - 1]) };
+  rd.empty = !lifts.length && !run && !cardio.length;
   rd.rest = rd.empty && (!day || s.day === 'rest');
   var runTxt = run ? fmtDist(run.miles) + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') : '';
   //  One headline stat: pounds moved, total reps when most sets are body weight, the run when there are no lifts.
@@ -21526,6 +21567,11 @@ function rdBuild(s) {
   else if (lifts.length && reps > 0) rd.head = { v: finInt(reps), l: 'total reps' };
   else if (lifts.length) rd.head = { v: String(all.length), l: all.length === 1 ? 'set' : 'sets' };
   else if (run) rd.head = { v: fmtNum(Math.round(unitDist(run.miles) * 100) / 100), l: runUnits + ' run' + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') };
+  else if (cardio.length) {
+    //  Cardio only: the longest one is the headline, by distance when it has one.
+    var c0 = rd.cardioHead = cardio.slice().sort(function(x, y) { return y.m - x.m; })[0], an = cardioName(c0.a).toLowerCase();
+    rd.head = c0.mi > 0 ? { v: fmtNum(Math.round(unitDist(c0.mi) * 100) / 100), l: runUnits + ' ' + an + ', ' + c0.m + ' min' } : { v: String(c0.m), l: 'min ' + an };
+  }
   else rd.head = null;
   rd.main = lifts[0] || null;
   if (rd.main) rd.main.line = rd.main.name + ' ' + rdSetTxt(rd.main.best);
@@ -21543,8 +21589,9 @@ function rdBuild(s) {
     if (lv > 0) { var pct = Math.round((vol / lv - 1) * 100); ins.push({ k: 'vol', t: pct > 0 ? 'Volume up ' + pct + ' percent on last time' : pct < 0 ? 'Volume down ' + (-pct) + ' percent on last time' : 'Same volume as last time' }); }
   }
   if (run && lifts.length) ins.push({ k: 'run', t: 'Run: ' + runTxt });
+  cardio.forEach(function(c) { if (c !== rd.cardioHead) ins.push({ k: 'cardio', t: 'Cardio: ' + cardioTxt(c) }); });
   var pos = 'Week ' + (week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum();
-  if (week === currentTrainWeek) { var ids = splitDayIds(), r = weekRangeKeys(week), dn = ids.filter(function(id) { return dayDoneOn(id, week, r[0], r[1]); }).length; if (ids.length) { pos += ', ' + dn + ' of ' + ids.length + ' workouts this week'; rd.wk = dn + ' of ' + ids.length + ' workouts this week'; }
+  if (week === currentTrainWeek) { var ids = splitDayIds(), r = weekRangeKeys(week), dn = ids.filter(function(id) { return dayDoneOn(id, week, r[0], r[1]); }).length; if (ids.length) { var rl = restLoggedInWeek(week), wkt = dn + ' of ' + ids.length + ' workouts this week' + (rl ? ', plus ' + rl + (rl === 1 ? ' rest day' : ' rest days') + ' logged' : ''); pos += ', ' + wkt; rd.wk = wkt; }
     var sk = weekStreak(); if (sk >= 2) rd.streak = sk + ' weeks in a row'; }
   rd.pos = pos; ins.push({ k: 'pos', t: pos });
   var rpe = [], fail = 0;
@@ -21553,6 +21600,7 @@ function rdBuild(s) {
   if (rpe.length) eff.push('effort RPE ' + fmtNum(Math.round(rpe.reduce(function(a, c) { return a + c; }, 0) / rpe.length * 10) / 10));
   if (fail) eff.push(fail + (fail === 1 ? ' lift' : ' lifts') + ' to failure');
   if (run && run.feel) eff.push('run felt ' + rdFeel(run.feel).toLowerCase());
+  cardio.forEach(function(c) { if (c.eff) eff.push(cardioName(c.a).toLowerCase() + ' effort ' + c.eff + ' of 10'); });
   rd.effort = eff.length ? eff.join(', ').replace(/^./, function(c) { return c.toUpperCase(); }) : '';
   if (rd.effort) ins.push({ k: 'eff', t: rd.effort });
   //  Other lifts' changes fill any room left, gains first.
@@ -21770,6 +21818,7 @@ function storyDraw(c, rd, style, logo, hook) {
     if (more > 0) add(58 * k, function(y) { font(500, 36 * k, 'd'); text(more + (more === 1 ? ' more lift' : ' more lifts'), X, y); });
     var info = [];
     if (rd.run && lifts.length) info.push(['Run: ' + fmtDist(rd.run.miles) + (rd.run.secs ? ', ' + fmtPace(rd.run.secs, rd.run.miles) : ''), 0]);
+    (rd.cardio || []).forEach(function(c) { if (c !== rd.cardioHead) info.push(['Cardio: ' + cardioTxt(c), 1]); });
     if (rd.wk) info.push([rd.wk, 1]);
     if (rd.streak) info.push([rd.streak, 1]);
     info.push(['Week ' + (rd.week + 1) + ' of ' + totalTrainWeeks() + ', Block ' + blockNum(), 0]);
@@ -21868,13 +21917,15 @@ function wsumOpen(o) {
   var when = d0 ? PA_DOWS[mondayIndex(d0)] + ', ' + WS_MONTHS[d0.getMonth()] + ' ' + d0.getDate() : '';
   var title = s.day && SPLIT_DAYS[s.day] ? dayWorkoutName(s.day) : 'Workout';
   var setRow = function(x, i, tag) { return '<li><span class="wsum-n">' + (i + 1) + '</span><span>' + (kindSetTxt(x) || (x.w > 0 ? wNum(x.w) + ' ' + wLb() : 'Body weight') + ' × ' + x.r) + '</span>' + (tag ? '<span class="wsum-tag">' + tag + '</span>' : '') + '</li>'; };
-  var body = !s.items.length ? '<p class="wsum-empty">Nothing logged this day.</p>'
+  var cds = []; (s.dates.length ? s.dates : (o.date ? [o.date] : [])).forEach(function(d) { cds = cds.concat(cardioOn(d)); });
+  var cdHTML = cds.length ? '<section class="wsum-lift"><h3>Cardio</h3>' + cds.map(function(c) { return '<div class="rest-item"><span>' + paEsc(cardioTxt(c)) + '</span><button type="button" aria-label="Edit ' + paEsc(cardioTxt(c)) + '" onclick="wsumClose();openCardio(\'' + c.d + '\', \'' + c.id + '\')">Edit</button></div>'; }).join('') + '</section>' : '';
+  var body = !s.items.length ? (cdHTML || '<p class="wsum-empty">Nothing logged this day.</p>')
     : s.items.map(function(it) {
         return '<section class="wsum-lift"><h3>' + paEsc(it.name) + '</h3><ol class="wsum-sets">'
           + it.warm.map(function(x, i) { return setRow(x, i, 'Warmup'); }).join('')
           + it.sets.map(function(x, i) { return setRow(x, i, x.q ? 'Quick Log' : ''); }).join('') + '</ol>'
           + it.notes.map(function(t) { return '<p class="wsum-note">' + workoutNoteEscape(t) + '</p>'; }).join('') + '</section>';
-      }).join('');
+      }).join('') + cdHTML;
   var stats = s.items.length ? '<ul class="fin-stats" style="--n:' + (s.mins ? 3 : 2) + '"><li><b>' + s.sets + '</b><span>sets</span></li><li><b>' + fmtInt(wNum(s.vol)) + '</b><span>' + wLbs() + ' volume</span></li>'
     + (s.mins ? '<li><b>' + s.mins + '</b><span>min</span></li>' : '') + '</ul>' : '';
   el.innerHTML = '<div class="fin-in"><section class="fin-card"><p class="fin-k">' + paEsc(when) + (s.week != null ? ', week ' + (s.week + 1) : '') + '</p>'
@@ -22346,6 +22397,135 @@ document.addEventListener('keydown', function(e) {
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
 
+//  CARDIO AND REST DAY LOGGING (8.65). Cardio lives in its own key,
+//  monk_cardio_v1 = { v: 1, list: [{ id, d, a, m, mi, eff, note }] }: date,
+//  activity, minutes, miles (optional), effort 1 to 10 (optional), note.
+//  Nothing in lifting math reads it. A rest day offers Log a lift (any workout
+//  of the split, run on that date, or Quick Log), Log a run and Log cardio.
+var CARDIO_KEY = 'monk_cardio_v1';
+var CARDIO_ACTS = [['bike', 'Bike'], ['swim', 'Swim'], ['row', 'Row'], ['walk', 'Walk'], ['elliptical', 'Elliptical'], ['stair', 'Stair climber'], ['other', 'Other']];
+var cardioLog = null, _restLift = {}, _restPickK = null;
+function cardioName(a) { var x = CARDIO_ACTS.filter(function(c) { return c[0] === a; })[0]; return x ? x[1] : 'Cardio'; }
+function cleanCardio(v) {
+  var src = v && Array.isArray(v.list) ? v.list : Array.isArray(v) ? v : [], out = [], seen = {};
+  src.forEach(function(c) {
+    if (!c || typeof c !== 'object' || typeof c.d !== 'string' || !parseDateKey(c.d)) return;
+    var m = Math.round(+c.m), mi = +c.mi, eff = Math.round(+c.eff), id = typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : 'c' + c.d + out.length;
+    if (!(m > 0 && m <= 1440) || seen[id]) return;
+    seen[id] = 1;
+    out.push({ id: id, d: c.d, a: CARDIO_ACTS.some(function(x) { return x[0] === c.a; }) ? c.a : 'other', m: m,
+      mi: isFinite(mi) && mi > 0 && mi <= 500 ? Math.round(mi * 100) / 100 : 0, eff: eff >= 1 && eff <= 10 ? eff : 0,
+      note: typeof c.note === 'string' ? c.note.slice(0, 300) : '' });
+  });
+  return out;
+}
+function getCardio() { if (!cardioLog) { try { cardioLog = cleanCardio(JSON.parse(localStorage.getItem(CARDIO_KEY))); } catch(e) { cardioLog = []; } } return cardioLog; }
+function persistCardio() { try { localStorage.setItem(CARDIO_KEY, JSON.stringify({ v: 1, list: getCardio() })); } catch(e) {} }
+function cardioOn(k) { return getCardio().filter(function(c) { return c.d === k; }); }
+function cardioTxt(c) { return cardioName(c.a) + ' ' + c.m + ' min' + (c.mi > 0 ? ', ' + fmtDist(c.mi) : ''); }
+function dayIsRest(id) { return !id || id === 'rest' || !!(SPLIT_DAYS[id] && SPLIT_DAYS[id].rest); }
+function liftSetsOn(k) {
+  var n = 0;
+  Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && e.d === k) n += finSets(e).length || 1; }); });
+  return n;
+}
+function restLoggedOn(k) { return !!k && (cardioOn(k).length > 0 || !!(runLogs && runLogs[k] && runLogs[k].miles > 0) || liftSetsOn(k) > 0); }
+//  The logging block on a rest day card: what is logged there, three ways to log, and the roundup.
+function restLogHTML(k) {
+  if (!k || k > todayKey()) return '';
+  var r = runLogs && runLogs[k] && runLogs[k].miles > 0 ? runLogs[k] : null, n = liftSetsOn(k), h = '';
+  var item = function(t, call) { return '<div class="rest-item"><span>' + paEsc(t) + '</span><button type="button" aria-label="Edit ' + paEsc(t) + '" onclick="' + call + '">Edit</button></div>'; };
+  if (n) h += '<div class="rest-item"><span>Lifts: ' + n + (n === 1 ? ' set' : ' sets') + '</span><button type="button" onclick="wsumOpen({ date: \'' + k + '\' })">View</button></div>';
+  if (r) h += item('Run ' + fmtDist(r.miles) + (r.secs ? ', ' + fmtDur(r.secs) : ''), 'openRunLog(null, \'' + k + '\')');
+  cardioOn(k).forEach(function(c) { h += item(cardioTxt(c), 'openCardio(\'' + k + '\', \'' + c.id + '\')'); });
+  h += '<div class="rest-log" role="group" aria-label="Log on this day">'
+    + '<button type="button" class="rest-log-lift" aria-expanded="' + (_restPickK === k) + '" onclick="restLiftMenu(\'' + k + '\')">Log a lift</button>'
+    + '<button type="button" class="rest-log-run" onclick="openRunLog(\'easy\', \'' + k + '\')"' + (runningEnabled ? '' : ' hidden') + '>Log a run</button>'
+    + '<button type="button" class="rest-log-cardio" onclick="openCardio(\'' + k + '\')">Log cardio</button></div>';
+  if (_restPickK === k) {
+    var ids = []; try { ids = splitDayIds().filter(function(id) { return !dayIsRest(id); }); } catch(e) {}
+    var wk = splitWeekOf(currentTrainWeek), nm = function(id) { return dayWorkoutName(id); };
+    var lbl = function(id) { var n = nm(id), dup = ids.filter(function(x) { return nm(x) === n; }).length > 1, i = wk.indexOf(id); return dup && i >= 0 ? n + ', ' + PA_DOWS[i] : n; };
+    h += '<div class="rest-pick" role="group" aria-label="Pick a workout">' + ids.map(function(id) { return '<button type="button" data-d="' + id + '" onclick="restLiftPick(\'' + k + '\', this.dataset.d)">' + paEsc(lbl(id)) + '</button>'; }).join('')
+      + '<button type="button" class="rest-pick-ql" onclick="restQuickLog(\'' + k + '\')">Quick Log</button></div>';
+  }
+  //  Share lives on the roundup: offered once something is logged, otherwise off with the reason.
+  if (restLoggedOn(k)) h += '<button type="button" class="today-secondary rest-roundup" onclick="restRoundup(\'' + k + '\')">Roundup and share</button>';
+  else h += '<button type="button" class="today-secondary rest-roundup" disabled aria-describedby="restWhy' + k + '">Roundup and share</button><p class="rest-why" id="restWhy' + k + '">Log a lift, run or cardio to share this day.</p>';
+  return '<div class="rest-log-wrap">' + h + '</div>';
+}
+//  Planned rest days in a train week with something logged on them; one with a workout counts as that workout.
+function restLoggedInWeek(w) {
+  var plan = splitWeekOf(w), n = 0;
+  for (var i = 0; i < 7; i++) { var k = dateKeyOfRun(slotDate(w, i)); if (k <= todayKey() && dayIsRest(plan[i]) && restLoggedOn(k) && !dayDoneOnDate(k, w, plan[i])) n++; }
+  return n;
+}
+function restRefresh() {
+  try { wsAfter(); } catch(e) {}
+  try { if (_planRestSlot != null) showPlanRestDay(_planRestSlot); } catch(e) {}
+  try { if (typeof renderToday === 'function') renderToday(); } catch(e) {}
+}
+function restLiftMenu(k) { _restPickK = _restPickK === k ? null : k; restRefresh(); var b = document.querySelector('.rest-pick button'); if (b && b.offsetParent) b.focus(); }
+function restSlotOf(k) { var d = parseDateKey(k); return d ? mondayIndex(d) : null; }
+//  Any workout of the split, run on the rest day's own date.
+function restLiftPick(k, id) {
+  if (!SPLIT_DAYS[id] || k > todayKey()) return;
+  _restLift[k] = id; _restPickK = null;
+  if (currentTrainWeek === homeWeek() || k < todayKey()) _selSlot = restSlotOf(k);
+  goTab('training');
+  try { hidePlanRestDay(); } catch(e) {}
+  switchDay(id);
+  try { renderPlanActive(); } catch(e) {}
+}
+function restQuickLog(k) { _restPickK = null; goTab('quicklog'); setLogDay(k === todayKey() ? null : k, 'ql'); }
+function restRoundup(k) { _wsumData = wsumData({ date: k }); rdFromWsum(); }
+//  The cardio sheet.
+var _cdEdit = null, _cdAct = 'bike', _cdUndo = null;
+function openCardio(k, id) {
+  var c = id ? getCardio().filter(function(x) { return x.id === id; })[0] : null;
+  _cdEdit = c ? c.id : null;
+  k = c ? c.d : (k && parseDateKey(k) && k <= todayKey() ? k : todayKey());
+  _cdAct = c ? c.a : 'bike';
+  var sel = document.getElementById('cdDate'); if (sel) sel.innerHTML = dayPickOptionsHTML(k, function(d) { var n = cardioOn(d).length; return n ? ', ' + n + ' cardio logged' : ''; });
+  var set = function(i, v) { var e = document.getElementById(i); if (e) e.value = v; };
+  set('cdMin', c ? String(c.m) : ''); set('cdDist', c && c.mi ? String(Math.round(unitDist(c.mi) * 100) / 100) : ''); set('cdNote', c ? c.note : '');
+  var ef = document.getElementById('cdEff'); if (ef) ef.innerHTML = '<option value="">None</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n) { return '<option value="' + n + '"' + (c && c.eff === n ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+  var dl = document.getElementById('cdDistL'); if (dl) dl.textContent = 'Distance in ' + runUnits + ', optional';
+  var t = document.getElementById('cardioTitle'); if (t) t.textContent = c ? 'Edit cardio' : 'Log cardio';
+  var del = document.getElementById('cdDel'); if (del) del.hidden = !c;
+  var msg = document.getElementById('cdMsg'); if (msg) msg.textContent = '';
+  cardioActs();
+  var m = document.getElementById('cardioSheet'); if (m) m.style.display = 'flex';
+  var f = document.getElementById('cdMin'); if (f) f.focus();
+}
+function cardioActs() {
+  var h = document.getElementById('cdActs'); if (!h) return;
+  h.innerHTML = CARDIO_ACTS.map(function(x) { var on = _cdAct === x[0]; return '<button type="button" class="rl-type' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-a="' + x[0] + '" onclick="_cdAct=this.dataset.a;cardioActs()">' + x[1] + '</button>'; }).join('');
+}
+function closeCardio() { var m = document.getElementById('cardioSheet'); if (m) m.style.display = 'none'; _cdEdit = null; }
+function saveCardio() {
+  var msg = document.getElementById('cdMsg'), say = function(t) { if (msg) msg.textContent = t; };
+  var v = function(i) { return String((document.getElementById(i) || {}).value || '').trim(); };
+  var k = v('cdDate'), m = v('cdMin'), dist = v('cdDist').replace(',', '.'), eff = +v('cdEff');
+  if (!parseDateKey(k) || k > todayKey()) return say('Pick a day up to today.');
+  if (!/^\d+$/.test(m) || !(+m > 0)) return say(m === '' ? 'Add how many minutes.' : 'Minutes needs to be a whole number above zero.');
+  if (+m > 1440) return say('That is over 24 hours. Check the minutes.');
+  var mi = 0;
+  if (dist !== '') { var dn = Number(dist); if (!(dn > 0)) return say('Distance needs to be a number above zero, or left empty.'); mi = runUnits === 'km' ? dn / KM_PER_MI : dn; if (mi > 500) return say('That distance looks too long. Check it.'); }
+  var list = getCardio(), c = _cdEdit ? list.filter(function(x) { return x.id === _cdEdit; })[0] : null;
+  if (!c) { c = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36) }; list.push(c); }
+  c.d = k; c.a = _cdAct; c.m = +m; c.mi = Math.round(mi * 100) / 100; c.eff = eff >= 1 && eff <= 10 ? eff : 0; c.note = v('cdNote').slice(0, 300);
+  persistCardio(); closeCardio(); restRefresh();
+  var sv = document.getElementById('runSaved'); if (sv && document.body.dataset.tab === 'running') sv.textContent = 'Saved. ' + cardioTxt(c) + '.';
+}
+function deleteCardio() {
+  var list = getCardio(), i = list.map(function(x) { return x.id; }).indexOf(_cdEdit);
+  if (i < 0) return;
+  _cdUndo = list[i]; list.splice(i, 1); persistCardio(); closeCardio(); restRefresh();
+  undoToast('Deleted ' + cardioTxt(_cdUndo) + '.', 'cardioUndo()', function() { _cdUndo = null; });
+}
+function cardioUndo() { var c = _cdUndo; _cdUndo = null; undoToastHide(); if (!c) return; getCardio().push(c); persistCardio(); restRefresh(); }
+
 //  LABS (8.63). Unfinished features ship to master behind a flag that is off
 //  for everyone. The owner unlocks Labs by tapping the version line in Settings
 //  7 times and entering the passcode, which only the server checks
@@ -22429,7 +22609,7 @@ try { labsBadge(); } catch(e) {}
 //  with nothing open, back leaves as before.
 var NAV_CLOSE = [
   ['storySheet', function() { storyClose(); }], ['finSheet', function() { var b = document.querySelector('#finSheet .fin-done'); if (b) b.click(); else finClose(); }],
-  ['wsumSheet', function() { wsumClose(); }], ['blkShare', function() { closeBlockShare(); }], ['runLogSheet', function() { closeRunLog(); }],
+  ['wsumSheet', function() { wsumClose(); }], ['blkShare', function() { closeBlockShare(); }], ['runLogSheet', function() { closeRunLog(); }], ['cardioSheet', function() { closeCardio(); }],
   ['swapSheet', function() { closeSwapSheet(); }], ['exSheet', function() { closeExSheet(); }], ['cwSheet', function() { closeChangeSheet(); }],
   ['goingOutSheet', function() { closeGoingOut(); }], ['changePlanModal', function() { closeChangePlanModal(); }], ['ownPlanModal', function() { closeOwnPlanEditor(); }],
   ['maxesModal', function() { closeMaxesModal(); }], ['runSetupModal', function() { closeRunSetupModal(); }], ['aboutIntro', function() { closeAboutIntro(); }],
