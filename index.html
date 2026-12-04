@@ -2342,6 +2342,14 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
 .variant-hide:hover { color: var(--text); border-color: var(--muted); }
 .variant-fav { min-width: 40px; background: transparent; border: 1px solid var(--field); color: var(--muted); border-radius: var(--r-p); font-size: var(--fs-3); cursor: pointer; padding: 0 8px; }
 .variant-fav.on { color: var(--text); border-color: var(--fill); }
+/* 8.75: every option row fits the sheet. The name takes the first line and wraps between words; the equipment tag
+   and any Already in note sit on the line under it. Star and hide are fixed 44 px squares, so none is pushed off. */
+.swap-panel .variant-chip:not(.variant-custom):not(.variant-more-btn) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 6px; text-align: left; min-height: 44px; }
+.swap-panel .variant-name { flex: 1 1 100%; min-width: 0; overflow-wrap: break-word; }
+.swap-panel .swap-dup { margin-left: 0; white-space: normal; }
+.swap-panel .variant-opt { min-width: 0; max-width: 100%; gap: 4px; align-items: center; }
+.swap-panel .variant-opt .variant-chip { flex: 1 1 0; min-width: 0; align-self: stretch; }
+.swap-panel .variant-fav, .swap-panel .variant-hide { flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; padding: 0; }
 .settings-credit { margin: 8px 0 0; font-size: var(--fs-1); color: var(--muted); text-align: center; }
 .cx-list { width: 100%; }
 .cx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); }
@@ -5886,7 +5894,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.74</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.75</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
