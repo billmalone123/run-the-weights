@@ -1611,6 +1611,8 @@
   .rest-why { margin: 4px 0 0; font-size: 13px; color: var(--ink, #141414); }
   .rest-roundup[disabled] { opacity: .5; cursor: default; }
   .cd-acts .rl-type { min-height: 44px; }
+  .gap-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .gap-btns button { min-height: 44px; }
   .labs-panel { margin: 14px 0 0; padding: 16px; border: 2px solid var(--ink, #141414); border-radius: 16px; }
   .labs-panel h3 { margin: 0 0 6px; font-size: 18px; }
   .labs-panel p { margin: 0 0 10px; font-size: 14px; }
@@ -4827,6 +4829,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       <p class="tb-move-p">Weights are about 15 percent lighter this week on purpose. Slow it down, use the full range, and feel the muscle working on every rep. Stop each set with a few reps left. Normal weights come back next week.</p>
       <button type="button" class="today-secondary" id="todayDownOk" onclick="dismissDownWeek()">Got it</button>
     </div>
+    <div class="tb-move" id="todayGap" style="display:none" role="region" aria-labelledby="todayGapH">
+      <h2 class="tb-move-h" id="todayGapH">Welcome back</h2>
+      <p class="tb-move-p" id="todayGapP"></p>
+      <div class="gap-btns" id="todayGapBtns"></div>
+    </div>
     <p class="tb-dow" id="tbDow"></p>
     <h1 class="tb-hello" id="tbHello"></h1>
     <div class="tb-move" id="todayMove" style="display:none" role="region" aria-labelledby="todayMoveH">
@@ -5871,7 +5878,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.68</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.69</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -8163,6 +8170,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function renderToday() {
     if (typeof renderMoveCard === 'function') renderMoveCard();
     if (typeof renderDownWeek === 'function') renderDownWeek();
+    try { renderGap(); } catch(e) {}
     var dEl = document.getElementById('todayDate');
     if (dEl) dEl.textContent = TODAY_DOWS[mondayIndex(startOfToday())];
     //  A rest day today gets its own card first. The next workout stays
@@ -10144,6 +10152,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function effectiveTarget(ex, hist) {
     if (logTypeOf(ex) !== 'weighted') return bwTarget(ex, hist);
     var target = getSessionTarget(ex, (hist || []).filter(function(e) { return !(e && e.k); }));
+    //  8.69: back after a break, the user chose about 10 percent lighter for this week only.
+    if (gapLighter() && target && target.weight > 0) { var gw = blockStep(target.weight * GAP_FACTOR); target = Object.assign({}, target, { weight: gw, msg: 'Back after a break: ' + wTxt(gw) + ', about 10 percent lighter this week. ' + (target.msg || '') }); }
     if (!maintenanceMode || !isAnchorLift(ex)) return target;
     var range = effectiveRepRange(ex);
     var reps = target.reps == null || target.reps < range[0] ? range[0] : target.reps;
@@ -22429,6 +22439,50 @@ document.addEventListener('keydown', function(e) {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
+
+//  BACK AFTER A BREAK (8.69). After 14 or more days with no logged lift, Today
+//  asks once: about 10 percent lighter this week? The answer lives in
+//  monk_gap_v1 = { v, last, on, mon, w, c }: the last logged date it was asked
+//  about, the day answered, that calendar Monday, the plan week, yes or no.
+//  Yes lowers suggested weights for that plan week only; saved maxes and logged
+//  sets are never touched. Either answer can be changed on the card all that day.
+var GAP_KEY = 'monk_gap_v1', GAP_DAYS = 14, GAP_FACTOR = 0.9;
+function gapRec() { try { var o = JSON.parse(localStorage.getItem(GAP_KEY)); return o && typeof o === 'object' && (o.c === 'yes' || o.c === 'no') ? o : null; } catch(e) { return null; } }
+function gapMonday(k) { var d = parseDateKey(k); return d ? dateKeyOfRun(addDays(d, -mondayIndex(d))) : ''; }
+function gapLastLog() {
+  var last = null;
+  Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) { if (e && e.d && e.d <= todayKey() && (!last || e.d > last)) last = e.d; }); });
+  return last;
+}
+function gapDays() {
+  var r = gapRec(), last = r && r.on === todayKey() ? r.last : gapLastLog(), d = last && parseDateKey(last);
+  return d ? Math.round((startOfToday() - d) / 864e5) : 0;
+}
+function gapLighter() {
+  var r = gapRec();
+  return !!r && r.c === 'yes' && r.mon === gapMonday(todayKey()) && r.w === currentTrainWeek;
+}
+function renderGap() {
+  var el = document.getElementById('todayGap'); if (!el) return;
+  var r = gapRec(), t = todayKey(), last = gapLastLog(), n = gapDays(), mode = '';
+  if (r && r.on === t) mode = r.c;
+  else if (last && n >= GAP_DAYS && !(r && r.last === last)) mode = 'ask';
+  el.style.display = mode ? '' : 'none';
+  if (!mode) return;
+  var p = document.getElementById('todayGapP'), b = document.getElementById('todayGapBtns');
+  var btn = function(id, txt, call, cls) { return '<button type="button" class="' + (cls || 'today-secondary') + '" id="' + id + '" onclick="' + call + '">' + txt + '</button>'; };
+  if (mode === 'ask') { p.textContent = 'It has been ' + n + ' days. Start about 10 percent lighter this week?'; b.innerHTML = btn('gapYes', 'Yes', "gapChoose('yes')") + btn('gapNo', 'No thanks', "gapChoose('no')"); }
+  else if (mode === 'yes') { p.textContent = 'Weights are about 10 percent lighter this week. Normal weights return next week.'; b.innerHTML = btn('gapUndo', 'Use normal weights', "gapChoose('no')"); }
+  else { p.textContent = 'Normal weights this week.'; b.innerHTML = btn('gapUndo', 'Go 10 percent lighter', "gapChoose('yes')"); }
+}
+function gapChoose(c) {
+  var r = gapRec(), t = todayKey(), last = r && r.on === t ? r.last : gapLastLog();
+  try { localStorage.setItem(GAP_KEY, JSON.stringify({ v: 1, last: last, on: t, mon: gapMonday(t), w: currentTrainWeek, c: c === 'yes' ? 'yes' : 'no' })); } catch(e) {}
+  try { if (typeof invalidateBuild === 'function') invalidateBuild(); } catch(e) {}
+  try { PA.html = null; renderPlanActive(); } catch(e) {}
+  try { renderToday(); } catch(e) {}
+  var f = document.getElementById('gapUndo'); if (f) f.focus();
+}
 
 //  CARDIO AND REST DAY LOGGING (8.65). Cardio lives in its own key,
 //  monk_cardio_v1 = { v: 1, list: [{ id, d, a, m, mi, eff, note }] }: date,
