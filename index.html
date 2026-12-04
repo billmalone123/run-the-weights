@@ -5886,7 +5886,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.73</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.74</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -20863,9 +20863,17 @@ function renderTodayB() {
   else {
     var ids = []; try { ids = splitDayIds(); } catch(e) {}
     var wr0 = weekRangeKeys(currentTrainWeek), planned = ids.length, done = ids.filter(function(id) { return dayDoneOn(id, currentTrainWeek, wr0[0], wr0[1]); }).length;
+    //  8.74: this week's ring counts the checks on the strip above it, so the two always agree.
+    var restLogged = 0;
+    if (currentTrainWeek === homeWeek()) {
+      var got = {};
+      for (var si = 0; si < 7; si++) { var m = stripMark(si); if (m.logged) restLogged++; else if (m.done && ids.indexOf(m.id) !== -1) got[m.id] = 1; }
+      done = Math.min(planned, Object.keys(got).length);
+    }
     var left = Math.max(0, planned - done);
     var C = 2 * Math.PI * 44, frac = planned ? Math.min(1, done / planned) : 0;
     var copy = !planned ? '' : left === 0 ? 'All ' + paWord(planned) + ' done this week.' : (done ? paWord(done, true) + ' done. ' : '') + paWord(left, true) + ' to go. A day you did not get to moves forward, it does not disappear.';
+    if (planned && restLogged) copy += ' Plus ' + paWord(restLogged) + ' rest ' + (restLogged === 1 ? 'day' : 'days') + ' logged.';
     if (wk) {
       wk.hidden = !planned;
       wk.innerHTML = '<div class="tb-week-top"><div class="tb-ring" role="img" aria-label="' + done + ' of ' + planned + ' sessions done this week">'
