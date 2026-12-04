@@ -4227,7 +4227,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 .blk-v { font-size: 16px; }
 .blk-v b { font-family: 'Antonio', sans-serif; font-size: 22px; }
 .blk-tag { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: var(--persimmon); color: var(--ink); font-size: 12px; font-weight: 700; vertical-align: 2px; }
-.blk-flag { flex-basis: 100%; font-size: 14px; color: var(--ink); }
+.blk-why { display: block; flex-basis: 100%; font-size: 13px; margin: 2px 0 0; }
+  .blk-flag { flex-basis: 100%; font-size: 14px; color: var(--ink); }
 .blk-use { flex: 0 0 auto; min-height: 44px; }
 .blk-in { width: 120px; min-height: 44px; box-sizing: border-box; }
 .blk-note { font-size: 14px; color: var(--s834-muted); margin: 0 0 12px; }
@@ -5870,7 +5871,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.66</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.67</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -22080,8 +22081,9 @@ function shareImage(blob, name, title, msg) {
 //  8.38 END OF BLOCK. At the end of the last week Today shows the block card:
 //  what was trained, the three maxes old to proposed, and START BLOCK 2,
 //  which runs the Start New Cycle archive. Nothing applies without that tap.
-var START_FRACTION = 0.92;      // block 2 week 1 lands about 8% under the best week 8 to 10 set
-var BLOCK_JUMP_FLAG = 1.25;     // a proposal over 25% above the old max waits for a confirm
+var START_FRACTION = 0.92;      // kept for older callers; the 8.67 proposal no longer uses it
+var BLOCK_JUMP_FLAG = 1.25;     // kept for older callers; 8.67 caps the rise instead
+var BLOCK_RISE_CAP = 1.05;      // 8.67: a proposal rises at most 5 percent per block unless edited by hand
 var BLOCK_SNOOZE_MAX = 3;       // Not yet, then only from Settings
 var BLOCK_FULL_WEEKS = 6;       // fewer weeks with logged sets gets the soft card
 var BLOCK_RECENT_DAYS = 14;     // share and undo stay in Settings this long
@@ -22126,10 +22128,12 @@ function blockStats(src) {
   return { weeks: Object.keys(wk).length, total: total, sessions: Object.keys(days).length };
 }
 function blockRound(lb) { return wUnit() === 'kg' ? wToLb(Math.round(wNum(lb) / 2.5) * 2.5) : roundToNearestFive(lb); }
-//  Per max: the heaviest set in the last three weeks at or above the plan's
-//  target reps, for each lift tied to it, as the max that set implies.
-//  Implied = e1rm(w, r) / e1rm(1, target reps) / the lift's percentage, so a
-//  set at exactly the target reps implies w / percentage and extra reps count.
+//  8.67: per max, the heaviest set in the last three weeks at or above the
+//  plan's target reps, as its 5 rep equivalent: e1rm(w, r) / e1rm(1, 5),
+//  rounded to 2.5 in the user's unit. Never below the current max, and at most
+//  5 percent above it (a hand edit can go higher). Bodyweight and timed sets
+//  never count. Accepted maxes are never changed here.
+function blockStep(lb, down) { var v = wNum(lb) / 2.5; v = down ? Math.floor(v + 1e-9) : Math.round(v); return wUnit() === 'kg' ? wToLb(v * 2.5) : v * 2.5; }
 function blockProposal(src) {
   var total = totalTrainWeeks(), from = Math.max(0, total - 3);
   return MAX_KEYS.map(function(k) {
@@ -22138,16 +22142,16 @@ function blockProposal(src) {
       if (ex.maxKey !== k || !(ex.maxPct > 0)) return;
       var r0 = ex.repRange[0], best = null;
       (src[ex.id] || []).forEach(function(e) {
-        if (!e || e.week == null || earlierPlan(e) || e.week < from || e.week > total - 1 || isDeloadWeek(e.week) || entryVariant(e, ex) !== ex.name) return;
+        if (!e || e.lt || e.week == null || earlierPlan(e) || e.week < from || e.week > total - 1 || isDeloadWeek(e.week) || entryVariant(e, ex) !== ex.name) return;
         finSets(e).forEach(function(st) { if (!st.k && st.w > 0 && st.r >= r0 && (!best || st.w > best.w || (st.w === best.w && st.r > best.r))) best = { w: st.w, r: st.r, week: e.week }; });
       });
-      if (best) per.push({ id: ex.id, pct: ex.maxPct, w: best.w, r: best.r, week: best.week, implied: e1rm(best.w, best.r) / e1rm(1, r0) / ex.maxPct });
+      if (best) per.push({ id: ex.id, pct: ex.maxPct, w: best.w, r: best.r, week: best.week, implied: e1rm(best.w, best.r) / e1rm(1, 5) });
     });
     var main = per.filter(function(x) { return x.id === BLOCK_MAIN[k]; })[0], pick = main;
     if (!pick && per.length) { var srt = per.slice().sort(function(a, b) { return a.implied - b.implied; }); pick = srt[Math.floor((srt.length - 1) / 2)]; }
-    var raw = pick ? blockRound(pick.implied * START_FRACTION) : 0;
-    var flagged = old > 0 && raw > old * BLOCK_JUMP_FLAG;
-    return { key: k, old: old, raw: raw, proposed: flagged ? old : Math.max(old, raw), flagged: flagged, from: pick || null };
+    var raw = pick ? blockStep(pick.implied) : 0, cap = old > 0 ? blockStep(old * BLOCK_RISE_CAP, true) : Infinity;
+    var capped = raw > cap && cap >= old;
+    return { key: k, old: old, raw: raw, proposed: capped ? cap : Math.max(old, raw), capped: capped, flagged: false, from: pick || null };
   });
 }
 //  What START applies: an edit, a confirmed jump, or the proposal.
@@ -22195,8 +22199,8 @@ function blockCardHTML() {
     var val = _blk.edit
       ? '<input class="settings-input-field wu-in blk-in" type="number" inputmode="decimal" min="1" max="2000" id="blk-in-' + p.key + '" aria-label="New ' + L + ' max, ' + wLbs() + '" ' + wValAttr(now || '') + ' oninput="blockSetVal(\'' + p.key + '\', this.value)">'
       : '<span class="blk-v">' + (p.old ? wNum(p.old) : 'Not set') + ' to <b>' + (now ? wNum(now) : 'Not set') + '</b> ' + wLbs() + '</span>';
-    var flag = p.flagged && !_blk.ok[p.key] && _blk.vals[p.key] == null
-      ? '<span class="blk-flag">Check this weight. Your sets point to ' + wTxt(p.raw) + '.</span><button type="button" class="day-adj-btn blk-use" onclick="blockConfirm(\'' + p.key + '\')">Use ' + wTxt(p.raw) + '</button>' : '';
+    var flag = p.from && _blk.vals[p.key] == null
+      ? '<span class="blk-why">Based on your best set, ' + wNum(p.from.w) + ' x ' + p.from.r + (p.capped ? '. Held to a 5 percent rise; Edit maxes to go higher.' : '.') + '</span>' : '';
     return '<li class="blk-row' + (best && best.k === p.key ? ' blk-best' : '') + '"><span class="blk-l">' + L + (best && best.k === p.key ? ' <span class="blk-tag">Biggest gain</span>' : '') + '</span>' + val + flag + '</li>';
   }).join('');
   return '<p class="tb-kick">Block ' + n + ', week ' + Math.min(currentTrainWeek + 1, st.total) + ' of ' + st.total + '</p>'

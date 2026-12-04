@@ -90,8 +90,8 @@ with sync_playwright() as p:
     # ---------- 3a. the prompt's rule against the app ----------
     spec = {k: spec_max(data, k, pg) for k in MAIN}
     print('PROMPT RULE    ', {k: '%s (best e1RM %.1f from %s x %s, week %s)' % (spec[k][0], spec[k][1][0], spec[k][1][1], spec[k][1][2], spec[k][1][3]) for k in MAIN})
-    app_rule = {k: r5(pr[k]['from']['implied'] * 0.92) for k in MAIN}
-    check('3a app: proposed = r5(implied max of the heaviest qualifying week 8 to 10 set x 0.92)', all(pr[k]['raw'] == app_rule[k] for k in MAIN), [app_rule, {k: pr[k]['raw'] for k in MAIN}])
+    app_rule = {k: round(pr[k]['from']['w'] * (1 + pr[k]['from']['r'] / 30.0) / (1 + 5 / 30.0) / 2.5) * 2.5 for k in MAIN}
+    check('3a app (8.67): raw = the best week 8 to 10 set as a 5 rep equivalent, to 2.5', all(abs(pr[k]['raw'] - app_rule[k]) < 1e-9 for k in MAIN), [app_rule, {k: pr[k]['raw'] for k in MAIN}])
     RES.append(('3a prompt rule: proposed = r5(best week 8 to 10 e1RM x 0.92)', all(pr[k]['proposed'] == spec[k][0] for k in MAIN), json.dumps({k: [pr[k]['proposed'], spec[k][0]] for k in MAIN})))
     print(('PASS ' if RES[-1][1] else 'FINDING ') + RES[-1][0] + '  [app, prompt: ' + RES[-1][2] + ']'); RES.pop()   # reported, not counted: the two rules differ by design
     # ---------- 3b. never lower ----------
@@ -102,8 +102,8 @@ with sync_playwright() as p:
     # ---------- 3c. over 25 percent is held ----------
     pg.evaluate("(()=>{const e=sessions['flat-bb-bench'].filter(x=>x.week===9)[0];window._keep=JSON.stringify(e);e.s1={w:300,r:6};e.weight=300;})()")
     pc = prop(pg)['bench']
-    check('3c bench set of 300 x 6 in week 10: flagged and held at 185', pc['flagged'] and pc['raw'] > 185 * 1.25 and pc['proposed'] == 185, pc)
-    check('3c held means START applies the old max unless confirmed', pg.evaluate("blockFinal().bench") == 185)
+    check('3c bench set of 300 x 6 in week 10 (8.67): held to a 5 percent rise, 192.5', pc['capped'] and pc['raw'] > 185 * 1.05 and pc['proposed'] == 192.5, pc)
+    check('3c START applies the capped value unless edited by hand', pg.evaluate("blockFinal().bench") == 192.5)
     pg.evaluate("(()=>{const i=sessions['flat-bb-bench'].findIndex(x=>x.week===9);sessions['flat-bb-bench'][i]=JSON.parse(window._keep);})()")
     reload(pg)
     # ---------- START BLOCK 2 ----------
