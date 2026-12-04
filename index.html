@@ -1594,9 +1594,15 @@
     width: 480px;
     max-width: 92vw;
     max-height: 90vh;
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
     box-shadow: var(--lift);
   }
+  /*  Close stays at the top of Settings while it scrolls, so it is never out of reach. */
+  .settings-top { position: sticky; top: -36px; z-index: 2; background: var(--surface); margin: -36px -40px 6px; padding: 28px 40px 10px; justify-content: space-between; }
+  .settings-top-close { min-height: 44px; min-width: 64px; padding: 0 14px; border: 1px solid var(--border-hi); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .settings-top-close:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 2px; }
   .settings-modal-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .settings-modal-brand img { width: 40px; height: 40px; border-radius: var(--r-c); flex: 0 0 auto; display: block; }
   .settings-modal-brand .settings-modal-title { margin-bottom: 0; }
@@ -3524,6 +3530,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--fill) !important
 .rl-feel-btns .liftdays-btn.on { background: var(--fill); border-color: var(--fill); color: var(--on-primary); }
 /* Settings: blue band title, maxes in one equal row. */
 .settings-modal-brand { display: block; margin-bottom: 12px; }
+.settings-modal-brand.settings-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .settings-modal-brand .settings-modal-title { background: var(--primary); color: var(--on-primary); border-radius: var(--r-c); padding: 16px; line-height: 1; }
 #maxesDisplay { display: grid !important; grid-template-columns: 1fr; gap: 8px; }
 #maxesDisplay .settings-max-chip, body.training-mode #maxesDisplay .settings-max-chip { display: flex; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px 14px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
@@ -5658,10 +5665,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
      updateLiftDaysUI() and reportStoragePersistence() keep working untouched
     , they already update by id regardless of where the element lives or
      whether it's currently visible, the same as every other modal here. -->
-<div class="settings-modal-overlay" id="settingsModal" style="display:none;">
-  <div class="settings-modal-card" id="settingsModalCard">
-    <div class="settings-modal-brand">
-      <div class="settings-modal-title">Settings</div>
+<div class="settings-modal-overlay" id="settingsModal" style="display:none;" onclick="if (event.target === this) closeSettingsModal()">
+  <div class="settings-modal-card" id="settingsModalCard" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-modal-brand settings-top">
+      <div class="settings-modal-title" id="settingsTitle">Settings</div>
+      <button type="button" class="settings-top-close" id="settingsCloseTop" onclick="closeSettingsModal()">Close</button>
     </div>
     <div class="settings-about" role="group" aria-label="About Run the Weights">
       <button type="button" class="settings-open-btn" onclick="settingsGo('edge')">The Edge</button>
@@ -5819,7 +5827,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.60</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.61</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -12506,18 +12514,15 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     try { localStorage.setItem(THEME_KEY, t); } catch(e) {}
     markThemeButtons();
   }
+  //  Each part builds on its own, so one that throws cannot leave Settings unopened or unclosable.
   function openSettingsModal() {
-    fillFoodSettings();
-    markThemeButtons();
-    applyAdvanced();
-    setRunning(runningEnabled);
-    renderHiddenExList();
-    renderCxLibList();
-    renderSessionPrefs();
+    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs].forEach(function(f) {
+      try { f(); } catch(e) { console.error('Settings part failed', e); }
+    });
     var m = document.getElementById('settingsModal');
-    if (m) m.style.display = 'flex';
+    if (m) { m.style.display = 'flex'; var c = document.getElementById('settingsModalCard'); if (c) c.scrollTop = 0; }
     var tm = document.getElementById('tipsResetMsg'); if (tm) tm.textContent = '';
-    if (typeof tipOnNav === 'function') tipOnNav();
+    if (typeof tipOnNav === 'function') try { tipOnNav(); } catch(e) { console.error(e); }
   }
   //  8.37: The Edge and Why I built this open from Settings. 8.35c gave Why its own page.
   function settingsGo(which) {
@@ -12529,7 +12534,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   function closeSettingsModal() {
     var m = document.getElementById('settingsModal');
     if (m) m.style.display = 'none';
-    if (typeof tipOnNav === 'function') tipOnNav();
+    if (typeof tipOnNav === 'function') try { tipOnNav(); } catch(e) { console.error(e); }
   }
   //     This screen used to persist only when Save & Enter was tapped, so typing
   //     three maxes and then backgrounding the app lost all three. It now follows
@@ -17981,7 +17986,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var m = document.getElementById('runLogSheet'); if (m) m.style.display = 'flex';
     if (d) d.focus();
   }
-  function closeRunLog(noteDone) { if (noteDone !== true) saveRunNote(); var m = document.getElementById('runLogSheet'); if (m) m.style.display = 'none'; }
+  function closeRunLog(noteDone) { if (noteDone !== true) try { saveRunNote(); } catch(e) { console.error(e); } var m = document.getElementById('runLogSheet'); if (m) m.style.display = 'none'; }
   //     RUN NOTES (8.30). One plain text note per run date, 500 characters at
   //  most. monk_run_notes_v1 = { v: 1, notes: { 'YYYY-MM-DD': text } }. Kept
   //  apart from the run logs so nothing about a logged run changes.
@@ -19657,6 +19662,7 @@ function tabBarOwner(t) {
   return (t === 'today' || t === 'training' || t === 'food' || t === 'running' || t === 'calendar') ? t : null;
 }
 function goTab(t) {
+  if (typeof navTabFrom === 'function') navTabFrom(t);
   if (t !== 'calendar' && typeof RD === 'object' && RD) RD.fromProg = null;
   if (typeof heroOnNav === 'function') { setTimeout(function() { try { heroOnNav(); } catch(e) {} }, 0); setTimeout(function() { try { heroOnNav(); } catch(e) {} }, 150); }
   if (typeof tipOnNav === 'function') try { tipOnNav(t === 'training' && typeof trainStyle === 'object' && trainStyle.style === 'free' ? 'quicklog' : (TAB_ALIASES[t] || t)); } catch(e) {}
@@ -22266,6 +22272,67 @@ document.addEventListener('keydown', function(e) {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
+
+//  BACK (8.61). The app kept no history, so the phone's back gesture left the
+//  app. One guard entry now sits on top of the page's own entry while there is
+//  anything to go back from. Back closes the top sheet with its own close, then
+//  returns a picked past day or week to today, then the previous tab. At Today
+//  with nothing open, back leaves as before.
+var NAV_CLOSE = [
+  ['storySheet', function() { storyClose(); }], ['finSheet', function() { var b = document.querySelector('#finSheet .fin-done'); if (b) b.click(); else finClose(); }],
+  ['wsumSheet', function() { wsumClose(); }], ['blkShare', function() { closeBlockShare(); }], ['runLogSheet', function() { closeRunLog(); }],
+  ['swapSheet', function() { closeSwapSheet(); }], ['exSheet', function() { closeExSheet(); }], ['cwSheet', function() { closeChangeSheet(); }],
+  ['goingOutSheet', function() { closeGoingOut(); }], ['changePlanModal', function() { closeChangePlanModal(); }], ['ownPlanModal', function() { closeOwnPlanEditor(); }],
+  ['maxesModal', function() { closeMaxesModal(); }], ['runSetupModal', function() { closeRunSetupModal(); }], ['aboutIntro', function() { closeAboutIntro(); }],
+  ['settingsModal', function() { closeSettingsModal(); }], ['installCard', function() { installChoose('safari'); }]
+];
+var _navTabs = [], _navBacking = false;
+function navTabFrom(t) {
+  var cur = document.body && document.body.dataset.tab;
+  if (_navBacking || !cur || cur === t) return;
+  _navTabs.push(cur); if (_navTabs.length > 20) _navTabs.shift();
+}
+function navShown(el) { return !!el && !el.hidden && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+function navTopSheet() {
+  var best = null, bz = -1;
+  NAV_CLOSE.forEach(function(x) { var el = document.getElementById(x[0]); if (!navShown(el)) return; var z = +getComputedStyle(el).zIndex || 0; if (z >= bz) { bz = z; best = x; } });
+  return best;
+}
+function navDayKind() { var h = Array.prototype.filter.call(document.querySelectorAll('.day-nav[data-kind]'), function(e) { return e.offsetParent; })[0]; return h ? h.dataset.kind : null; }
+function navAway() {
+  return typeof _logDay !== 'undefined' && (_logDay || _logWeekOff) || (typeof _selSlot !== 'undefined' && _selSlot != null) || (typeof homeWeek === 'function' && currentTrainWeek !== homeWeek());
+}
+function navAtRoot() { return !navTopSheet() && !navAway() && (!document.body || document.body.dataset.tab === 'today') && !_navTabs.length; }
+function navBack() {
+  var top = navTopSheet();
+  if (top) { try { top[1](); } catch(e) { console.error('Close failed', e); var el = document.getElementById(top[0]); if (el) { el.style.display = 'none'; el.hidden = true; } } return; }
+  if (typeof _logDay !== 'undefined' && (_logDay || _logWeekOff)) { var k = navDayKind(); if (k) { setLogDay(null, k); return; } logDayLeave(); }
+  if ((typeof _selSlot !== 'undefined' && _selSlot != null) || currentTrainWeek !== homeWeek()) {
+    if (document.body.dataset.tab === 'training' && typeof liftBackToToday === 'function') liftBackToToday();
+    else { _selSlot = null; viewWeek(homeWeek()); }
+    return;
+  }
+  var prev = _navTabs.pop() || (document.body.dataset.tab !== 'today' ? 'today' : null);
+  if (prev) { _navBacking = true; try { goTab(prev); } finally { _navBacking = false; } }
+}
+function navGuard() {
+  try { if (!navAtRoot() && !(history.state && history.state.rtw === 'g')) history.pushState({ rtw: 'g' }, ''); } catch(e) {}
+}
+(function() {
+  try { if (!history.state || !history.state.rtw) history.replaceState({ rtw: 'root' }, ''); } catch(e) {}
+  window.addEventListener('popstate', function(e) {
+    //  Forward onto the guard entry is not a back.
+    if (e.state && e.state.rtw === 'g') return;
+    try { navBack(); } catch(e) { console.error('Back failed', e); }
+    navGuard();
+  });
+  //  After any tap the page may have something to go back from.
+  document.addEventListener('click', function() { setTimeout(navGuard, 0); }, true);
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    var top = navTopSheet(); if (top && top[0] === 'settingsModal') { e.preventDefault(); closeSettingsModal(); }
+  });
+})();
 </script>
 </body>
 </html>
