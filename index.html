@@ -1608,6 +1608,12 @@
   .rest-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
   .rest-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; }
   .rest-item span { font-weight: 600; }
+  .rd-feel { margin: 14px 0 0; }
+  .rd-feel p { margin: 0 0 8px; font-weight: 600; }
+  .rd-feel-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .rd-feel-btns button { min-height: 44px; min-width: 44px; padding: 0 14px; border: 2px solid var(--ink, #141414); border-radius: 12px; background: transparent; color: var(--ink, #141414); font: inherit; font-weight: 700; }
+  .rd-feel-btns button[aria-checked="true"] { background: var(--ink, #141414); color: #F2EEE4; }
+  .rd-feel select { min-height: 44px; }
   .rest-why { margin: 4px 0 0; font-size: 13px; color: var(--ink, #141414); }
   .rest-roundup[disabled] { opacity: .5; cursor: default; }
   .cd-acts .rl-type { min-height: 44px; }
@@ -5878,7 +5884,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.69</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.70</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -13765,7 +13771,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
       sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned },
-      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() },
+      bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() }, feel: { v: 1, m: feelAll() },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
       quick: { sessions: quickSessions, minutes: quickMinutes },
@@ -13875,6 +13881,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           cleanCardio(data.cardio).forEach(function(c) { if (!have[c.id]) cardioLog.push(c); });
           persistCardio();
         }
+        //  8.70: absent on older backups; entries already here are kept.
+        if (data.feel && typeof data.feel === 'object') { var fm = feelClean(data.feel), mine = feelAll(); Object.keys(fm).forEach(function(k) { if (!mine[k]) mine[k] = fm[k]; }); feelSave(mine); }
         if (Array.isArray(data.favEx)) { favEx = canonList(data.favEx.filter(function(x) { return typeof x === 'string'; })); persistFavEx(); }
         if (data.weekMoves && typeof data.weekMoves === 'object') { weekMoves = data.weekMoves; }
         if (data.shortDays && typeof data.shortDays === 'object') { shortDays = data.shortDays; }
@@ -21637,6 +21645,11 @@ function rdBuild(s) {
   var rpe = [], fail = 0;
   lifts.forEach(function(l) { (getHistory(l.id) || []).forEach(function(e) { if (!e || dates.indexOf(e.d) < 0) return; if (e.rpe > 0) rpe.push(+e.rpe); if (e.failure === true) fail++; }); });
   var eff = [];
+  //  8.70: how the workout felt and its effort, when the user gave them.
+  rd.feelKey = lifts.length && dates.length ? feelKeyOf(dates[dates.length - 1], day) : '';
+  rd.feel = rd.feelKey ? feelGet(rd.feelKey) : null;
+  if (rd.feel && rd.feel.f) eff.push('felt ' + feelName(rd.feel.f).toLowerCase());
+  if (rd.feel && rd.feel.e) eff.push('effort ' + rd.feel.e + ' of 10');
   if (rpe.length) eff.push('effort RPE ' + fmtNum(Math.round(rpe.reduce(function(a, c) { return a + c; }, 0) / rpe.length * 10) / 10));
   if (fail) eff.push(fail + (fail === 1 ? ' lift' : ' lifts') + ' to failure');
   if (run && run.feel) eff.push('run felt ' + rdFeel(run.feel).toLowerCase());
@@ -21659,7 +21672,7 @@ function rdHTML(rd) {
     + '<h2 class="fin-title rd-head" id="finTitle" tabindex="-1">' + (h ? '<span class="rd-v">' + paEsc(h.v) + '</span> <span class="rd-l">' + paEsc(h.l) + '</span>' : 'Nothing logged') + '</h2>'
     + (rd.main ? '<p class="fin-sub rd-main"><span class="rd-mn">' + paEsc(rd.main.line) + '</span>' + (rd.main.chg ? '<b class="rd-chg">' + paEsc(rd.main.chg) + '</b>' : '') + '</p>' : '')
     + (rd.ins.length ? '<ul class="rd-ins">' + rd.ins.map(function(x) { return '<li class="rd-' + x.k + '">' + (x.pr ? '<span class="rd-badge">PR</span>' : '') + '<span>' + paEsc(x.t) + '</span></li>'; }).join('') + '</ul>' : '')
-    + '</section><div class="fin-btns">'
+    + '</section>' + feelHTML(rd) + '<div class="fin-btns">'
     + '<button type="button" class="fin-share" id="finShareBtn" onclick="storyOpen()"' + (rd.why ? ' disabled aria-describedby="finShareWhy"' : '') + '>Share to Story</button>'
     + (rd.why ? '<p class="fin-msg" id="finShareWhy">' + paEsc(rd.why) + '</p>' : '')
     + (rd.main ? '<button type="button" class="fin-share" id="finProgBtn" onclick="rdProgress()">See your progress</button>' : '')
@@ -21972,6 +21985,7 @@ function wsumOpen(o) {
     + '<h2 class="fin-title" id="wsumTitle" tabindex="-1">' + paEsc(title) + '</h2>' + stats + '</section>'
     + (s.prs.length ? '<div class="wsum-prs"><h3>PRs that day</h3><ul>' + s.prs.map(function(p) { return '<li>' + paEsc(p.line) + '</li>'; }).join('') + '</ul></div>' : '')
     + body
+    + (s.items.length && s.dates.length ? (function() { var fk = feelKeyOf(s.dates[s.dates.length - 1], s.day), fv = feelGet(fk); return '<div class="rest-item wsum-feel"><span>How it felt: ' + paEsc(feelTxt(fv)) + '</span><button type="button" id="wsumFeel" onclick="rdFromWsum()">' + (fv ? 'Change' : 'Add') + '</button></div>'; })() : '')
     + (s.notes.length ? '<div class="wsum-wnote"><h3>Workout notes</h3>' + s.notes.map(function(t) { return '<p>' + workoutNoteEscape(t) + '</p>'; }).join('') + '</div>' : '')
     + '<div class="fin-btns">'
     + '<button type="button" class="fin-share" id="wsumRoundup" onclick="rdFromWsum()">Roundup</button><p class="fin-msg" id="wsumMsg" role="status"></p>'
@@ -22439,6 +22453,51 @@ document.addEventListener('keydown', function(e) {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
+
+//  HOW IT FELT (8.70). After DONE the roundup asks how the workout felt (five
+//  plain choices) and its effort out of 10. Both are optional; leaving them is
+//  skipping. Stored in monk_feel_v1 = { v: 1, m: { 'date|day': { f, e } } } and
+//  shown on the roundup and the story. Nothing reads it for weights.
+var FEEL_KEY = 'monk_feel_v1';
+var FEELS = [['great', 'Great'], ['good', 'Good'], ['okay', 'Okay'], ['tough', 'Tough'], ['rough', 'Rough']];
+function feelName(f) { var x = FEELS.filter(function(z) { return z[0] === f; })[0]; return x ? x[1] : ''; }
+function feelKeyOf(d, day) { return d + '|' + (day && /^[A-Za-z0-9_-]{1,40}$/.test(day) ? day : 'any'); }
+function feelClean(v) {
+  var m = v && v.m && typeof v.m === 'object' ? v.m : {}, out = {};
+  Object.keys(m).slice(0, 2000).forEach(function(k) {
+    if (!/^\d{4}-\d{2}-\d{2}\|[A-Za-z0-9_-]{1,40}$/.test(k)) return;
+    var r = m[k] || {}, o = {}, e = Math.round(+r.e);
+    if (feelName(r.f)) o.f = r.f;
+    if (e >= 1 && e <= 10) o.e = e;
+    if (o.f || o.e) out[k] = o;
+  });
+  return out;
+}
+function feelAll() { try { return feelClean(JSON.parse(localStorage.getItem(FEEL_KEY))); } catch(e) { return {}; } }
+function feelSave(m) { try { localStorage.setItem(FEEL_KEY, JSON.stringify({ v: 1, m: feelClean({ m: m }) })); } catch(e) {} }
+function feelGet(k) { return feelAll()[k] || null; }
+function feelTxt(v) { if (!v) return 'not entered'; var t = []; if (v.f) t.push(feelName(v.f)); if (v.e) t.push('effort ' + v.e + ' of 10'); return t.join(', '); }
+function feelHTML(rd) {
+  if (!rd || !rd.feelKey) return '';
+  var v = rd.feel || {};
+  return '<section class="rd-feel" aria-labelledby="rdFeelH"><p id="rdFeelH">How did it feel? Both are optional.</p>'
+    + '<div class="rd-feel-btns" role="radiogroup" aria-labelledby="rdFeelH">' + FEELS.map(function(x) { var on = v.f === x[0]; return '<button type="button" role="radio" aria-checked="' + on + '" id="rdFeel-' + x[0] + '" data-f="' + x[0] + '" onclick="feelPick(this.dataset.f)">' + x[1] + '</button>'; }).join('') + '</div>'
+    + '<label for="rdEff">Effort out of 10</label> <select class="run-input" id="rdEff" onchange="feelEffort(this.value)"><option value="">None</option>'
+    + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n) { return '<option value="' + n + '"' + (v.e === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></section>';
+}
+function feelWrite(fn, focusId) {
+  var rd = FIN.rd; if (!rd || !rd.feelKey) return;
+  var m = feelAll(), r = m[rd.feelKey] || {};
+  fn(r); if (r.f || r.e) m[rd.feelKey] = r; else delete m[rd.feelKey];
+  feelSave(m);
+  var nr = rdBuild(FIN.sum); nr.view = rd.view; FIN.rd = nr;
+  var el = finEl(), top = el.scrollTop; el.innerHTML = rdHTML(nr); el.scrollTop = top;
+  if (nr.view) { var d = el.querySelector('.fin-done'); if (d) { d.textContent = 'Back'; d.setAttribute('onclick', 'rdViewBack()'); } }
+  var f = document.getElementById(focusId); if (f) f.focus();
+}
+//  Tapping the chosen feel again clears it.
+function feelPick(f) { if (!feelName(f)) return; feelWrite(function(r) { if (r.f === f) delete r.f; else r.f = f; }, 'rdFeel-' + f); }
+function feelEffort(v) { var n = Math.round(+v); feelWrite(function(r) { if (n >= 1 && n <= 10) r.e = n; else delete r.e; }, 'rdEff'); }
 
 //  BACK AFTER A BREAK (8.69). After 14 or more days with no logged lift, Today
 //  asks once: about 10 percent lighter this week? The answer lives in
