@@ -5903,7 +5903,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.76</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.77</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -9145,36 +9145,27 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  Swap options for one exercise, split into the hand picked list and the
   //  library extras behind More. Built from the muscle group, not the plan:
   //  nothing is left out for being used in another slot. Hidden names stay out.
-  function swapOptions(ex) {
-    var key = slotKey(ex), seen = {}, curated = [], more = [];
-    //  8.58: a bodyweight lift swaps with any lift in its muscle group.
+  //  8.77: one list per muscle. Every lift of a muscle offers the same options in the same order. Shown first: lifts
+  //  you favorited, logged or used lately (in that order), then the curated alternatives of every lift of that muscle.
+  //  Under More: the rest of the library for the muscle and your own exercises for its group. Only a bodyweight lift
+  //  reaches wider, to its whole group.
+  function swapGroupList(ex) {
+    var seen = {}, alts = [], rest = [], m = ex.muscle, g = MUSCLE_GROUP[m];
     var bwAny = logTypeOfName(activeVariant(ex)) === 'bodyweight';
-    seen[normName(ex.name)] = 1;
-    (EX_ALTS[ex.id] || []).forEach(function(n) {
-      var k = normName(n);
-      if (seen[k] || isHiddenName(n) || nameKey(n, ex) !== key) return;
-      seen[k] = 1; curated.push(n);
-    });
-    EXERCISES.forEach(function(o) {
-      var k = normName(o.name);
-      if (seen[k] || o.id === ex.id || o.day === 'anchor' || isHiddenName(o.name) || (o.muscle !== ex.muscle && !(bwAny && MUSCLE_GROUP[o.muscle] === MUSCLE_GROUP[ex.muscle]))) return;
-      seen[k] = 1; more.push(o.name);
-    });
-    //  Custom exercises for the same muscle, so your own movements swap in too.
-    allCustomRecs().forEach(function(rec) {
-      var k = normName(rec.name);
-      var g = rec.group || MUSCLE_GROUP[rec.muscle];
-      if (seen[k] || !g || g !== MUSCLE_GROUP[ex.muscle] || rec.id === ex.id || isHiddenName(rec.name)) return;
-      seen[k] = 1; more.push(rec.name);
-    });
-    //  Favorites first: any favorite from the More list moves up into the
-    //  main list, and favorites lead it.
-    //  Anything favorited or logged lately moves up into the main list.
+    function add(list, n) { var k = normName(n); if (!n || seen[k] || isHiddenName(n)) return; seen[k] = 1; list.push(n); }
+    var same = EXERCISES.filter(function(o) { return o.muscle === m && o.day !== 'anchor'; });
+    same.forEach(function(o) { if (EX_ALTS[o.id]) add(alts, o.name); (EX_ALTS[o.id] || []).forEach(function(n) { if (nameKey(n, o).split('|')[0] === m) add(alts, n); }); });
+    same.forEach(function(o) { add(rest, o.name); });
+    if (bwAny) EXERCISES.forEach(function(o) { if (o.day !== 'anchor' && o.muscle !== m && MUSCLE_GROUP[o.muscle] === g) add(rest, o.name); });
+    allCustomRecs().forEach(function(rec) { if ((rec.group || MUSCLE_GROUP[rec.muscle]) === g && rec.id !== ex.id) add(rest, rec.name); });
     var logged = recentLoggedCounts(), used = loadSwapUsage();
-    var up = more.filter(function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; });
-    curated = personalOrder(up.concat(curated));
-    more = personalOrder(more.filter(function(n) { return up.indexOf(n) === -1; }));
-    return { curated: curated, more: more };
+    var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; };
+    var all = alts.concat(rest), up = personalOrder(all.filter(isUp));
+    return { top: up.concat(alts.filter(function(n) { return !isUp(n); })), more: rest.filter(function(n) { return !isUp(n); }) };
+  }
+  function swapOptions(ex) {
+    var own = normName(ex.name), gl = swapGroupList(ex), not = function(n) { return normName(n) !== own; };
+    return { curated: gl.top.filter(not), more: gl.more.filter(not), all: gl.top, allMore: gl.more };
   }
   //     FAVORITES. Sort to the top of every swap list they appear in.
   const FAV_EX_KEY = 'monk_fav_ex_v1';
@@ -9606,9 +9597,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  8.76: the search box at the top of the sheet. It filters every option for this lift, and what you type can be
   //  added as your own lift for this slot (the same save as Add your own).
   function swapFindMatches(ex, q) {
-    var words = q.toLowerCase().split(' ').filter(Boolean), o = swapOptions(ex), seen = {}, out = [];
+    var flat = function(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' '); };
+    var words = flat(q).split(' ').filter(Boolean), o = swapOptions(ex), seen = {}, out = [];
     [ex.name].concat(o.curated, o.more).forEach(function(n) {
-      var l = String(n).toLowerCase();
+      var l = flat(n);
       if (!seen[l] && words.every(function(w) { return l.indexOf(w) !== -1; })) { seen[l] = 1; out.push(n); }
     });
     return out;
@@ -9706,8 +9698,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var opts = ex.custom ? { curated: [], more: [] } : swapOptions(ex);
     //  Default name first, then the active pick if it is not already listed
     //  (a custom name, or a hidden or no longer like for like curated one).
-    var shown = [ex.name].concat(opts.curated);
-    if (shown.indexOf(active) === -1 && opts.more.indexOf(active) === -1) shown.push(active);
+    //  8.77: the muscle's list in its own order, the plan's lift in its place, so every lift of a muscle reads the same.
+    var shown = (opts.all || [ex.name].concat(opts.curated)).slice(), rest = (opts.allMore || opts.more).slice();
+    if (shown.concat(rest).map(normName).indexOf(normName(ex.name)) === -1) shown.unshift(ex.name);
+    if (shown.indexOf(active) === -1 && rest.indexOf(active) === -1) shown.push(active);
+    opts = { curated: opts.curated, more: rest };
     var openMore = opts.more.indexOf(active) !== -1;
     function chip(name, extra) {
       var eq = nameEquip(name);
