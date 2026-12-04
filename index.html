@@ -22409,8 +22409,9 @@ function cardioName(a) { var x = CARDIO_ACTS.filter(function(c) { return c[0] ==
 function cleanCardio(v) {
   var src = v && Array.isArray(v.list) ? v.list : Array.isArray(v) ? v : [], out = [], seen = {};
   src.forEach(function(c) {
-    if (!c || typeof c !== 'object' || typeof c.d !== 'string' || !parseDateKey(c.d)) return;
-    var m = Math.round(+c.m), mi = +c.mi, eff = Math.round(+c.eff), id = typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : 'c' + c.d + out.length;
+    //  Ids and dates go into onclick attributes, so imported ones must be plain.
+    if (!c || typeof c !== 'object' || typeof c.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.d) || !parseDateKey(c.d)) return;
+    var m = Math.round(+c.m), mi = +c.mi, eff = Math.round(+c.eff), id = typeof c.id === 'string' && /^[A-Za-z0-9_]{1,40}$/.test(c.id) ? c.id : 'c' + c.d.replace(/\D/g, '') + out.length;
     if (!(m > 0 && m <= 1440) || seen[id]) return;
     seen[id] = 1;
     out.push({ id: id, d: c.d, a: CARDIO_ACTS.some(function(x) { return x[0] === c.a; }) ? c.a : 'other', m: m,

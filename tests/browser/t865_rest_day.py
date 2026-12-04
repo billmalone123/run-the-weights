@@ -196,6 +196,9 @@ with sync_playwright() as p:
     pg.evaluate("window._dl=null;const u=URL.createObjectURL;URL.createObjectURL=b=>{b.text().then(t=>window._dl=t);return u.call(URL,b)};exportData();0"); pg.wait_for_timeout(500)
     bk = json.loads(pg.evaluate("window._dl") or '{}')
     check('a backup carries the cardio list', len(bk.get('cardio', {}).get('list', [])) == 1, bk.get('cardio'))
+    bad_in = {'v': 1, 'list': [{'id': "x');alert(1);('", 'd': TUE, 'a': 'bike', 'm': 10}, {'id': 'ok', 'd': "2026-11-16');alert(1);('", 'a': 'bike', 'm': 10}]}
+    got = pg.evaluate("v=>cleanCardio(v)", bad_in)
+    check('imported cardio with a quote in its id or date is made safe', len(got) == 1 and re.match(r'^[A-Za-z0-9_]+$', got[0]['id']) and got[0]['d'] == TUE, got)
     check('no page errors (edit and delete)', not errs, errs[:3]); ctx.close()
 
     # 6. Runs off: no Log a run button, the other two stay.
