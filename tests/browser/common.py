@@ -28,6 +28,9 @@ def done():
     n = sum(1 for r in RES if not r[1]); print('\n%d checks, %d failed' % (len(RES), n)); return n
 SEEN = "localStorage.setItem('monk_tips_seen_v1',JSON.stringify({v:1,seen:{today:1,plan:1,lnote:1,wnote:1,quicklog:1,progress:1,run:1,food:1,style:1,menu:1,body:1}}));"
 INIT = "localStorage.setItem('monk_onboarded_v1','1');localStorage.setItem('monk_onboarding_complete_v1','true');" + SEEN
+#  RTW_LABS=on runs a test with Labs unlocked and every flag on, to check flags change nothing they should not.
+if os.environ.get('RTW_LABS') == 'on':
+    INIT += "localStorage.setItem('monk_labs_v1',JSON.stringify({v:1,unlocked:true,flags:{garmin_personal:true,analytics_debug:true}}));"
 def page(b, w=360, h=700, seed=True, init=INIT, url=URL, clock=True):
     ctx = b.new_context(viewport={'width': w, 'height': h}, service_workers='block'); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))

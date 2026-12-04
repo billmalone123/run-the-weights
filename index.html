@@ -1602,6 +1602,16 @@
   /*  Close stays at the top of Settings while it scrolls, so it is never out of reach. */
   .settings-top { position: sticky; top: -36px; z-index: 2; background: var(--surface); margin: -36px -40px 6px; padding: 28px 40px 10px; justify-content: space-between; }
   .settings-top-close { min-height: 44px; min-width: 64px; padding: 0 14px; border: 1px solid var(--border-hi); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .labs-badge { margin-left: auto; padding: 4px 8px; border-radius: 10px; background: var(--persimmon, #F2552C); color: #141414; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .labs-panel { margin: 14px 0 0; padding: 16px; border: 2px solid var(--ink, #141414); border-radius: 16px; }
+  .labs-panel h3 { margin: 0 0 6px; font-size: 18px; }
+  .labs-panel p { margin: 0 0 10px; font-size: 14px; }
+  .labs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+  .labs-row small { display: block; font-size: 13px; opacity: 0.8; }
+  .labs-panel input { width: 100%; min-height: 48px; box-sizing: border-box; border: 2px solid var(--ink, #141414); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; margin: 0 0 10px; }
+  .labs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .labs-btns button, .labs-row button { min-height: 44px; min-width: 64px; padding: 0 14px; border: 2px solid var(--ink, #141414); border-radius: 12px; background: transparent; color: var(--ink, #141414); font: inherit; font-weight: 700; cursor: pointer; }
+  .labs-row button[aria-pressed="true"] { background: var(--ultramarine, #1C2FB5); border-color: var(--ultramarine, #1C2FB5); color: #fff; }
   .settings-top-close:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 2px; }
   .settings-modal-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
   .settings-modal-brand img { width: 40px; height: 40px; border-radius: var(--r-c); flex: 0 0 auto; display: block; }
@@ -4119,6 +4129,8 @@ body.fin-open { overflow: hidden; }
 
 /* ── 8.37 WEEK STRIP, CHANGE WORKOUT, HEADER ── */
 body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 6px; }
+/*  Labs badge: a small tag on the gear's corner, taking no room in the header. */
+nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 1px 5px; font-size: 9px; border-radius: 6px; pointer-events: none; z-index: 1; }
 .ws { margin: 0 -16px 14px; }
 .ws-nav { display: flex; align-items: center; gap: 4px; padding: 0 10px; margin-bottom: 2px; }
 .ws-arr { flex: 0 0 44px; width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: 30px; line-height: 1; cursor: pointer; }
@@ -4597,6 +4609,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     <span class="nav-logo-text" aria-hidden="true">Run the Weights</span>
   </button>
   <span class="nav-streak" id="navStreak" hidden></span>
+  <span class="labs-badge" id="labsBadge" hidden>Labs</span>
   <button type="button" class="nav-gear" id="navGear" aria-label="Settings" onclick="openSettingsModal()">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
@@ -5827,7 +5840,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.62</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.63</div>
+    <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -12516,7 +12530,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   }
   //  Each part builds on its own, so one that throws cannot leave Settings unopened or unclosable.
   function openSettingsModal() {
-    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs].forEach(function(f) {
+    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs, function() { _labsAsk = false; labsRender(); }].forEach(function(f) {
       try { f(); } catch(e) { console.error('Settings part failed', e); }
     });
     var m = document.getElementById('settingsModal');
@@ -22275,6 +22289,82 @@ document.addEventListener('keydown', function(e) {
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
+
+//  LABS (8.63). Unfinished features ship to master behind a flag that is off
+//  for everyone. The owner unlocks Labs by tapping the version line in Settings
+//  7 times and entering the passcode, which only the server checks
+//  (api/labs.js against LABS_SECRET). Stored in monk_labs_v1 as
+//  { v: 1, unlocked, flags: { name: true } }. A flag is on only while Labs is
+//  unlocked and the name is in LABS_FLAGS. Labs data lives in monk_labs_ keys
+//  and never changes the shape of anything the public app reads.
+var LABS_KEY = 'monk_labs_v1';
+var LABS_FLAGS = [
+  { name: 'garmin_personal', label: 'Garmin, personal', desc: 'Pull runs from a personal Garmin account. Not built yet.' },
+  { name: 'analytics_debug', label: 'Analytics debug', desc: 'Show what analytics would send. Not built yet.' }
+];
+function labsLoad() {
+  var o = null; try { o = JSON.parse(localStorage.getItem(LABS_KEY)); } catch(e) {}
+  var f = {};
+  if (o && o.flags && typeof o.flags === 'object') LABS_FLAGS.forEach(function(x) { if (o.flags[x.name] === true) f[x.name] = true; });
+  return { v: 1, unlocked: !!(o && o.unlocked === true), flags: f };
+}
+function labsSave(o) { try { localStorage.setItem(LABS_KEY, JSON.stringify(o)); } catch(e) {} labsBadge(); }
+function labsOn(name) { var o = labsLoad(); return o.unlocked && o.flags[name] === true; }
+function labsAnyOn() { var o = labsLoad(); return o.unlocked && LABS_FLAGS.some(function(x) { return o.flags[x.name] === true; }); }
+function labsBadge() { var b = document.getElementById('labsBadge'); if (b) b.hidden = !labsAnyOn(); }
+var _labsTaps = 0, _labsTapT = 0, _labsAsk = false, _labsBusy = false;
+function labsTap() {
+  clearTimeout(_labsTapT); _labsTaps++;
+  _labsTapT = setTimeout(function() { _labsTaps = 0; }, 1500);
+  if (_labsTaps < 7) return;
+  _labsTaps = 0;
+  if (!labsLoad().unlocked) _labsAsk = true;
+  labsRender(true);
+}
+function labsRender(focus) {
+  var el = document.getElementById('labsPanel'); if (!el) return;
+  var o = labsLoad();
+  if (!o.unlocked && !_labsAsk) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  if (!o.unlocked) {
+    el.innerHTML = '<h3 id="labsH" tabindex="-1">Labs</h3><p>Enter the Labs passcode.</p>'
+      + '<input type="password" id="labsPass" autocomplete="off" aria-label="Labs passcode" onkeydown="if (event.key === \'Enter\') labsUnlock()">'
+      + '<div class="labs-btns"><button type="button" id="labsGo" onclick="labsUnlock()">Unlock</button><button type="button" id="labsCancel" onclick="labsClose()">Cancel</button></div>'
+      + '<p class="labs-msg" id="labsMsg" role="status" aria-live="polite"></p>';
+    if (focus) { var i = document.getElementById('labsPass'); if (i) i.focus(); }
+    return;
+  }
+  el.innerHTML = '<h3 id="labsH" tabindex="-1">Labs</h3><p>Unfinished features, on this device only. Off for everyone else.</p>'
+    + LABS_FLAGS.map(function(x) { var on = o.flags[x.name] === true;
+        return '<div class="labs-row"><span>' + paEsc(x.label) + '<small>' + paEsc(x.desc) + '</small></span><button type="button" data-n="' + x.name + '" aria-pressed="' + on + '" aria-label="' + paEsc(x.label) + '" onclick="labsToggle(this.dataset.n)">' + (on ? 'On' : 'Off') + '</button></div>'; }).join('')
+    + '<div class="labs-btns"><button type="button" id="labsLock" onclick="labsLock()">Lock Labs</button><button type="button" id="labsHide" onclick="labsClose()">Close</button></div>';
+  if (focus) { var h = document.getElementById('labsH'); if (h) h.focus(); }
+}
+function labsClose() { _labsAsk = false; var el = document.getElementById('labsPanel'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+function labsToggle(n) {
+  var o = labsLoad(); if (!o.unlocked || !LABS_FLAGS.some(function(x) { return x.name === n; })) return;
+  if (o.flags[n]) delete o.flags[n]; else o.flags[n] = true;
+  labsSave(o); labsRender();
+  var b = document.querySelector('#labsPanel button[data-n="' + n + '"]'); if (b) b.focus();
+}
+function labsLock() { labsSave({ v: 1, unlocked: false, flags: {} }); labsClose(); }
+//  The passcode goes to the server only. Nothing is stored unless it matches.
+function labsUnlock() {
+  var i = document.getElementById('labsPass'), msg = document.getElementById('labsMsg'), v = i ? i.value : '';
+  if (_labsBusy) return;
+  var fail = function() { _labsBusy = false; if (msg) msg.textContent = 'That did not work'; if (i) { i.value = ''; i.focus(); } };
+  if (!v) return fail();
+  _labsBusy = true;
+  fetch('/api/labs', { method: 'POST', headers: { 'x-labs-secret': v } }).then(function(r) {
+    if (!r.ok) return fail();
+    return r.json().then(function(d) {
+      if (!d || d.ok !== true) return fail();
+      _labsBusy = false; _labsAsk = false;
+      var o = labsLoad(); o.unlocked = true; labsSave(o); labsRender(true);
+    });
+  }).catch(fail);
+}
+try { labsBadge(); } catch(e) {}
 
 //  BACK (8.61). The app kept no history, so the phone's back gesture left the
 //  app. One guard entry now sits on top of the page's own entry while there is
