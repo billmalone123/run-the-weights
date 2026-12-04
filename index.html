@@ -5897,7 +5897,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.78</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.79</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -9139,19 +9139,39 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  Swap options for one exercise, split into the hand picked list and the
   //  library extras behind More. Built from the muscle group, not the plan:
   //  nothing is left out for being used in another slot. Hidden names stay out.
-  //  8.77: one list per muscle. Every lift of a muscle offers the same options in the same order. Shown first: lifts
-  //  you favorited, logged or used lately (in that order), then the curated alternatives of every lift of that muscle.
-  //  Under More: the rest of the library for the muscle and your own exercises for its group. Only a bodyweight lift
-  //  reaches wider, to its whole group.
-  function swapGroupList(ex) {
-    var seen = {}, alts = [], rest = [], m = ex.muscle, g = MUSCLE_GROUP[m];
-    var bwAny = logTypeOfName(activeVariant(ex)) === 'bodyweight';
+  //  8.79: one list per group (Chest, Back, Shoulders, Arms, Legs, Core). Every lift of a group offers the same options
+  //  in the same order, a quad lift and a hamstring lift alike. Shown first: lifts you favorited, logged or used lately
+  //  (in that order), then the curated alternatives of every lift in the group. Under More: the rest of the group in
+  //  library order (there are no popularity tiers), then your own exercises for the group. Hidden names stay out.
+  //  Full body library lifts have no group of their own, so each is placed by the work it mostly does.
+  var SWAP_GROUP_FULL = { 'farmer-carry': 'core', 'suitcase-carry': 'core', 'overhead-carry': 'shoulders', 'sled-drag': 'legs',
+    'ski-erg-intervals': 'back', 'sled-push': 'legs', 'sled-rope-pull': 'back', 'tire-flip': 'legs', 'med-ball-slam': 'core',
+    'wall-ball': 'legs', 'battle-rope': 'shoulders', 'burpee-broad-jump': 'legs', 'mx-power-clean': 'legs', 'mx-dumbbell-clean': 'legs',
+    'mx-mountain-climber': 'core', 'mx-dumbbell-burpee': 'legs', 'mx-barbell-thruster': 'legs', 'mx-burpee': 'legs', 'mx-jump-rope': 'legs',
+    'mx-barbell-clean-and-press': 'shoulders', 'mx-dumbbell-one-arm-snatch': 'shoulders' };
+  var SWAP_GROUP_MUSCLE = { forearms: 'arms', adductors: 'legs', abductors: 'legs' };
+  function swapGroupOf(o) {
+    if (!o) return null;
+    if (SWAP_GROUP_FULL[o.id]) return SWAP_GROUP_FULL[o.id];
+    var g = MUSCLE_GROUP[o.muscle] || SWAP_GROUP_MUSCLE[o.muscle];
+    if (g && g !== 'other') return g;
+    return o.muscle === 'full-body' ? 'core' : (o.group && o.group !== 'other' ? o.group : g || null);
+  }
+  //  The group of a name: its library lift when it has one, else the lift it is offered for.
+  function swapGroupOfName(n, o) { return swapGroupOf(EX_BY_NAME[normName(n)] || o); }
+  function swapGroupList(ex) { return swapGroupNames(swapGroupOf(ex)); }
+  //  A muscle or group word typed in a picker, as its group.
+  var SWAP_GROUP_WORDS = { chest: 'chest', pecs: 'chest', back: 'back', lats: 'back', 'upper back': 'back', shoulders: 'shoulders', delts: 'shoulders',
+    'side delts': 'shoulders', 'rear delts': 'shoulders', arms: 'arms', biceps: 'arms', triceps: 'arms', forearms: 'arms', legs: 'legs', quads: 'legs',
+    hamstrings: 'legs', hams: 'legs', glutes: 'legs', calves: 'legs', adductors: 'legs', abductors: 'legs', core: 'core', abs: 'core' };
+  function swapGroupWord(q) { return SWAP_GROUP_WORDS[String(q || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim()] || null; }
+  function swapGroupNames(g) {
+    var seen = {}, alts = [], rest = [];
     function add(list, n) { var k = normName(n); if (!n || seen[k] || isHiddenName(n)) return; seen[k] = 1; list.push(n); }
-    var same = EXERCISES.filter(function(o) { return o.muscle === m && o.day !== 'anchor'; });
-    same.forEach(function(o) { if (EX_ALTS[o.id]) add(alts, o.name); (EX_ALTS[o.id] || []).forEach(function(n) { if (nameKey(n, o).split('|')[0] === m) add(alts, n); }); });
+    var same = EXERCISES.filter(function(o) { return o.day !== 'anchor' && !o.custom && swapGroupOf(o) === g; });
+    same.forEach(function(o) { if (EX_ALTS[o.id]) add(alts, o.name); (EX_ALTS[o.id] || []).forEach(function(n) { if (swapGroupOfName(n, o) === g) add(alts, n); }); });
     same.forEach(function(o) { add(rest, o.name); });
-    if (bwAny) EXERCISES.forEach(function(o) { if (o.day !== 'anchor' && o.muscle !== m && MUSCLE_GROUP[o.muscle] === g) add(rest, o.name); });
-    allCustomRecs().forEach(function(rec) { if ((rec.group || MUSCLE_GROUP[rec.muscle]) === g && rec.id !== ex.id) add(rest, rec.name); });
+    allCustomRecs().forEach(function(rec) { if ((rec.group || MUSCLE_GROUP[rec.muscle]) === g) add(rest, rec.name); });
     var logged = recentLoggedCounts(), used = loadSwapUsage();
     var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; };
     var all = alts.concat(rest), up = personalOrder(all.filter(isUp));
@@ -9593,11 +9613,19 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function swapFindMatches(ex, q) {
     var flat = function(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' '); };
     var words = flat(q).split(' ').filter(Boolean), o = swapOptions(ex), seen = {}, out = [];
-    [ex.name].concat(o.curated, o.more).forEach(function(n) {
-      var l = flat(n);
-      if (!seen[l] && words.every(function(w) { return l.indexOf(w) !== -1; })) { seen[l] = 1; out.push(n); }
+    //  8.79: the lift's group first, then every other lift, so a lift from any muscle can be found.
+    var other = EXERCISES.filter(function(x) { return x.day !== 'anchor' && !x.custom && !isHiddenName(x.name); }).map(function(x) { return x.name; })
+      .concat(allCustomRecs().map(function(r) { return r.name; }));
+    Object.keys(EX_ALTS).forEach(function(id) { (EX_ALTS[id] || []).forEach(function(n) { if (!isHiddenName(n)) other.push(n); }); });
+    //  Ranked: the typed words in a row at a word start, then every word starting a word, then anywhere. Same rank keeps list order.
+    var phrase = ' ' + words.join(' '), rank = [[], [], []];
+    [ex.name].concat(o.curated, o.more, other).forEach(function(n) {
+      var l = flat(n), sp = ' ' + l;
+      if (seen[l] || !words.every(function(w) { return l.indexOf(w) !== -1; })) return;
+      seen[l] = 1;
+      rank[sp.indexOf(phrase) !== -1 ? 0 : words.every(function(w) { return sp.indexOf(' ' + w) !== -1; }) ? 1 : 2].push(n);
     });
-    return out;
+    return rank[0].concat(rank[1], rank[2]);
   }
   function swapFindQ() { var f = document.getElementById('swapFind'); return f ? f.value.replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, 40) : ''; }
   function swapFindRun() {
@@ -9612,7 +9640,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       var on = n === active;
       return '<button type="button" class="swap-row' + (on ? ' on' : '') + '" data-name="' + paEsc(n) + '"' + (on ? ' disabled' : ' onclick="swapFindPick(this.dataset.name)"') + '>'
         + '<span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (on ? 'Now' : (EQUIP_LABEL[nameEquip(n)] || 'Other')) + '</span></button>';
-    }).join('') + (hits.length ? '' : '<p class="panel-meta">No lift by that name in your options.</p>');
+    }).join('') + (hits.length ? '' : '<p class="panel-meta">No lift by that name.</p>');
   }
   function swapFindPick(name) { var f = document.getElementById('swapFind'); if (f) f.value = ''; swapFindRun(); pickSwap(name); }
   function swapFindAdd() {
@@ -15275,6 +15303,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           + '<span class="ex-row-m">' + (kindEntryTxt(x.e) || (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps')) + '</span></button>';
       }).join('') : '<div class="panel-meta">Type to search every exercise.</div>';
     } else {
+      //  8.79: a muscle or group word lists the whole group, in the swap list's order.
+      var grp = swapGroupWord(q);
+      if (grp) {
+        var gl = swapGroupNames(grp), lbl = cxGroupLabel(grp);
+        host.innerHTML = '<div class="ex-sheet-label">' + lbl + '</div>' + gl.top.concat(gl.more).map(function(n) { return EX_BY_NAME[normName(n)]; }).filter(Boolean).map(function(ex) {
+          return '<button type="button" class="ex-row" data-id="' + ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(ex.name) + '</span><span class="ex-row-m">' + lbl + (ex.custom ? ', yours' : '') + '</span></button>';
+        }).join('');
+        return;
+      }
       var res = exerciseSearch(q, 40), exact = res.some(function(ex) { return normName(ex.name) === k; });
       if (!exact) html += '<button type="button" class="ex-row ex-row-new" data-q="' + styleEsc(q) + '" onclick="exSheetNewStart(this.dataset.q)">Add "' + styleEsc(q) + '" as a new exercise</button>';
       html += res.map(function(ex) {
