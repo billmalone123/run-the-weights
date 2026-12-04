@@ -5886,7 +5886,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.72</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.73</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -22030,6 +22030,18 @@ function finUndoKeep(keys) {
   var prev = {};
   keys.forEach(function(k) { prev[k] = finTimes[k] ? JSON.parse(JSON.stringify(finTimes[k])) : null; });
   _finUndo = { prev: prev, until: Date.now() + FIN_UNDO_MS };
+  //  8.73: kept with its expiry, so a reload inside the 10 seconds still offers it.
+  try { localStorage.setItem(FIN_UNDO_KEY, JSON.stringify(_finUndo)); } catch(e) {}
+}
+var FIN_UNDO_KEY = 'monk_fin_undo_v1';
+function finUndoRestore() {
+  var u = null;
+  try { u = JSON.parse(localStorage.getItem(FIN_UNDO_KEY)); } catch(e) {}
+  var ok = u && typeof u === 'object' && +u.until > Date.now() && +u.until <= Date.now() + FIN_UNDO_MS && u.prev && typeof u.prev === 'object'
+    && Object.keys(u.prev).every(function(k) { return /^\d{4}-\d\d-\d\d\|[A-Za-z0-9_-]{1,40}$/.test(k) && (u.prev[k] === null || typeof u.prev[k] === 'object'); });
+  if (!ok) { try { localStorage.removeItem(FIN_UNDO_KEY); } catch(e) {} return; }
+  _finUndo = { prev: u.prev, until: +u.until };
+  finUndoShow();
 }
 function finUndoShow() {
   var t = document.getElementById('finUndo');
@@ -22043,13 +22055,13 @@ function finUndoShow() {
   clearTimeout(_finUndoT);
   _finUndoT = setTimeout(finUndoHide, Math.max(0, _finUndo ? _finUndo.until - Date.now() : 0));
 }
-function finUndoHide() { var t = document.getElementById('finUndo'); if (t) t.style.display = 'none'; _finUndo = null; }
+function finUndoHide() { var t = document.getElementById('finUndo'); if (t) t.style.display = 'none'; _finUndo = null; try { localStorage.removeItem(FIN_UNDO_KEY); } catch(e) {} }
 function finUndo() {
   var u = _finUndo;
   finUndoHide(); clearTimeout(_finUndoT);
   if (!u || Date.now() > u.until) return false;
   Object.keys(u.prev).forEach(function(k) { if (u.prev[k]) finTimes[k] = u.prev[k]; else delete finTimes[k]; });
-  finSaveTimes(); invalidateBuild();
+  finTimes = finCleanTimes(finTimes); finSaveTimes(); invalidateBuild();
   if (FIN.sum) finClose(false);
   finAfterFlags();
   tbSay('Undone. The workout is open again.');
@@ -22468,6 +22480,8 @@ document.addEventListener('keydown', function(e) {
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }, true);
 
+//  8.73: a pending finish Undo from before a reload.
+setTimeout(function() { try { finUndoRestore(); } catch(e) {} }, 0);
 //  EMPTY LIFT START (8.71). A weighted lift never logged and with no suggested
 //  weight says how to start, and names the latest weight on another lift of the
 //  same muscle group for reference. Nothing is filled in.

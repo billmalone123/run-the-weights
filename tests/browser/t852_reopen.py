@@ -14,7 +14,7 @@ LOGDAY = """(()=>{const s=JSON.parse(localStorage.getItem('monk_sessions_v1')||'
   splitDayExercises(d).forEach((x,i)=>{(s[x.id]=s[x.id]||[]).push({d:t,week:w,day:d,weight:100+i*5,reps:8,s1:{w:100+i*5,r:8},s2:{w:100+i*5,r:8},s3:{w:100+i*5,r:7},failure:null,variant:x.name});});
   localStorage.setItem('monk_sessions_v1',JSON.stringify(s)); return d;})()"""
 #  Every key but the finish flags, and the last viewed tab and day, which any navigation sets.
-ALL = "JSON.stringify(Object.keys(localStorage).filter(k=>k!=='monk_session_times_v1'&&k!=='monk_mode_last_day_v1'&&k!=='monk_mode_last_tab_v1').sort().map(k=>[k,localStorage.getItem(k)]))"
+ALL = "JSON.stringify(Object.keys(localStorage).filter(k=>k!=='monk_session_times_v1'&&k!=='monk_mode_last_day_v1'&&k!=='monk_mode_last_tab_v1'&&k!=='monk_fin_undo_v1').sort().map(k=>[k,localStorage.getItem(k)]))"
 REC = "(d)=>JSON.stringify(JSON.parse(localStorage.getItem('monk_session_times_v1')||'{}')[todayKey()+'|'+d]||null)"
 NUMS = "(d)=>[weekStreak(), planWeekVolume(currentTrainWeek), lastWeekVolume(), finSession(d).vol, finSession(d).sets]"
 TOAST = "(()=>{const t=document.getElementById('finUndo');return !!t&&t.style.display!=='none'&&getComputedStyle(t).display!=='none'?t.innerText.replace(/\\s+/g,' ').trim():''})()"
