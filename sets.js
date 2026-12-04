@@ -667,7 +667,7 @@ eq('does not snap shut while the form is being filled in', els['runForm']._cls.i
 boot();
 eq('raceDate survived the reload', ctx.runPlan.raceDate, '2026-11-14');
 ok('collapsed by default on reload', els['runForm']._cls.indexOf('collapsed') > -1, els['runForm'].className);
-eq('toggle reads as expandable', els['runSetupToggle'].textContent, '+ Race setup');
+eq('toggle reads as expandable', els['runSetupToggle'].textContent, 'Race setup');
 eq('summary bar visible now there is something to show', els['runSetupBar'].style.display, '');
 ok('summary line rebuilt from storage, not from the session',
    (els['runSetupSummary'].textContent || '').indexOf('Half Marathon') > -1, els['runSetupSummary'].textContent);
@@ -675,7 +675,7 @@ ok('summary line rebuilt from storage, not from the session',
 // Expanding must not lose or reset anything underneath.
 ctx.toggleRunSetup();
 eq('expands', els['runForm']._cls.indexOf('collapsed'), -1);
-eq('toggle flips label', els['runSetupToggle'].textContent, '− Race setup');
+eq('toggle flips label', els['runSetupToggle'].textContent, 'Hide race setup');
 eq('field values intact after expanding', els['run-race-date'].value, '2026-11-14');
 eq('distance intact', els['run-distance'].value, 'half');
 // Change a field while expanded; it must still autosave the existing way.

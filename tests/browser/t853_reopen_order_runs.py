@@ -155,8 +155,8 @@ with sync_playwright() as p:
         check(L + ': this week counts 2 runs and 7.5 miles', ws['runs'] == 2 and abs(ws['miles'] - 7.5) < 1e-9 and w0['runs'] == 0, ws)
         base = pg.evaluate("document.getElementById('runBaseSum').innerText.replace(/\\s+/g,' ')")
         check(L + ': the run base summary shows 2 runs and 7.5 mi this week', '2' in base and '7.5 mi this week' in base, base)
-        dots = pg.evaluate("[...document.querySelectorAll('#runWeek .pw-day')].map(d=>d.classList.contains('run'))")
-        check(L + ': the week row marks Monday and Tuesday', dots[:4] == [True, True, False, False], dots)
+        dots = pg.evaluate("[...document.querySelectorAll('#dayNavRun .dn-day')].map(d=>d.classList.contains('has')&&!!d.querySelector('.dn-mark svg'))")
+        check(L + ': the day strip checks Monday and Tuesday', dots[:4] == [True, True, False, False], dots)
         # Edit Monday's run from the run list.
         pg.click('.run-edit[aria-label*="Nov 16"]'); pg.wait_for_timeout(200)
         check(L + ': tapping a past run opens it to edit, on its date', pg.evaluate("document.getElementById('rlDate').value") == '2026-11-16' and pg.input_value('#rlDist') == '3' and 'Edit run' in pg.inner_text('#runLogTitle'))

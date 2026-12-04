@@ -2434,6 +2434,10 @@ details[open].warmup-log > summary::after, details[open].guided-how > summary::a
 .dn-date { font-size: 16px; font-weight: 700; }
 .dn-mark { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 .dn-day.has .dn-mark { background: currentColor; }
+.dn-mark.dn-chk { width: 12px; height: 12px; border-radius: 0; }
+.dn-day.has .dn-mark.dn-chk { background: transparent; }
+.dn-mark.dn-chk svg { width: 12px; height: 12px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.run-wk-tot { margin: 0 0 8px; font-size: var(--fs-2); font-weight: 600; color: var(--ink); }
 .dn-arr { min-width: 44px; min-height: 52px; border: 0; background: none; font-size: 26px; color: var(--ultramarine); cursor: pointer; padding: 0; }
 .dn-arr:disabled { opacity: 0.3; cursor: default; }
 .dn-older { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; font-weight: 700; margin-top: 6px; }
@@ -3398,9 +3402,6 @@ html.food-off .tabbar { grid-template-columns: repeat(4, 1fr) !important; }
 .run-log-big { margin-top: 0; }
 .run-saved { font-size: var(--fs-2); color: var(--text); min-height: 0; margin: 6px 0; }
 .run-saved:empty { display: none; }
-.pw-day.run { background: var(--surface-2); border-color: var(--field); }
-.pw-day.run .pw-st { color: var(--text); font-weight: 600; }
-.run-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--fill); margin-right: 3px; vertical-align: middle; }
 .run-table td, .run-table th { padding-left: 2px; padding-right: 2px; }
 .rl-field { margin-bottom: 12px; }
 .rl-field label { display: block; font-size: var(--fs-2); font-weight: 600; margin-bottom: 6px; }
@@ -5119,8 +5120,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   <p class="run-off-p">Turn it on to plan and log your runs next to your lifting.</p>
   <button type="button" class="today-start" onclick="setRunning(true)">Turn on running</button>
 </section>
-<!-- RUN HOME. Today's run or a big Log a run, the week, weekly distance and
-     the last five runs. The race plan and full schedule sit one tap down. -->
+<!-- RUN HOME. One day strip at the top (dayNavRun), the picked day's run or
+     Log a run, then weekly distance and recent runs for the picked week. The race plan and full schedule sit one tap down. -->
 <section id="runHome">
   <div class="run-home-top">
     <div class="today-date">Run</div>
@@ -5129,9 +5130,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   <div class="today-card" id="runTodayCard"></div>
   <div class="rb-sum" id="runBaseSum" hidden></div>
   <div class="run-saved" id="runSaved" role="status" aria-live="polite"></div>
-  <div class="today-label">This week</div>
-  <div class="pw-strip run-week-strip" id="runWeek" role="list" aria-label="Runs this week"></div>
   <div class="today-label">Weekly distance</div>
+  <p class="run-wk-tot" id="runWkTot" hidden></p>
   <div id="runDistChart"></div>
   <div class="today-label">Recent runs</div>
   <div id="runTable"></div>
@@ -5144,9 +5144,9 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
   <!-- Race setup collapses once there is a raceDate, so a returning user lands
        on the schedule and the logging tools rather than the setup screen. The
-       toggle matches the "+ / −" language of the missed-run control below. -->
+       toggle matches the show and hide language of the missed-run control below. -->
   <div class="run-setup-bar" id="runSetupBar">
-    <button class="run-setup-toggle" id="runSetupToggle" onclick="toggleRunSetup()">− Race setup</button>
+    <button class="run-setup-toggle" id="runSetupToggle" onclick="toggleRunSetup()">Hide race setup</button>
     <div class="run-setup-summary" id="runSetupSummary"></div>
   </div>
 
@@ -5155,7 +5155,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
        "sync now" once connected. -->
   <div class="run-setup-bar" id="stravaBar">
     <div id="stravaRow" style="display:none">
-    <button class="run-setup-toggle" id="stravaConnectBtn" onclick="onStravaButtonClick()">⚡ Connect Strava</button>
+    <button class="run-setup-toggle" id="stravaConnectBtn" onclick="onStravaButtonClick()">Connect Strava</button>
     <div class="run-setup-summary" id="stravaStatus"></div>
     </div>
   </div>
@@ -5241,7 +5241,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
        rewrites (#runFlags, #runPaces, #runChart, #runSchedule), because saving
        a log calls renderRunPlan() and would otherwise wipe this mid-entry. -->
   <div class="run-missed" id="runMissed">
-    <button class="run-missed-toggle" id="runMissedToggle" onclick="toggleMissedRun()">+ Log an earlier run</button>
+    <button class="run-missed-toggle" id="runMissedToggle" onclick="toggleMissedRun()">Log an earlier run</button>
     <div class="run-missed-body" id="runMissedBody">
       <div class="run-missed-lead">For a run from a week that has already scrolled off the plan above. Same four fields, same log.</div>
       <div class="run-log-group">
@@ -5827,7 +5827,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.61</div>
+    <div class="settings-version" id="settingsVersion" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.62</div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
 </div>
@@ -8457,8 +8457,8 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     return !!d && d.getTime() >= startOfToday().getTime();
   }
   //  This week, Monday to Sunday: runs as dates with a distance, and miles.
-  function runWeekStats() {
-    var mon = addDays(startOfToday(), -mondayIndex(startOfToday())), n = 0, mi = 0;
+  function runWeekStats(off) {
+    var mon = addDays(startOfToday(), 7 * (off || 0) - mondayIndex(startOfToday())), n = 0, mi = 0;
     for (var i = 0; i < 7; i++) { var e = runLogs[dateKeyOfRun(addDays(mon, i))]; if (e && e.miles > 0) { n++; mi += e.miles; } }
     return { runs: n, miles: mi };
   }
@@ -16486,7 +16486,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (row) row.style.display = STRAVA_CLIENT_ID ? '' : 'none';
     if (!btn) return;
     var connected = !!(stravaToken && stravaToken.refresh_token);
-    btn.textContent = connected ? '⚡ Sync Strava' : '⚡ Connect Strava';
+    btn.textContent = connected ? 'Sync Strava' : 'Connect Strava';
     if (status) {
       status.textContent = msg || (connected
         ? 'Connected: pulls new runs on open'
@@ -17490,7 +17490,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!body || !btn) return;
     var open = body.classList.toggle('open');
     btn.classList.toggle('open', open);
-    btn.textContent = open ? 'Hide earlier run' : '+ Log an earlier run';
+    btn.textContent = open ? 'Hide earlier run' : 'Log an earlier run';
     //  Cap the picker at today. You cannot log a run you have not done, which
     //  is the same rule the in-plan inputs enforce by only rendering backward.
     var d = document.getElementById('run-missed-date');
@@ -17731,10 +17731,11 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     if (!el) return;
     el.hidden = race;
     if (race) { el.innerHTML = ''; return; }
-    var g = runGoal(), st = runWeekStats(), b = loadRunBase(), tgt = b && b.weeklyTarget;
-    if (!g && !st.runs) { el.innerHTML = '<p class="rb-k">This week</p><p class="rb-empty">No runs yet. Log one and it shows here.</p>'; return; }
-    var h = '<p class="rb-k">Runs this week</p><p class="rb-v">' + st.runs + (g ? ' of ' + g : '') + '</p>'
-      + '<p class="rb-l">' + runDistTxt(st.miles) + ' this week</p>';
+    var off = typeof _logWeekOff === 'number' ? _logWeekOff : 0, m0 = addDays(startOfToday(), 7 * off - mondayIndex(startOfToday()));
+    var g = runGoal(), st = runWeekStats(off), b = loadRunBase(), tgt = b && b.weeklyTarget, wn = off ? 'the week of ' + MON3[m0.getMonth()] + ' ' + m0.getDate() : 'this week';
+    if (!off && !g && !st.runs) { el.innerHTML = '<p class="rb-k">This week</p><p class="rb-empty">No runs yet. Log one and it shows here.</p>'; return; }
+    var h = '<p class="rb-k">Runs ' + wn + '</p><p class="rb-v">' + st.runs + (g ? ' of ' + g : '') + '</p>'
+      + '<p class="rb-l">' + runDistTxt(st.miles) + ' ' + wn + '</p>';
     if (tgt) {
       var f = Math.min(1, st.miles / tgt);
       h += '<div class="rb-bar" role="progressbar" aria-label="Weekly distance target" aria-valuemin="0" aria-valuemax="' + (Math.round(unitDist(tgt) * 10) / 10) + '" aria-valuenow="' + (Math.round(unitDist(st.miles) * 10) / 10) + '" aria-valuetext="' + runDistTxt(st.miles) + ' of ' + runDistTxt(tgt) + '"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div>'
@@ -17807,18 +17808,18 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     }
     renderRunBaseSum();
     if (document.body.dataset.tab === 'today' && typeof renderTodayB === 'function') { try { renderTodayB(); } catch(e) {} }
-    var wk = document.getElementById('runWeek');
-    if (wk) {
-      var mon = addDays(startOfToday(), -mondayIndex(startOfToday())), tIdx = mondayIndex(startOfToday());
-      wk.innerHTML = WG_DOWS.map(function(dow, i) {
-        var e = runLogs[dateKeyOfRun(addDays(mon, i))], ran = e && e.miles > 0;
-        return '<div class="pw-day' + (ran ? ' run' : '') + (i === tIdx ? ' today' : '') + '" role="listitem"><span class="pw-dow">' + dow + '</span>'
-          + '<span class="pw-st">' + (ran ? '<span class="run-dot" aria-hidden="true"></span>' + (Math.round(unitDist(e.miles) * 10) / 10) : '<span class="sr-only">No run</span>') + '</span></div>';
-      }).join('');
+    //  Weekly distance and Recent runs follow the week shown on the strip.
+    var mon0 = addDays(startOfToday(), 7 * _logWeekOff - mondayIndex(startOfToday())), wkEnd = dateKeyOfRun(addDays(mon0, 6));
+    var wt = document.getElementById('runWkTot');
+    if (wt) {
+      //  With no race the summary card already gives this week's distance.
+      var ws = runWeekStats(_logWeekOff);
+      wt.hidden = !raceActive() && !_logWeekOff;
+      wt.textContent = (_logWeekOff ? 'Week of ' + MON3[mon0.getMonth()] + ' ' + mon0.getDate() : 'This week') + ': ' + runDistTxt(ws.miles) + ', ' + ws.runs + (ws.runs === 1 ? ' run' : ' runs');
     }
     var ch = document.getElementById('runDistChart');
     if (ch) {
-      var rows = runRows(), mon0 = addDays(startOfToday(), -mondayIndex(startOfToday())), bars = [];
+      var bars = [];
       for (var i = 7; i >= 0; i--) {
         var m = addDays(mon0, -7 * i), tot = 0;
         for (var d = 0; d < 7; d++) { var e2 = runLogs[dateKeyOfRun(addDays(m, d))]; if (e2 && e2.miles > 0) tot += e2.miles; }
@@ -17826,12 +17827,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       }
       var anyRun = bars.some(function(b) { return b.y > 0; });
       var last = bars[bars.length - 1], peak = bars.reduce(function(a, b) { return b.y > a.y ? b : a; }, bars[0]);
-      ch.innerHTML = anyRun ? barChartSVG(bars, runUnits, 'runDist', 'Weekly distance for the last 8 weeks. This week ' + last.y + ' ' + runUnits + '. Most was ' + peak.y + ' ' + runUnits + ' in the week of ' + peak.label + '.')
+      ch.innerHTML = anyRun ? barChartSVG(bars, runUnits, 'runDist', 'Weekly distance for the 8 weeks to ' + last.label + '. That week ' + last.y + ' ' + runUnits + '. Most was ' + peak.y + ' ' + runUnits + ' in the week of ' + peak.label + '.')
         : '<div class="prog-empty"><div>No runs yet.</div></div>';
     }
     var tb = document.getElementById('runTable');
     if (tb) {
-      var rr = runRows();
+      var rr = runRows().filter(function(k) { return k <= wkEnd; });
       if (!rr.length) tb.innerHTML = '<div class="prog-empty">No runs logged yet.</div>';
       else {
         var shown = _runMore ? rr : rr.slice(0, 5);
@@ -17881,13 +17882,13 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
   var LOG_KIND_WORD = { run: 'run logged', bw: 'weight logged', ql: 'sets logged' };
   function dayNavHTML(kind) {
     var t = todayKey(), sel = logDay(), t0 = startOfToday(), mon = addDays(t0, 7 * _logWeekOff - mondayIndex(t0));
-    var minStrip = shiftDateKey(t, -LOG_STRIP_DAYS), minOff = logWeekOffOf(minStrip);
+    var minStrip = logStripMin(kind), minOff = logWeekOffOf(minStrip);
     var cells = WG_DOWS.map(function(dow, i) {
       var d = addDays(mon, i), k = dateKeyOfRun(d), fut = k > t, old = k < minStrip, has = !fut && logDayHas(kind, k);
       var say = PA_DOWS[i] + ', ' + WS_MONTHS[d.getMonth()] + ' ' + d.getDate() + (k === t ? ', today' : '') + (has ? ', ' + LOG_KIND_WORD[kind] : '') + (fut ? ', not yet' : '');
       return '<button type="button" class="dn-day' + (k === sel ? ' picked' : '') + (k === t ? ' today' : '') + (has ? ' has' : '') + '" data-k="' + k + '"'
         + (fut || old ? ' disabled' : '') + ' aria-pressed="' + (k === sel) + '" aria-label="' + paEsc(say) + '" onclick="setLogDay(\'' + k + '\',\'' + kind + '\')">'
-        + '<span class="dn-dow">' + dow.charAt(0) + '</span><span class="dn-date">' + d.getDate() + '</span><i class="dn-mark" aria-hidden="true"></i></button>';
+        + '<span class="dn-dow">' + dow.charAt(0) + '</span><span class="dn-date">' + d.getDate() + '</span><i class="dn-mark' + (kind === 'run' ? ' dn-chk' : '') + '" aria-hidden="true">' + (kind === 'run' && has ? WS_CHECK : '') + '</i></button>';
     }).join('');
     return '<div class="dn-nav"><button type="button" class="dn-arr" aria-label="Earlier week" onclick="logWeekStep(-1,\'' + kind + '\')"' + (_logWeekOff <= minOff ? ' disabled' : '') + '>&#8249;</button>'
       + '<div class="dn-days" role="group" aria-label="Pick the day to log">' + cells + '</div>'
@@ -17901,10 +17902,12 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
       h.hidden = !on; if (on) h.innerHTML = dayNavHTML(kind);
     });
   }
+  //  Run steps back through all 6 weeks it can log; Quick Log and Body keep 14 days on the strip.
+  function logStripMin(kind) { return shiftDateKey(todayKey(), -(kind === 'run' ? LOG_BACK_DAYS : LOG_STRIP_DAYS)); }
   function logWeekStep(n, kind) {
-    var minOff = logWeekOffOf(shiftDateKey(todayKey(), -LOG_STRIP_DAYS));
+    var minOff = logWeekOffOf(logStripMin(kind));
     _logWeekOff = Math.max(minOff, Math.min(0, _logWeekOff + n));
-    renderDayNavs();
+    if (kind === 'run') renderRunHome(); else renderDayNavs();
   }
   //  A day ahead, or older than 6 weeks, is refused and today stays.
   function setLogDay(k, kind) {
@@ -18293,7 +18296,7 @@ body[data-tab="today"] nav .nav-streak:not([hidden]) + .nav-gear { margin-left: 
     var btn = document.getElementById('runSetupToggle');
     if (form) form.classList.toggle('collapsed', !!collapsed);
     if (btn) {
-      btn.textContent = collapsed ? '+ Race setup' : '− Race setup';
+      btn.textContent = collapsed ? 'Race setup' : 'Hide race setup';
       btn.classList.toggle('open', !collapsed);
     }
   }
