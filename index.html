@@ -5897,7 +5897,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.79</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.80</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -9537,19 +9537,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function persistSwapsToday() { try { localStorage.setItem(SWAPS_TODAY_KEY, JSON.stringify(swapsToday)); } catch(e) {} }
   function loadSwapsToday() { try { swapsToday = cleanSwapsToday(JSON.parse(localStorage.getItem(SWAPS_TODAY_KEY))); } catch(e) { swapsToday = {}; } }
   var _asVariant = null;   // { id, name }: read a slot as one movement for one call
-  var _avIn = false;
   function activeVariant(ex) {
     if (_asVariant && _asVariant.id === ex.id) return _asVariant.name;
     var t = canonName(swapsToday[currentTrainWeek + '|' + ex.id]);
-    if (t) {
-      if (t === ex.name || exVariants(ex).indexOf(t) !== -1) return t;
-      //  swapOptions asks activeVariant for the log type; the guard stops that loop.
-      if (!_avIn) {
-        _avIn = true;
-        try { var so = swapOptions(ex); if (so.curated.indexOf(t) !== -1 || so.more.indexOf(t) !== -1) return t; }
-        finally { _avIn = false; }
-      }
-    }
+    //  Any name the sheet offered counts, as for Keep it: since 8.79 search reaches lifts outside the group.
+    if (t) return t;
     var c = canonName(variantChoice[ex.id]);
     return (c && exVariants(ex).indexOf(c) !== -1) ? c : ex.name;
   }
