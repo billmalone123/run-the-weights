@@ -3366,7 +3366,7 @@ nav .nav-gear:focus-visible { outline: 2px solid var(--fill); outline-offset: 2p
 .swap-find-res { display: grid; gap: 8px; margin-bottom: 8px; }
 .swap-find-add { min-height: 44px; width: 100%; border: 1px dashed var(--border); border-radius: var(--r-c); background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; padding: 10px 14px; overflow-wrap: break-word; cursor: pointer; }
 .swap-finding { display: none !important; }
-.swap-find-res .swap-row { min-height: 44px; grid-template-areas: "name eq"; }
+.swap-find-res .swap-row { min-height: 44px; }
 #swapSheetAll .variant-custom { display: none; }
 .swap-top { display: flex; flex-direction: column; gap: 8px; }
 .swap-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name eq" "why why"; gap: 2px 10px; min-height: 64px; padding: 12px 14px; text-align: left; border: 1px solid var(--border); border-radius: var(--r-c); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -3809,6 +3809,10 @@ html.food-off .today-grid { grid-template-columns: 1fr; }
   border: 0; border-bottom: 1px solid var(--border); color: var(--text); font: inherit; font-size: var(--fs-2); text-align: left; cursor: pointer; }
 .ex-row:focus-visible { outline: 2px solid var(--fill); outline-offset: -2px; }
 .ex-row-m { color: var(--muted); font-size: var(--fs-1); white-space: nowrap; }
+.ex-row-eq { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; }
+.q-wrap { position: relative; }
+.q-wrap input { padding-right: 76px !important; }
+.q-clear { position: absolute; z-index: 2; right: 2px; top: 50%; transform: translateY(-50%); min-width: 64px; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-2); cursor: pointer; }
 .ex-row-new { font-weight: 600; color: var(--fill); }
 .ex-sheet-new { font-size: var(--fs-2); margin: 6px 0 8px; }
 .edge-intro { margin-bottom: 40px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
@@ -4392,7 +4396,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   <div class="settings-modal-card swap-sheet" role="dialog" aria-modal="true" aria-labelledby="swapSheetTitle">
     <div class="settings-modal-title" id="swapSheetTitle">Swap this exercise</div>
     <div class="swap-sheet-now" id="swapSheetNow"></div>
-    <input type="search" class="swap-find" id="swapFind" placeholder="Search or add your own lift" aria-label="Search lifts or add your own" maxlength="40" autocomplete="off" oninput="swapFindRun()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); swapFindEnter(); }">
+    <div class="q-wrap"><input type="search" class="swap-find" id="swapFind" placeholder="Search or add your own lift" aria-label="Search lifts or add your own" maxlength="40" autocomplete="off" oninput="swapFindRun()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); swapFindEnter(); }"><button type="button" class="q-clear" aria-label="Clear search" onclick="qClear('swapFind')">Clear</button></div>
     <div class="swap-find-res" id="swapFindRes" style="display:none"></div>
     <div class="swap-top" id="swapSheetTop"></div>
     <div class="swap-choice" id="swapSheetChoice" style="display:none"></div>
@@ -5467,7 +5471,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   <div id="freeHome" style="display:none">
     <div class="today-date">Log a workout</div>
     <div class="quicklog-field"><label for="freeSearchIn">Find an exercise</label>
-      <input type="text" id="freeSearchIn" autocomplete="off" placeholder="Bench, row, squat" oninput="freeSearch(this.value)"></div>
+      <div class="q-wrap"><input type="text" id="freeSearchIn" autocomplete="off" placeholder="Bench, row, squat" oninput="freeSearch(this.value)"><button type="button" class="q-clear" aria-label="Clear search" onclick="qClear('freeSearchIn')">Clear</button></div></div>
     <div class="ex-results" id="freeResults"></div>
     <div class="today-label">Recent</div>
     <div class="ex-results" id="freeRecent"></div>
@@ -5679,7 +5683,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   <div class="settings-modal-card ex-sheet-card">
     <div class="settings-modal-title" id="exSheetTitle">Add exercise</div>
     <div class="quicklog-field"><label for="exSheetQ">Search every exercise</label>
-      <input type="text" id="exSheetQ" autocomplete="off" maxlength="60" placeholder="Bench, row, carry" oninput="_sheetNew=null;renderExSheet(this.value)"></div>
+      <div class="q-wrap"><input type="text" id="exSheetQ" autocomplete="off" maxlength="60" placeholder="Bench, row, carry" oninput="_sheetNew=null;renderExSheet(this.value)"><button type="button" class="q-clear" aria-label="Clear search" onclick="qClear('exSheetQ')">Clear</button></div></div>
     <div class="ex-sheet-list" id="exSheetList"></div>
     <button class="settings-cancel-btn" onclick="closeExSheet()">Close</button>
   </div>
@@ -5897,7 +5901,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.80</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.81</div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -8908,6 +8912,18 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  never reused for a different movement, and is never removed while a
   //  log may hold it. A library import adds new ids only; it must not
   //  renumber or rename existing ids or names.
+  //  8.80 POPULARITY TIER. Editorial, from standard programming: 1 a staple of most programs, 2 common, 3 the rest.
+  //  Catalog only, never stored in user data. Names not listed (alternatives, your own lifts) are tier 3.
+  //  Review copy: ~/Desktop/RTW-queue/EXERCISE_POP_REVIEW.md.
+  var EX_POP_1 = ["Flat Barbell Bench Press", "Dumbbell Bench Press", "Incline Dumbbell Press", "Incline Barbell Bench Press", "Machine Chest Press", "Push Up", "Cable Chest Fly", "Pec Dec Machine", "Chest Dip", "Lat Pulldown Machine", "Lat Pulldown", "Pull Ups", "Chin Up", "Barbell Row", "Seated Cable Row", "Single Arm Dumbbell Row", "T Bar Row", "Chest Supported Row", "Machine Row", "Standing Overhead Press", "Seated Dumbbell Press", "Shoulder Press Machine", "Dumbbell Lateral Raise", "Cable Lateral Raise", "Face Pulls", "Reverse Pec Dec", "Arnold Press", "Barbell Curl", "Dumbbell Curl", "EZ Bar Curl", "Hammer Curls", "Dumbbell Hammer Curl", "Cable Curl", "Tricep Rope Pushdown", "Tricep Pushdown", "Skull Crushers", "Overhead Cable Extension", "Close Grip Bench Press", "Overhead Dumbbell Extension", "Barbell Squat", "Front Squat", "Leg Press Machine", "Hack Squat Machine", "Goblet Squat", "Romanian Deadlift (RDL)", "Dumbbell RDL", "Trap Bar Deadlift", "Sumo Deadlift", "Bulgarian Split Squat", "Walking Lunges", "Reverse Lunge", "Leg Extension Machine", "Leg Curl Machine", "Seated Leg Curl", "Lying Leg Curl", "Barbell Hip Thrust", "Standing Calf Raise", "Seated Calf Raise Machine", "Hanging Leg Raise", "Cable Crunch", "Ab Wheel Rollout", "Weighted Plank", "Farmer Carry"];
+  var EX_POP_2 = ["Smith Machine Bench Press", "Incline Machine Press", "Incline Smith Machine Press", "Dumbbell Fly", "Pec Dec", "Low to High Cable Fly", "Incline Dumbbell Fly", "Weighted Push Up", "Incline Push Up", "Decline Push Up", "Barbell Decline Bench Press", "Machine Incline Chest Press", "Dumbbell Incline Bench Press", "Floor Press", "Cable Incline Fly", "Assisted Pull Up Machine", "Neutral Grip Pulldown", "Chest Supported Row Machine", "Pendlay Row", "Single Arm Cable Row", "Straight Arm Pulldown", "Dumbbell Pullover", "Neutral Grip Pull Up", "Inverted Row", "Bent Over Dumbbell Row", "Incline Dumbbell Row", "Barbell Shrug", "Dumbbell Shrug", "Weighted Pull Up", "Machine High Row", "Machine Seated Row", "Barbell Bent Over Row", "Wide Grip Pull Up", "Cable Straight Arm Pulldown", "Diverging Low Row", "Band Assisted Pull Up", "Cable Close Grip Pulldown", "Seated Barbell OHP", "Push Press", "Lateral Raise Machine", "Rear Delt Machine Fly", "Reverse Cable Fly", "Bent Over Dumbbell Raise", "Dumbbell Arnold Press", "Cable Face Pull", "Reverse Dumbbell Fly", "Standing Barbell Overhead Press", "Band Pull Aparts", "Dumbbell Front Raise", "Barbell Upright Row", "Cable Upright Row", "Machine Military Press", "Dumbbell Rear Delt Raise", "Dumbbell Seated Shoulder Press", "Seated Lateral Raise", "Pike Push Up", "Cable Front Raise", "Cable Curl (single arm)", "Concentration Curl", "Straight Bar Pushdown", "Dumbbell Kickback", "Overhead Tricep Extension (cable)", "Rope Pushdown", "Incline Dumbbell Curl", "Cable Rope Hammer Curl", "Reverse Curl", "Bench Dips", "EZ Bar Skull Crusher", "Dumbbell Skull Crusher", "Weighted Dip", "Diamond Push Up", "Machine Preacher Curl", "Cable Preacher Curl", "Barbell Preacher Curl", "Dumbbell Preacher Curl", "Machine Biceps Curl", "Cable Pushdown", "Triceps Dip", "Cross Body Hammer Curl", "Machine Dip", "Cable Kickback", "Dumbbell Concentration Curl", "EZ Bar Spider Curl", "Smith Machine Squat", "Single Leg Press", "Stiff Leg Deadlift", "Good Morning", "Nordic Curl", "Lying Leg Curl Machine", "Leg Press Calf Raise", "Smith Machine Calf Raise", "Lateral Lunge", "Split Squat", "Step Ups", "Dumbbell Walking Lunge", "Dumbbell Step Up", "Single Leg Dumbbell RDL", "Barbell Glute Bridge", "Dumbbell Hip Thrust", "Single Leg Hip Thrust", "Sled Push", "Power Clean", "Barbell Lunge", "Dumbbell Lunge", "Glute Ham Raise", "Dumbbell Goblet Squat", "Hyperextension", "Machine Back Extension", "Machine Seated Hip Abduction", "Machine Seated Hip Adduction", "Tempo Box Squat", "Backward Sled Drag", "Barbell Thruster", "Dumbbell Squat", "Cossack Squat", "Wall Sit", "Burpee", "Jump Rope", "Weighted Lying Leg Raise", "Reverse Crunch", "V Up", "Weighted Sit Up", "Decline Sit Up", "Pallof Press", "Suitcase Carry", "Med Ball Slam", "Russian Twist", "Mountain Climber", "Floor Crunch", "Hanging Straight Leg Raise", "Assisted Hanging Knee Raise", "Weighted Crunch", "Cable Side Crunch"];
+  var EX_POP = {};
+  EX_POP_2.forEach(function(n) { EX_POP[normName(n)] = 2; });
+  EX_POP_1.forEach(function(n) { EX_POP[normName(n)] = 1; });
+  function exPop(n) { return EX_POP[normName(n)] || 3; }
+  EXERCISES.forEach(function(o) { o.pop = exPop(o.name); });
+  //  Tier, then A to Z.
+  function popSort(names) { return names.slice().sort(function(a, b) { return exPop(a) - exPop(b) || String(a).localeCompare(String(b)); }); }
   const EX_BY_ID = {};
   EXERCISES.forEach(function(ex){ EX_BY_ID[ex.id] = ex; });
 
@@ -9142,7 +9158,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  8.79: one list per group (Chest, Back, Shoulders, Arms, Legs, Core). Every lift of a group offers the same options
   //  in the same order, a quad lift and a hamstring lift alike. Shown first: lifts you favorited, logged or used lately
   //  (in that order), then the curated alternatives of every lift in the group. Under More: the rest of the group in
-  //  library order (there are no popularity tiers), then your own exercises for the group. Hidden names stay out.
+  //  popularity tier then A to Z (8.80), then your own exercises for the group. Hidden names stay out.
   //  Full body library lifts have no group of their own, so each is placed by the work it mostly does.
   var SWAP_GROUP_FULL = { 'farmer-carry': 'core', 'suitcase-carry': 'core', 'overhead-carry': 'shoulders', 'sled-drag': 'legs',
     'ski-erg-intervals': 'back', 'sled-push': 'legs', 'sled-rope-pull': 'back', 'tire-flip': 'legs', 'med-ball-slam': 'core',
@@ -9170,7 +9186,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     function add(list, n) { var k = normName(n); if (!n || seen[k] || isHiddenName(n)) return; seen[k] = 1; list.push(n); }
     var same = EXERCISES.filter(function(o) { return o.day !== 'anchor' && !o.custom && swapGroupOf(o) === g; });
     same.forEach(function(o) { if (EX_ALTS[o.id]) add(alts, o.name); (EX_ALTS[o.id] || []).forEach(function(n) { if (swapGroupOfName(n, o) === g) add(alts, n); }); });
-    same.forEach(function(o) { add(rest, o.name); });
+    //  8.81: every tier 1 lift of the group is shown with the curated alternatives, so tier 1 always comes before tier 3.
+    same.forEach(function(o) { if (exPop(o.name) === 1) add(alts, o.name); });
+    alts = popSort(alts);
+    popSort(same.map(function(o) { return o.name; })).forEach(function(n) { add(rest, n); });
     allCustomRecs().forEach(function(rec) { if ((rec.group || MUSCLE_GROUP[rec.muscle]) === g) add(rest, rec.name); });
     var logged = recentLoggedCounts(), used = loadSwapUsage();
     var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; };
@@ -9602,23 +9621,69 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   //  8.76: the search box at the top of the sheet. It filters every option for this lift, and what you type can be
   //  added as your own lift for this slot (the same save as Add your own).
-  function swapFindMatches(ex, q) {
-    var flat = function(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' '); };
-    var words = flat(q).split(' ').filter(Boolean), o = swapOptions(ex), seen = {}, out = [];
-    //  8.79: the lift's group first, then every other lift, so a lift from any muscle can be found.
-    var other = EXERCISES.filter(function(x) { return x.day !== 'anchor' && !x.custom && !isHiddenName(x.name); }).map(function(x) { return x.name; })
-      .concat(allCustomRecs().map(function(r) { return r.name; }));
-    Object.keys(EX_ALTS).forEach(function(id) { (EX_ALTS[id] || []).forEach(function(n) { if (!isHiddenName(n)) other.push(n); }); });
-    //  Ranked: the typed words in a row at a word start, then every word starting a word, then anywhere. Same rank keeps list order.
-    var phrase = ' ' + words.join(' '), rank = [[], [], []];
-    [ex.name].concat(o.curated, o.more, other).forEach(function(n) {
-      var l = flat(n), sp = ' ' + l;
-      if (seen[l] || !words.every(function(w) { return l.indexOf(w) !== -1; })) return;
-      seen[l] = 1;
-      rank[sp.indexOf(phrase) !== -1 ? 0 : words.every(function(w) { return sp.indexOf(' ' + w) !== -1; }) ? 1 : 2].push(n);
-    });
-    return rank[0].concat(rank[1], rank[2]);
+  //  8.80: one ranked search for every lift picker. It reads names with or without dashes, the muscle, the group,
+  //  the equipment and common short forms. Rank: exact name, name starts with, the words in a row in the name,
+  //  every word starting a word of the name, every word anywhere in the name, then a muscle or equipment match.
+  //  Ties keep the list order: your usual lifts first, then tier 1, 2, 3, then A to Z.
+  var LIFT_SHORT = { rdl: 'romanian deadlift', rdls: 'romanian deadlift', db: 'dumbbell', dbs: 'dumbbell', bb: 'barbell', ohp: 'overhead press',
+    pullup: 'pull up', pullups: 'pull ups', chinup: 'chin up', chinups: 'chin ups', pushup: 'push up', pushups: 'push ups',
+    smith: 'smith machine', ez: 'ez bar', ezbar: 'ez bar', kb: 'kettlebell', tbar: 't bar' };
+  function liftFlat(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  var _liftIdx = null, _liftGrp = {};
+  function liftIndex() {
+    if (_liftIdx) return _liftIdx;
+    var seen = {}, out = [];
+    function add(n, owner) {
+      var k = normName(n);
+      if (!n || seen[k]) return;
+      seen[k] = 1;
+      var rec = EX_BY_NAME[k] || owner, g = swapGroupOfName(n, owner);
+      _liftGrp[k] = g;
+      out.push({ n: n, k: k, l: liftFlat(n), meta: ' ' + liftFlat([MUSCLE_LABEL[rec && rec.muscle] || '', rec && rec.muscle || '', g ? cxGroupLabel(g) : '', EQUIP_LABEL[nameEquip(n)] || ''].join(' ')) });
+    }
+    EXERCISES.forEach(function(o) { if (o.day !== 'anchor' && !o.custom) { add(o.name, o); (EX_ALTS[o.id] || []).forEach(function(n) { add(n, o); }); } });
+    _liftIdx = out;
+    return out;
   }
+  function liftRank(it, v) {
+    var w = v.split(' '), sp = ' ' + it.l;
+    if (normName(it.n) === normName(v)) return 0;
+    if (it.l.indexOf(v) === 0) return 1;
+    if (sp.indexOf(' ' + v) !== -1) return 2;
+    if (w.every(function(x) { return sp.indexOf(' ' + x) !== -1; })) return 3;
+    if (w.every(function(x) { return it.l.indexOf(x) !== -1; }) || it.k.indexOf(normName(v)) !== -1) return 4;
+    if (w.every(function(x) { return sp.indexOf(' ' + x) !== -1 || it.meta.indexOf(' ' + x) !== -1; })) return 5;
+    return -1;
+  }
+  function liftSearch(q) {
+    var v = liftFlat(q);
+    if (!v) return [];
+    var vx = v.split(' ').map(function(x) { return LIFT_SHORT[x] || x; }).join(' ');
+    //  Plurals: squats, curls and db rows match like squat, curl and db row (the old search dropped a final s too).
+    var vp = vx.split(' ').map(function(x) { return x.length > 3 ? x.replace(/s$/, '') : x; }).join(' ');
+    var vs = [v, vx, vp].filter(function(x, i, a) { return a.indexOf(x) === i; });
+    var items = liftIndex().filter(function(it) { return !isHiddenName(it.n); }), have = {};
+    items.forEach(function(it) { have[it.k] = 1; });
+    allCustomRecs().forEach(function(r) {
+      if (!r || !r.name || isHiddenName(r.name) || have[normName(r.name)]) return;
+      have[normName(r.name)] = 1;
+      items.push({ n: r.name, k: normName(r.name), l: liftFlat(r.name), meta: ' ' + liftFlat([MUSCLE_LABEL[r.muscle] || '', r.muscle || '', cxGroupLabel(r.group || MUSCLE_GROUP[r.muscle]), 'yours'].join(' ')) });
+    });
+    var hits = [];
+    items.forEach(function(it) {
+      var best = -1;
+      vs.forEach(function(x) { var r = liftRank(it, x); if (r !== -1 && (best === -1 || r < best)) best = r; });
+      if (best !== -1) hits.push({ n: it.n, r: best });
+    });
+    var order = {};
+    personalOrder(popSort(hits.map(function(h) { return h.n; }))).forEach(function(n, i) { order[n] = i; });
+    return hits.sort(function(a, b) { return a.r - b.r || order[a.n] - order[b.n]; }).map(function(h) { return h.n; });
+  }
+  function liftGroupLabel(n) { liftIndex(); var g = _liftGrp[normName(n)] || swapGroupOfName(n); return g ? cxGroupLabel(g) : ''; }
+  //  8.76: the search box at the top of the swap sheet. 8.80: it searches every lift with liftSearch.
+  function swapFindMatches(ex, q) { return liftSearch(q); }
+  //  The Clear button on a search field: empty it, rerun its search, keep the keyboard up.
+  function qClear(id) { var f = document.getElementById(id); if (!f) return; f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); f.focus(); }
   function swapFindQ() { var f = document.getElementById('swapFind'); return f ? f.value.replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, 40) : ''; }
   function swapFindRun() {
     var ex = EX_BY_ID[_swapEx], q = swapFindQ(), res = document.getElementById('swapFindRes');
@@ -9627,12 +9692,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     res.style.display = q ? '' : 'none';
     if (!q || !ex) { res.innerHTML = ''; return; }
     var hits = swapFindMatches(ex, q), active = activeVariant(ex), exact = hits.some(function(n) { return n.toLowerCase() === q.toLowerCase(); });
-    res.innerHTML = (exact ? '' : '<button type="button" class="swap-find-add" id="swapFindAdd" onclick="swapFindAdd()">Add ' + paEsc(q) + ' as your own</button>')
+    res.innerHTML = (exact ? '' : '<button type="button" class="swap-find-add" id="swapFindAdd" onclick="swapFindAdd()">'
+        + (hits.length ? 'Add ' + paEsc(q) + ' as your own' : 'No match. Add it as your own lift') + '</button>')
       + hits.slice(0, 12).map(function(n) {
-      var on = n === active;
+      var on = n === active, g = liftGroupLabel(n);
       return '<button type="button" class="swap-row' + (on ? ' on' : '') + '" data-name="' + paEsc(n) + '"' + (on ? ' disabled' : ' onclick="swapFindPick(this.dataset.name)"') + '>'
-        + '<span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (on ? 'Now' : (EQUIP_LABEL[nameEquip(n)] || 'Other')) + '</span></button>';
-    }).join('') + (hits.length ? '' : '<p class="panel-meta">No lift by that name.</p>');
+        + '<span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (on ? 'Now' : (EQUIP_LABEL[nameEquip(n)] || 'Other')) + '</span>'
+        + (g ? '<span class="swap-row-why">' + g + '</span>' : '') + '</button>';
+    }).join('');
   }
   function swapFindPick(name) { var f = document.getElementById('swapFind'); if (f) f.value = ''; swapFindRun(); pickSwap(name); }
   function swapFindAdd() {
@@ -14683,17 +14750,17 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  Library and custom exercises by name. Custom ones first; among
   //  exercises sharing a name, the one with history wins.
   function exerciseSearch(q, max) {
-    var k = normName(q), out = [], at = {};
-    if (k.length < 2) return [];
-    function consider(ex) {
-      if (!ex || !ex.name || ex.day === 'anchor' || isHiddenName(ex.name)) return;
-      var n = normName(ex.name);
-      if (n.indexOf(k) === -1) return;
-      if (at[n] == null) { at[n] = out.length; out.push(ex); }
-      else if (!(sessions[out[at[n]].id] || []).length && (sessions[ex.id] || []).length) out[at[n]] = ex;
-    }
-    allCustomRecs().forEach(function(r) { consider(EX_BY_ID[r.id]); });
-    EXERCISES.forEach(consider);
+    if (normName(q).length < 2) return [];
+    //  8.80: ranked by liftSearch. Of two records with one name, the one with logs wins, as before.
+    var by = {};
+    allCustomRecs().concat(EXERCISES).forEach(function(r) {
+      var ex = r && EX_BY_ID[r.id];
+      if (!ex || !ex.name || ex.day === 'anchor') return;
+      var n = normName(ex.name), o = by[n];
+      if (!o || (!(sessions[o.id] || []).length && (sessions[ex.id] || []).length)) by[n] = ex;
+    });
+    var out = [];
+    liftSearch(q).forEach(function(n) { var ex = by[normName(n)]; if (ex && out.indexOf(ex) === -1) out.push(ex); });
     return out.slice(0, max || 8);
   }
 
@@ -14873,7 +14940,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
             }).join('') + '</ol>' : '<div class="panel-meta">No exercises yet.</div>')
           + (_opAdd === i
             ? '<div class="op-add-panel"><div class="quicklog-field"><label for="opSearch">Find an exercise</label>'
-              + '<input type="text" id="opSearch" autocomplete="off" placeholder="Bench, row, squat" oninput="opSearch(this.value)"></div>'
+              + '<div class="q-wrap"><input type="text" id="opSearch" autocomplete="off" placeholder="Bench, row, squat" oninput="opSearch(this.value)"><button type="button" class="q-clear" aria-label="Clear search" onclick="qClear(\'opSearch\')">Clear</button></div></div>'
               + '<div class="ex-results" id="opResults"></div>'
               + '<div class="quicklog-field"><label for="opNewName">Or add your own</label><input type="text" id="opNewName" maxlength="60" placeholder="Name" list="cxNames" autocomplete="off" oninput="cxNameTyped(\'op\', this.value)"></div>'
               + musclePickHTML('op')
@@ -15305,10 +15372,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         return;
       }
       var res = exerciseSearch(q, 40), exact = res.some(function(ex) { return normName(ex.name) === k; });
-      if (!exact) html += '<button type="button" class="ex-row ex-row-new" data-q="' + styleEsc(q) + '" onclick="exSheetNewStart(this.dataset.q)">Add "' + styleEsc(q) + '" as a new exercise</button>';
+      if (!exact) html += '<button type="button" class="ex-row ex-row-new" data-q="' + styleEsc(q) + '" onclick="exSheetNewStart(this.dataset.q)">'
+        + (res.length ? 'Add "' + styleEsc(q) + '" as a new exercise' : 'No match. Add it as your own lift') + '</button>';
       html += res.map(function(ex) {
+        var eq = ex.custom ? '' : (EQUIP_LABEL[nameEquip(ex.name)] || '');
         return '<button type="button" class="ex-row" data-id="' + ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(ex.name) + '</span>'
-          + '<span class="ex-row-m">' + (MUSCLE_LABEL[ex.muscle] || '') + (ex.custom ? (ex.muscle ? ', yours' : 'Yours') : '') + '</span></button>';
+          + '<span class="ex-row-m">' + (MUSCLE_LABEL[ex.muscle] || '') + (ex.custom ? (ex.muscle ? ', yours' : 'Yours') : '') + (eq ? '<span class="ex-row-eq">' + eq + '</span>' : '') + '</span></button>';
       }).join('');
     }
     host.innerHTML = html;

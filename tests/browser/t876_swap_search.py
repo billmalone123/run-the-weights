@@ -36,7 +36,7 @@ with sync_playwright() as p:
         check('%d: typed markup shows as text' % W, pg.evaluate("!document.querySelector('#swapFindRes b')") and '<b>x</b>' in pg.inner_text('#swapFindAdd'))
         own = 'Landmine Press %d' % W
         pg.fill('#swapFind', own); pg.wait_for_timeout(150)
-        check('%d: a new name offers Add as your own' % W, pg.inner_text('#swapFindAdd') == 'Add %s as your own' % own)
+        check('%d: a new name with no match offers to add it (8.81 wording)' % W, pg.inner_text('#swapFindAdd') == 'No match. Add it as your own lift')
         check('%d: and it is the first row' % W, pg.evaluate("document.querySelector('#swapFindRes').firstElementChild.id") == 'swapFindAdd')
         pg.click('#swapFindAdd'); pg.wait_for_timeout(400)
         check('%d: adding closes the sheet and renames the lift' % W, not vis(pg, '#swapSheet .swap-sheet') and pg.evaluate("(id)=>activeVariant(EX_BY_ID[id])", ex) == own)

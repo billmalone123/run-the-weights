@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # 3. typed new with muscle
     pg.locator('#qlAddExBtn').click(); pg.wait_for_timeout(200); pg.locator('#exSheetQ').fill('Zercher Hold'); pg.wait_for_timeout(250)
     fr=pg.locator('#exSheetList .ex-row').first.inner_text()
-    check('no exact match: first row offers to add the typed text', fr=='Add "Zercher Hold" as a new exercise', fr)
+    check('no match: first row offers to add it as your own (8.81 wording)', fr=='No match. Add it as your own lift', fr)
     pg.locator('#exSheetList .ex-row').first.click(); pg.wait_for_timeout(200)
     check('asks one tap for the muscle group (8.55: seven groups)', pg.locator('#exSheetList .muscle-pick-row button').count()==7)
     pg.locator('#exSheetList .muscle-pick-row button', has_text='Core').click(); pg.wait_for_timeout(300)
