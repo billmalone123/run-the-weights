@@ -1,0 +1,9 @@
+{
+  "name": "run-the-weights",
+  "private": true,
+  "description": "Static app plus Vercel functions in api/. These packages are used only by api/account.js (Labs, accounts_backup).",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "nodemailer": "^7.0.0"
+  }
+}

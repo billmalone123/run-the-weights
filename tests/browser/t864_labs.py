@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check('Cancel closes the passcode panel', not shown(pg, '#labsPanel'))
     pg.wait_for_timeout(1700); taps(pg, 7)
     pg.fill('#labsPass', TEST_PASS); pg.press('#labsPass', 'Enter'); pg.wait_for_timeout(300)
-    check('the right passcode shows Labs with one switch per experiment', shown(pg, '#labsPanel') and len(pg.query_selector_all('#labsPanel .labs-row button')) == 2 and 'Garmin' in pg.inner_text('#labsPanel'))
+    check('the right passcode shows Labs with one switch per experiment', shown(pg, '#labsPanel') and len(pg.query_selector_all('#labsPanel .labs-row button')) == pg.evaluate('LABS_FLAGS.length') == 3 and 'Garmin' in pg.inner_text('#labsPanel'))
     check('the passcode itself is never stored', TEST_PASS not in (store(pg) or '') and TEST_PASS not in pg.evaluate("JSON.stringify(localStorage)"))
     check('unlocked with every flag off: no badge, no flag on', flags(pg) == [] and not shown(pg, '#labsBadge'))
     check('the Labs section has no dash or exclamation mark', not bad(pg.inner_text('#labsPanel')), pg.inner_text('#labsPanel'))

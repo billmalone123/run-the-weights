@@ -12,4 +12,6 @@ How it works (8.63):
 - Every Labs screen and panel needs a working Close or Back.
 - Tests: `node labsapi.js` covers the endpoint. `tests/browser/t864_labs.py` covers the unlock and the flags. `RTW_LABS=on` runs any browser test with every flag on.
 
-Registered flags, with no behavior yet: `garmin_personal`, `analytics_debug`.
+Registered flags with no behavior yet: `garmin_personal`, `analytics_debug`.
+
+`accounts_backup` (8.82): email code sign in and automatic cloud backup. Its endpoint is `api/account.js`. It needs the Labs passcode on every call; the app keeps the passcode in memory for one visit only and asks again after a reload. State is in `monk_labs_acct_v1`.

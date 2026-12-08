@@ -1,15 +1,15 @@
 # Cloud backup design
 
-Status: design only. No app code in this branch. Written on 2026-11-30 against master 8.43 (c903bde).
+Status: decisions made on 2026-12-07 (see ACCOUNT_CHOICES.md) and built dark in 8.82 behind the Labs flag accounts_backup. Written on 2026-11-30 against master 8.43 (c903bde); the sections below are the original design, with the decided changes noted.
 
 Goal: automatic backup with no manual export. A user signs in once with an email link, and the app saves their data in the background.
 
 ## The 5 decisions you need to make
 
 1. **Storage.** Recommended: Neon Postgres from the Vercel Marketplace, one database for users, login links, sessions and snapshots. The other choice is Upstash Redis plus Vercel Blob, which means two stores.
-2. **Email sender.** Recommended: Resend, with your own sending domain. That needs a domain you control. If you have none, the first step is buying one, for example runtheweights.app.
+2. **Email sender.** Decided: a dedicated Gmail account over SMTP with an app password, behind a mail adapter so it can move to Resend later. Original recommendation: Resend, with your own sending domain. That needs a domain you control. If you have none, the first step is buying one, for example runtheweights.app.
 3. **Vercel plan.** Hobby is for non commercial use only. If the app will ever charge money or carry ads, move to Pro ($20 a month) before launch.
-4. **Retention of deleted and idle accounts.** Recommended: an account deletion removes everything at once. An account with no sign in for 24 months is deleted after one warning email.
+4. **Retention of deleted accounts.** Decided: delete on request only. An account deletion removes everything at once. Idle accounts are not deleted automatically.
 5. **When this device and the cloud differ, who wins by default.** Recommended: always ask (the plan below). The other choice is "newest wins", which is simpler but can lose a week of sets when a phone clock is wrong.
 
 ## Accounts and environment variables you create yourself
@@ -19,8 +19,8 @@ Never paste any of these into chat or into a file in the repo. Set them only in 
 | Where | What you do | Environment variable it creates or needs |
 |---|---|---|
 | Vercel Marketplace | Add Neon Postgres to the runtheweights project | `DATABASE_URL` (Vercel adds it for you) |
-| resend.com | Create an account, add and verify your domain (3 DNS records), create an API key with send access only | `RESEND_API_KEY` |
-| Vercel dashboard | Add a sender address such as `backup@yourdomain` | `MAIL_FROM` |
+| Google | Create a dedicated Gmail account, turn on 2 Step Verification, create an app password | `GMAIL_USER`, `GMAIL_APP_PASSWORD` |
+| Vercel dashboard | The sender shown in emails, for example `Run the Weights <that address>` | `MAIL_FROM` |
 | Vercel dashboard | Generate a long random value yourself (for example `openssl rand -hex 32` in your own terminal) | `SESSION_SECRET` |
 | Vercel dashboard | The site address, for links in emails | `APP_URL` (https://runtheweights.vercel.app) |
 
@@ -110,9 +110,9 @@ Abuse cases and answers:
 
 What is stored: email address, workout data from the export (lifts, sets, weights, reps, notes, body weight if logged, run logs, settings), when it was saved, and a hashed IP for rate limits only.
 
-Where: Neon Postgres (region you pick, choose US East to match Vercel), sent by Resend for sign in emails only.
+Where: Neon Postgres (region you pick, choose US East to match Vercel). Sign in emails are sent from a dedicated Gmail account.
 
-Retention: the last 10 snapshots. Deleted at once on Delete my account. Idle accounts deleted after 24 months with a warning email (decision 4).
+Retention: the last 10 snapshots. Deleted at once on Delete my account. Nothing is deleted automatically (decision 4).
 
 Draft privacy page text:
 
@@ -122,7 +122,7 @@ Draft privacy page text:
 >
 > What we do not keep: passwords, payment details, contacts or location. We do not sell or share your data, and we do not use it for ads.
 >
-> Who handles it: Vercel runs the app, Neon stores the data, Resend sends the sign in email.
+> Who handles it: Vercel runs the app, Neon stores the data, and a Gmail account sends the sign in email.
 >
 > Delete it: Settings, Delete my account and data. Everything on our server is gone at once. What is on your phone stays.
 >

@@ -1628,6 +1628,7 @@
   .labs-row small { display: block; font-size: 13px; opacity: 0.8; }
   .labs-panel input { width: 100%; min-height: 48px; box-sizing: border-box; border: 2px solid var(--ink, #141414); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; margin: 0 0 10px; }
   .labs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .acct-choice button { flex: 1 1 100%; text-align: left; padding: 10px 14px; }
   .labs-btns button, .labs-row button { min-height: 44px; min-width: 64px; padding: 0 14px; border: 2px solid var(--ink, #141414); border-radius: 12px; background: transparent; color: var(--ink, #141414); font: inherit; font-weight: 700; cursor: pointer; }
   .labs-row button[aria-pressed="true"] { background: var(--ultramarine, #1C2FB5); border-color: var(--ultramarine, #1C2FB5); color: #fff; }
   .settings-top-close:focus-visible { outline: 3px solid var(--ultramarine); outline-offset: 2px; }
@@ -5901,7 +5902,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.81</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.82</div>
+    <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
   </div>
@@ -12716,7 +12718,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   //  Each part builds on its own, so one that throws cannot leave Settings unopened or unclosable.
   function openSettingsModal() {
-    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs, function() { _labsAsk = false; labsRender(); }].forEach(function(f) {
+    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs, function() { _labsAsk = false; labsRender(); }, function() { acctRender(); }].forEach(function(f) {
       try { f(); } catch(e) { console.error('Settings part failed', e); }
     });
     var m = document.getElementById('settingsModal');
@@ -13888,7 +13890,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
 
   //     BACKUP / RESTORE — full history as a JSON file, restorable anywhere
-  function exportData() {
+  //  8.82: the export object, also what a cloud backup saves. exportData writes it to a file as before.
+  function buildBackupData() {
     var archive = null;
     try { archive = JSON.parse(localStorage.getItem(ARCHIVE_KEY)); } catch(e) {}
     var splitHistory = null;
@@ -13920,6 +13923,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       downWeek: downWeekSeen(), swapUsage: loadSwapUsage(),
       customLib: { v: 1, list: cxLib }
     };
+    return data;
+  }
+  function exportData() {
+    var data = buildBackupData();
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -13940,6 +13947,17 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     reader.onload = function() {
       try {
         var data = JSON.parse(reader.result);
+        applyBackupData(data);
+        alert('Restored history for ' + Object.keys(sessions).length + ' lifts.');
+      } catch(e) {
+        alert('That file is not a Run the Weights backup.');
+      }
+      input.value = '';
+    };
+    reader.readAsText(file);
+  }
+  //  8.82: everything a restore does, for a file and for a cloud backup alike. Throws on a file that is not a backup.
+  function applyBackupData(data) {
         if (!data || data.app !== 'monk-mode' || typeof data.sessions !== 'object') throw new Error('bad file');
         sessions = data.sessions || {};
         //  A day label from a file is kept only when it is a plain id.
@@ -14129,13 +14147,6 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         idbSet('onboardingComplete', true);
         try { localStorage.removeItem(ONBOARDING_DRAFT_KEY); } catch(e) {}
         closeOnboardingWizard();
-        alert('Restored history for ' + Object.keys(sessions).length + ' lifts.');
-      } catch(e) {
-        alert('That file is not a Run the Weights backup.');
-      }
-      input.value = '';
-    };
-    reader.readAsText(file);
   }
 
   //     PROGRESS VIEW — real logged history, per exercise
@@ -22929,8 +22940,11 @@ function cardioUndo() { var c = _cdUndo; _cdUndo = null; undoToastHide(); if (!c
 var LABS_KEY = 'monk_labs_v1';
 var LABS_FLAGS = [
   { name: 'garmin_personal', label: 'Garmin, personal', desc: 'Pull runs from a personal Garmin account. Not built yet.' },
-  { name: 'analytics_debug', label: 'Analytics debug', desc: 'Show what analytics would send. Not built yet.' }
+  { name: 'analytics_debug', label: 'Analytics debug', desc: 'Show what analytics would send. Not built yet.' },
+  { name: 'accounts_backup', label: 'Accounts and backup', desc: 'Sign in with an email code and back up this phone automatically.' }
 ];
+//  The passcode stays in memory for this visit only, so a Labs feature can call its endpoint. Never stored.
+var _labsPass = '';
 function labsLoad() {
   var o = null; try { o = JSON.parse(localStorage.getItem(LABS_KEY)); } catch(e) {}
   var f = {};
@@ -22974,9 +22988,10 @@ function labsToggle(n) {
   var o = labsLoad(); if (!o.unlocked || !LABS_FLAGS.some(function(x) { return x.name === n; })) return;
   if (o.flags[n]) delete o.flags[n]; else o.flags[n] = true;
   labsSave(o); labsRender();
+  try { acctRender(); } catch(e) {}
   var b = document.querySelector('#labsPanel button[data-n="' + n + '"]'); if (b) b.focus();
 }
-function labsLock() { labsSave({ v: 1, unlocked: false, flags: {} }); labsClose(); }
+function labsLock() { labsSave({ v: 1, unlocked: false, flags: {} }); _labsPass = ''; labsClose(); try { acctRender(); } catch(e) {} }
 //  The passcode goes to the server only. Nothing is stored unless it matches.
 function labsUnlock() {
   var i = document.getElementById('labsPass'), msg = document.getElementById('labsMsg'), v = i ? i.value : '';
@@ -22988,12 +23003,227 @@ function labsUnlock() {
     if (!r.ok) return fail();
     return r.json().then(function(d) {
       if (!d || d.ok !== true) return fail();
-      _labsBusy = false; _labsAsk = false;
+      _labsBusy = false; _labsAsk = false; _labsPass = v;
       var o = labsLoad(); o.unlocked = true; labsSave(o); labsRender(true);
     });
   }).catch(fail);
 }
 try { labsBadge(); } catch(e) {}
+
+//  ACCOUNTS AND BACKUP (Labs flag accounts_backup, off for everyone). Sign in with an email code or link, then
+//  this phone backs itself up to the server. The phone stays the source of truth: the cloud never replaces
+//  anything here without the choice screen, and the copy not picked is saved aside first. Nothing here runs
+//  unless the flag is on. State lives in monk_labs_acct_v1 (never in an export). The Labs passcode is kept in
+//  memory only, never stored, and is asked again after a reload. Any failure leaves the app as it was.
+var ACCT_KEY = 'monk_labs_acct_v1';
+var _acct = { view: null, msg: '', email: '', cloud: null, busy: false, link: null, timer: 0 };
+function acctOn() { try { return labsOn('accounts_backup'); } catch (e) { return false; } }
+function acctLoad() {
+  var o = null; try { o = JSON.parse(localStorage.getItem(ACCT_KEY)); } catch (e) {}
+  o = o && typeof o === 'object' ? o : {};
+  return { v: 1, email: typeof o.email === 'string' ? o.email : '', session: /^[a-f0-9]{64}$/.test(o.session || '') ? o.session : '',
+    base: +o.base > 0 ? +o.base : 0, savedAt: +o.savedAt > 0 ? +o.savedAt : 0, hash: typeof o.hash === 'string' ? o.hash : '', counts: o.counts && typeof o.counts === 'object' ? o.counts : null };
+}
+function acctSave(o) { try { localStorage.setItem(ACCT_KEY, JSON.stringify(o)); } catch (e) {} }
+function acctHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + ':' + s.length; }
+//  Weeks with a set, every set, lifts with a set: the same counts the server keeps.
+function acctCounts(data) {
+  var weeks = {}, sets = 0, lifts = 0;
+  Object.keys((data && data.sessions) || {}).forEach(function(id) {
+    var l = Array.isArray(data.sessions[id]) ? data.sessions[id] : [], any = false;
+    l.forEach(function(e) { if (!e || typeof e !== 'object') return; var n = 0; ALL_SLOTS.forEach(function(k) { if (e[k]) n++; }); if (!n && (e.weight || e.reps)) n = 1; if (n) { sets += n; any = true; weeks[String(e.week)] = 1; } });
+    if (any) lifts++;
+  });
+  return { weeks: Object.keys(weeks).length, sets: sets, lifts: lifts };
+}
+function acctCountTxt(c) { c = c || {}; return (c.weeks || 0) + ' weeks, ' + (c.sets || 0) + ' sets, ' + (c.lifts || 0) + ' lifts'; }
+function acctLocal() { var d = buildBackupData(); d.exportedAt = ''; var s = JSON.stringify(d); return { data: d, body: s, hash: acctHash(s), counts: acctCounts(d) }; }
+//  Every call: POST, 10 seconds at most, never throws. status 0 means the endpoint could not be reached.
+function acctApi(action, body) {
+  var st = acctLoad(), ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  var tm = setTimeout(function() { if (ctl) ctl.abort(); }, 10000);
+  var hd = { 'Content-Type': 'application/json', 'x-labs-secret': _labsPass || '' };
+  if (st.session) hd['x-session'] = st.session;
+  return fetch('/api/account', { method: 'POST', headers: hd, body: JSON.stringify(Object.assign({ action: action }, body || {})), signal: ctl ? ctl.signal : undefined })
+    .then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { return { status: r.status, j: j || {} }; }); })
+    .catch(function() { return { status: 0, j: {} }; })
+    .then(function(x) { clearTimeout(tm); return x; });
+}
+function acctProblem(x) {
+  if (x.status === 0 || x.status >= 500 && x.j.error !== 'off') return 'Backup is not available right now. Your data is safe on this phone.';
+  if (x.status === 503 || x.status === 404) return 'Backup is off on this server.';
+  if (x.status === 429) return 'Too many tries. Wait an hour, then try again.';
+  if (x.status === 401) return 'You were signed out. Sign in again to keep backing up.';
+  if (x.status === 413) return 'Backup too large. Export a file from Settings.';
+  return 'That did not work. Try again.';
+}
+function acctAgo(t) {
+  var m = Math.round((Date.now() - t) / 60000);
+  if (!t) return 'not yet';
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+}
+function acctRender(focus) {
+  var el = document.getElementById('acctPanel');
+  if (!el) return;
+  if (!acctOn()) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  var st = acctLoad(), v = _acct.view, h = '<h3 id="acctH" tabindex="-1">Back up automatically</h3>';
+  var msg = '<p class="labs-msg" id="acctMsg" role="status" aria-live="polite">' + paEsc(_acct.msg || '') + '</p>';
+  if (!_labsPass) {
+    h += '<p>Enter the Labs passcode to use backup on this visit.</p><input type="password" id="acctPass" autocomplete="off" aria-label="Labs passcode" onkeydown="if (event.key === \'Enter\') acctPassGo()">'
+      + '<div class="labs-btns"><button type="button" id="acctPassGo" onclick="acctPassGo()">Continue</button></div>';
+  } else if (v === 'choice' && _acct.cloud) {
+    var loc = acctLocal();
+    h += '<p>This phone and your backup are different. Which one do you want to keep using?</p>'
+      + '<div class="labs-btns acct-choice"><button type="button" id="acctUseCloud" onclick="acctChoose(\'cloud\')">Use backup (' + acctCountTxt(_acct.cloud.counts) + ')</button>'
+      + '<button type="button" id="acctKeepPhone" onclick="acctChoose(\'phone\')">Keep this phone (' + acctCountTxt(loc.counts) + ')</button></div>'
+      + '<p>The one you do not pick is saved as a copy first, so nothing is lost.</p>';
+  } else if (v === 'delete') {
+    h += '<p>Delete your account and every backup on our server? What is on this phone stays.</p>'
+      + '<div class="labs-btns"><button type="button" id="acctDelYes" onclick="acctDelete()">Delete my account and data</button><button type="button" id="acctDelNo" onclick="acctGo(null)">Keep it</button></div>';
+  } else if (st.session) {
+    h += '<p>Signed in as ' + paEsc(st.email) + '. Last saved ' + acctAgo(st.savedAt) + (st.counts ? ': ' + acctCountTxt(st.counts) : '') + '.</p>'
+      + '<div class="labs-btns"><button type="button" id="acctSaveNow" onclick="acctBackup(true)">Save now</button><button type="button" id="acctOut" onclick="acctSignOut(false)">Sign out</button>'
+      + '<button type="button" id="acctOutAll" onclick="acctSignOut(true)">Sign out everywhere</button><button type="button" id="acctDel" onclick="acctGo(\'delete\')">Delete my account and data</button></div>';
+  } else if (_acct.link) {
+    h += '<p>Finish signing in with the link from your email.</p><div class="labs-btns"><button type="button" id="acctLinkGo" onclick="acctVerify(true)">Sign in</button></div>';
+  } else if (v === 'code') {
+    h += '<p>We sent a 6 digit code to ' + paEsc(_acct.email) + '. It works for 15 minutes.</p>'
+      + '<input type="text" id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Sign in code" onkeydown="if (event.key === \'Enter\') acctVerify(false)">'
+      + '<div class="labs-btns"><button type="button" id="acctSignIn" onclick="acctVerify(false)">Sign in</button><button type="button" id="acctResend" onclick="acctGo(null)">Use another email</button></div>';
+  } else {
+    h += '<p>Sign in with your email and this phone saves a copy of your training in the background.</p>'
+      + '<input type="email" id="acctEmail" autocomplete="email" aria-label="Email" maxlength="254" value="' + paEsc(_acct.email || '') + '" onkeydown="if (event.key === \'Enter\') acctRequest()">'
+      + '<div class="labs-btns"><button type="button" id="acctSend" onclick="acctRequest()">Send code</button></div>';
+  }
+  el.innerHTML = h + msg;
+  if (focus) { var f = el.querySelector('input') || document.getElementById('acctH'); if (f) f.focus(); }
+}
+function acctSay(t) { _acct.msg = t || ''; var m = document.getElementById('acctMsg'); if (m) m.textContent = _acct.msg; }
+function acctGo(view) { _acct.view = view; _acct.msg = ''; acctRender(true); }
+function acctPassGo() {
+  var i = document.getElementById('acctPass'), p = i ? i.value : '';
+  if (!p) return;
+  fetch('/api/labs', { method: 'POST', headers: { 'x-labs-secret': p } }).then(function(r) {
+    if (!r.ok) throw 0;
+    _labsPass = p; _acct.msg = ''; acctRender(true); acctTick();
+  }).catch(function() { _acct.msg = 'That did not work'; acctRender(true); });
+}
+function acctRequest() {
+  var i = document.getElementById('acctEmail'), e = i ? i.value.trim() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { acctSay('Type your email address.'); return; }
+  if (_acct.busy) return; _acct.busy = true; acctSay('Sending');
+  acctApi('request', { email: e }).then(function(x) {
+    _acct.busy = false;
+    if (x.status === 200) { _acct.email = e; _acct.view = 'code'; _acct.msg = ''; acctRender(true); }
+    else acctSay(x.status === 400 ? 'Type your email address.' : acctProblem(x));
+  });
+}
+function acctVerify(byLink) {
+  if (_acct.busy) return;
+  var body = byLink ? { token: _acct.link } : { email: _acct.email, code: ((document.getElementById('acctCode') || {}).value || '').replace(/\D/g, '') };
+  if (!byLink && body.code.length !== 6) { acctSay('Type the 6 digit code.'); return; }
+  _acct.busy = true; acctSay('Signing in');
+  acctApi('verify', body).then(function(x) {
+    _acct.busy = false;
+    if (x.status !== 200 || !x.j.session) {
+      if (byLink) _acct.link = null;
+      _acct.msg = x.j.error === 'wrong' ? 'That code is not right. Check it and try again.' : x.j.error === 'expired' ? 'That code has expired or was used. Send a new one.' : acctProblem(x);
+      if (x.j.error === 'expired') _acct.view = null;
+      acctRender(true); return;
+    }
+    _acct.link = null;
+    var st = acctLoad(); st.email = x.j.email; st.session = x.j.session; st.base = 0; st.hash = ''; acctSave(st);
+    _acct.view = null; _acct.msg = 'Signed in.'; acctRender(true);
+    acctFirstSync();
+  });
+}
+//  First sign in on this phone: an empty backup takes this phone's data; a backup that differs asks first.
+function acctFirstSync() {
+  acctApi('load').then(function(x) {
+    if (x.status !== 200) { acctSay(acctProblem(x)); return; }
+    var loc = acctLocal(), st = acctLoad();
+    if (x.j.empty) { acctBackup(true, 'Saved: '); return; }
+    var cloudHash = null;
+    try { var cd = JSON.parse(x.j.body); cd.exportedAt = ''; cloudHash = acctHash(JSON.stringify(cd)); } catch (e) {}
+    if (cloudHash === loc.hash) { st.base = x.j.version; st.hash = loc.hash; st.savedAt = x.j.savedAt; st.counts = x.j.counts; acctSave(st); acctSay('Signed in. This phone matches your backup.'); acctRender(); return; }
+    _acct.cloud = x.j; _acct.view = 'choice'; _acct.msg = ''; acctRender(true);
+  });
+}
+//  Upload when this phone changed since the last upload. A 409 means another phone saved since: ask, never overwrite.
+function acctBackup(force, sayPrefix) {
+  var st = acctLoad();
+  if (!acctOn() || !st.session || !_labsPass || _acct.busy || _acct.view === 'choice') return Promise.resolve();
+  var loc;
+  try { loc = acctLocal(); } catch (e) { return Promise.resolve(); }
+  if (!force && loc.hash === st.hash) return Promise.resolve();
+  if (loc.body.length > 2 * 1024 * 1024) { acctSay('Backup too large. Export a file from Settings.'); return Promise.resolve(); }
+  _acct.busy = true;
+  return acctApi('save', { body: loc.body, baseVersion: st.base, counts: loc.counts, appVersion: acctAppVersion() }).then(function(x) {
+    _acct.busy = false;
+    var s2 = acctLoad();
+    if (x.status === 200) { s2.base = x.j.version; s2.hash = loc.hash; s2.savedAt = x.j.savedAt; s2.counts = loc.counts; acctSave(s2); _acct.msg = (sayPrefix || 'Saved: ') + acctCountTxt(loc.counts) + '.'; acctRender(); return; }
+    if (x.status === 409) { acctApi('load').then(function(y) { if (y.status === 200 && !y.j.empty) { _acct.cloud = y.j; _acct.view = 'choice'; _acct.msg = ''; acctRender(); } }); return; }
+    if (x.status === 401) { s2.session = ''; acctSave(s2); }
+    _acct.msg = acctProblem(x); acctRender();
+  });
+}
+function acctAppVersion() { var e = document.getElementById('settingsVersion'), m = e && /Version ([\d.]+\w*)/.exec(e.textContent); return m ? m[1] : ''; }
+//  The choice. The copy not picked is saved first; if that save fails, nothing on this phone changes.
+function acctChoose(which) {
+  var c = _acct.cloud, st = acctLoad();
+  if (!c || _acct.busy) return;
+  var loc = acctLocal();
+  _acct.busy = true;
+  if (which === 'phone') {
+    acctApi('save', { body: loc.body, baseVersion: c.version, asideCloud: true, counts: loc.counts, appVersion: acctAppVersion() }).then(function(x) {
+      _acct.busy = false;
+      if (x.status !== 200) { _acct.msg = x.status === 409 ? 'Your backup changed again. Try once more.' : acctProblem(x); acctRender(); return; }
+      var s2 = acctLoad(); s2.base = x.j.version; s2.hash = loc.hash; s2.savedAt = x.j.savedAt; s2.counts = loc.counts; acctSave(s2);
+      _acct.cloud = null; _acct.view = null; _acct.msg = 'Kept this phone. Your old backup is saved as a copy.'; acctRender(true);
+    });
+    return;
+  }
+  acctApi('save', { body: loc.body, aside: true, counts: loc.counts, appVersion: acctAppVersion() }).then(function(x) {
+    if (x.status !== 200) { _acct.busy = false; _acct.msg = 'Could not save a copy of this phone first, so nothing changed. ' + acctProblem(x); acctRender(); return; }
+    var data = null;
+    try { data = JSON.parse(c.body); applyBackupData(data); }
+    catch (e) { _acct.busy = false; _acct.msg = 'That backup could not be read in full. This phone was saved as a copy first, and a file from Export backup still restores everything.'; acctRender(); return; }
+    var after = acctLocal(), s2 = acctLoad();
+    s2.base = c.version; s2.hash = after.hash; s2.savedAt = c.savedAt; s2.counts = c.counts; acctSave(s2);
+    _acct.busy = false; _acct.cloud = null; _acct.view = null; _acct.msg = 'Restored from your backup. This phone was saved as a copy first.'; acctRender(true);
+  });
+}
+function acctSignOut(all) {
+  acctApi(all ? 'signout_all' : 'signout').then(function(x) {
+    if (all && x.status !== 200) { acctSay(acctProblem(x)); return; }
+    var st = acctLoad(); st.session = ''; st.base = 0; st.hash = ''; acctSave(st);
+    _acct.view = null; _acct.msg = all ? 'Signed out on every device.' : 'Signed out. Your data stays on this phone.'; acctRender(true);
+  });
+}
+function acctDelete() {
+  acctApi('delete').then(function(x) {
+    if (x.status !== 200) { _acct.msg = acctProblem(x); _acct.view = null; acctRender(true); return; }
+    acctSave({ v: 1, email: '', session: '', base: 0, savedAt: 0, hash: '', counts: null });
+    _acct.view = null; _acct.msg = 'Your account and backups are deleted. What is on this phone stays.'; acctRender(true);
+  });
+}
+//  Automatic: every 30 seconds while the app is open, and when it goes to the background.
+function acctTick() { try { if (acctOn() && navigator.onLine !== false) acctBackup(false); } catch (e) {} }
+function acctStart() {
+  try {
+    var m = /^#signin=([a-f0-9]{64})$/.exec(location.hash || '');
+    if (m && acctOn()) {
+      _acct.link = m[1];
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      setTimeout(function() { try { openSettingsModal(); var p = document.getElementById('acctPanel'); if (p) p.scrollIntoView({ block: 'center' }); } catch (e) {} }, 600);
+    }
+    if (_acct.timer) return;
+    _acct.timer = setInterval(acctTick, 30000);
+    document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') acctTick(); });
+  } catch (e) {}
+}
+try { acctStart(); } catch (e) {}
 
 //  BACK (8.61). The app kept no history, so the phone's back gesture left the
 //  app. One guard entry now sits on top of the page's own entry while there is
