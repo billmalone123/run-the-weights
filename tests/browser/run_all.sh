@@ -9,5 +9,5 @@ for f in t8*.py; do
   echo "$f: $(grep -E '[0-9]+ checks, [0-9]+ failed' "out/$f.log" | tail -1) $r"
 done
 cd ../..
-for u in food onb sets compat labsapi acct; do echo "$u.js: $(node $u.js 2>&1 | grep -E '[0-9]+ passed' | tail -1)"; done
+for u in food onb sets compat labsapi acct count; do echo "$u.js: $(node $u.js 2>&1 | grep -E '[0-9]+ passed' | tail -1)"; done
 exit $status

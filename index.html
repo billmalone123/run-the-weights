@@ -5902,7 +5902,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.82</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.83</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -9730,6 +9730,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function applySwap(mode) {
     var ex = EX_BY_ID[_swapEx], name = _swapPick;
     if (!ex || !name) return;
+    labsCount('swap');
     var k = currentTrainWeek + '|' + ex.id, before = activeVariant(ex);
     _swapUndo = { id: ex.id, k: k, today: swapsToday[k], keep: variantChoice[ex.id] };
     if (mode === 'keep') { variantChoice[ex.id] = name; delete swapsToday[k]; persistVariants(); }
@@ -12718,7 +12719,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   //  Each part builds on its own, so one that throws cannot leave Settings unopened or unclosable.
   function openSettingsModal() {
-    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs, function() { _labsAsk = false; labsRender(); }, function() { acctRender(); }].forEach(function(f) {
+    [fillFoodSettings, markThemeButtons, applyAdvanced, function() { setRunning(runningEnabled); }, renderHiddenExList, renderCxLibList, renderSessionPrefs, function() { _labsAsk = false; labsRender(); }, function() { acctRender(); }, function() { countRender(); }].forEach(function(f) {
       try { f(); } catch(e) { console.error('Settings part failed', e); }
     });
     var m = document.getElementById('settingsModal');
@@ -21697,6 +21698,7 @@ function finDone() {
   s.dates.forEach(function(d) { var k = d + '|' + day, r = finTimes[k] || (finTimes[k] = {}); r.f = 2; delete r.o; });
   finTimes = finCleanTimes(finTimes); finSaveTimes();
   invalidateBuild();
+  labsCount('done');
   //  The strip marks the day at once, on Lift and behind the finish card.
   if (typeof renderWeekGlance === 'function') try { renderWeekGlance(); } catch(e) {}
   //  The day is finished above. A roundup that fails to build never undoes that.
@@ -22359,6 +22361,7 @@ function finWrap(g, text, maxW, maxLines) {
 //  the browser can, otherwise a download. Nothing is posted anywhere.
 function shareImage(blob, name, title, msg) {
   if (!blob) { if (msg) msg.textContent = 'The image could not be made. Try again.'; return; }
+  labsCount('share');
   function save() { saveImage(blob, name, msg); }
   var file = null;
   try { file = new File([blob], name, { type: 'image/png' }); } catch(e) {}
@@ -22940,7 +22943,7 @@ function cardioUndo() { var c = _cdUndo; _cdUndo = null; undoToastHide(); if (!c
 var LABS_KEY = 'monk_labs_v1';
 var LABS_FLAGS = [
   { name: 'garmin_personal', label: 'Garmin, personal', desc: 'Pull runs from a personal Garmin account. Not built yet.' },
-  { name: 'analytics_debug', label: 'Analytics debug', desc: 'Show what analytics would send. Not built yet.' },
+  { name: 'analytics_debug', label: 'Analytics debug', desc: 'Count app opens, workouts done, shares and swaps on our server. No names or workout data.' },
   { name: 'accounts_backup', label: 'Accounts and backup', desc: 'Sign in with an email code and back up this phone automatically.' }
 ];
 //  The passcode stays in memory for this visit only, so a Labs feature can call its endpoint. Never stored.
@@ -22979,8 +22982,10 @@ function labsRender(focus) {
   }
   el.innerHTML = '<h3 id="labsH" tabindex="-1">Labs</h3><p>Unfinished features, on this device only. Off for everyone else.</p>'
     + LABS_FLAGS.map(function(x) { var on = o.flags[x.name] === true;
-        return '<div class="labs-row"><span>' + paEsc(x.label) + '<small>' + paEsc(x.desc) + '</small></span><button type="button" data-n="' + x.name + '" aria-pressed="' + on + '" aria-label="' + paEsc(x.label) + '" onclick="labsToggle(this.dataset.n)">' + (on ? 'On' : 'Off') + '</button></div>'; }).join('')
+        return '<div class="labs-row"><span>' + paEsc(x.label) + '<small>' + paEsc(x.desc) + '</small></span><button type="button" data-n="' + x.name + '" aria-pressed="' + on + '" aria-label="' + paEsc(x.label) + '" onclick="labsToggle(this.dataset.n)">' + (on ? 'On' : 'Off') + '</button></div>'
+          + (x.name === 'analytics_debug' ? '<div id="countLine" hidden></div>' : ''); }).join('')
     + '<div class="labs-btns"><button type="button" id="labsLock" onclick="labsLock()">Lock Labs</button><button type="button" id="labsHide" onclick="labsClose()">Close</button></div>';
+  try { countRender(); } catch(e) {}
   if (focus) { var h = document.getElementById('labsH'); if (h) h.focus(); }
 }
 function labsClose() { _labsAsk = false; var el = document.getElementById('labsPanel'); if (el) { el.hidden = true; el.innerHTML = ''; } }
@@ -22988,10 +22993,10 @@ function labsToggle(n) {
   var o = labsLoad(); if (!o.unlocked || !LABS_FLAGS.some(function(x) { return x.name === n; })) return;
   if (o.flags[n]) delete o.flags[n]; else o.flags[n] = true;
   labsSave(o); labsRender();
-  try { acctRender(); } catch(e) {}
+  try { acctRender(); countRender(); labsCountOpen(); } catch(e) {}
   var b = document.querySelector('#labsPanel button[data-n="' + n + '"]'); if (b) b.focus();
 }
-function labsLock() { labsSave({ v: 1, unlocked: false, flags: {} }); _labsPass = ''; labsClose(); try { acctRender(); } catch(e) {} }
+function labsLock() { labsSave({ v: 1, unlocked: false, flags: {} }); _labsPass = ''; labsClose(); try { acctRender(); countRender(); } catch(e) {} }
 //  The passcode goes to the server only. Nothing is stored unless it matches.
 function labsUnlock() {
   var i = document.getElementById('labsPass'), msg = document.getElementById('labsMsg'), v = i ? i.value : '';
@@ -23003,7 +23008,7 @@ function labsUnlock() {
     if (!r.ok) return fail();
     return r.json().then(function(d) {
       if (!d || d.ok !== true) return fail();
-      _labsBusy = false; _labsAsk = false; _labsPass = v;
+      _labsBusy = false; _labsAsk = false; labsPassSet(v);
       var o = labsLoad(); o.unlocked = true; labsSave(o); labsRender(true);
     });
   }).catch(fail);
@@ -23106,8 +23111,39 @@ function acctPassGo() {
   if (!p) return;
   fetch('/api/labs', { method: 'POST', headers: { 'x-labs-secret': p } }).then(function(r) {
     if (!r.ok) throw 0;
-    _labsPass = p; _acct.msg = ''; acctRender(true); acctTick();
+    labsPassSet(p); _acct.msg = ''; acctRender(true); acctTick();
   }).catch(function() { _acct.msg = 'That did not work'; acctRender(true); });
+}
+//  8.83 LABS COUNTS (flag analytics_debug, off for everyone). Four events, counted per day on our own server:
+//  app open (once a visit, when the passcode is known), workout done, share tapped, swap used. Only the event
+//  name is sent: no name, no workout data. The server stores the day, the event and a number, never the IP.
+var COUNT_EVENTS = ['open', 'done', 'share', 'swap'], _countOpen = false;
+function labsCount(ev) {
+  try {
+    if (COUNT_EVENTS.indexOf(ev) === -1 || !labsOn('analytics_debug') || !_labsPass) return;
+    fetch('/api/count', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'x-labs-secret': _labsPass }, body: JSON.stringify({ event: ev }) }).catch(function() {});
+  } catch (e) {}
+}
+function labsCountOpen() { if (!_countOpen && labsOn('analytics_debug') && _labsPass) { _countOpen = true; labsCount('open'); } }
+function labsPassSet(p) { _labsPass = p; try { labsCountOpen(); } catch (e) {} }
+function countRender() {
+  var el = document.getElementById('countLine');
+  if (!el) return;
+  var on = false; try { on = labsOn('analytics_debug'); } catch (e) {}
+  if (!on) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = '<p id="countWhat">Labs counts are on for this phone. Counted on our server: app opens, workouts done, shares tapped and swaps used. '
+    + 'Only the event and the day are kept. No name, no workout data and no IP address.</p>'
+    + (_labsPass ? '' : '<p>Nothing is sent until the Labs passcode is entered on this visit.</p><input type="password" id="countPass" autocomplete="off" aria-label="Labs passcode">'
+      + '<div class="labs-btns"><button type="button" id="countPassGo" onclick="countPassGo()">Start counting</button></div><p class="labs-msg" id="countMsg" role="status" aria-live="polite"></p>');
+}
+function countPassGo() {
+  var i = document.getElementById('countPass'), p = i ? i.value : '', m = document.getElementById('countMsg');
+  if (!p) return;
+  fetch('/api/labs', { method: 'POST', headers: { 'x-labs-secret': p } }).then(function(r) {
+    if (!r.ok) throw 0;
+    labsPassSet(p); countRender(); try { acctRender(); } catch (e) {}
+  }).catch(function() { if (m) m.textContent = 'That did not work'; });
 }
 function acctRequest() {
   var i = document.getElementById('acctEmail'), e = i ? i.value.trim() : '';

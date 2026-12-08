@@ -1,9 +1,10 @@
 // Test server for browser tests of accounts and backup: serves the app and runs the real api/account.js and
 // api/labs.js with the fake database and mail from tests/acct_fakes.js. No network, no real keys.
 // node tests/acct_server.js <port> [--noenv]. Test only hooks under /__test/: mail (last code and link), state,
-// clock (move time forward), down (database down on or off).
+// clock (move time forward), down (database down on or off), counts (Labs counts with the raw bodies sent).
 'use strict';
 var http = require('http'), fs = require('fs'), path = require('path');
+var C = require('../api/_count.js'), countRoute = require('../api/count.js'), counts = {}, countBodies = [];
 var F = require('./acct_fakes.js'), acct = require('../api/_acct.js'), route = require('../api/account.js'), labs = require('../api/labs.js');
 var port = +process.argv[2] || 8810, noenv = process.argv.indexOf('--noenv') !== -1, root = path.join(__dirname, '..');
 process.env.LABS_SECRET = 'test-only-pass';
@@ -24,6 +25,8 @@ http.createServer(function(req, res) {
     var r = { method: req.method, headers: req.headers, body: body, socket: req.socket };
     if (u === '/api/account') return route.handler(r, wrap(res), function() { return core; });
     if (u === '/api/labs') return labs(r, wrap(res));
+    if (u === '/api/count') { countBodies.push(raw); return countRoute.handler(r, wrap(res), function() { return C.createCounter({ db: { bump: async function(d, e) { counts[e] = (counts[e] || 0) + 1; } } }); }); }
+    if (u === '/__test/counts') return wrap(res).status(200).json({ counts: counts, bodies: countBodies });
     if (u === '/__test/mail') { var last = mail.sent[mail.sent.length - 1]; return wrap(res).status(200).json(last ? Object.assign({ to: last.to, count: mail.sent.length }, F.parseMail(last)) : { count: 0 }); }
     if (u === '/__test/state') return wrap(res).status(200).json({ users: db._d.users.length, sessions: db._d.sessions.length, snaps: db._d.snaps.map(function(s) { return { kind: s.kind, version: s.version, counts: s.counts }; }) });
     if (u === '/__test/clock') { skew += +(body && body.ms) || 0; return wrap(res).status(200).json({ skew: skew }); }
