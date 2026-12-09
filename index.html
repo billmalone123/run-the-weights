@@ -5902,7 +5902,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.83</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.84</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -18023,12 +18023,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         card.innerHTML = todayLog && todayLog.miles > 0
           ? '<div class="today-card-kicker">' + kick + '</div><div class="today-card-title">' + runTypeLabel(todayLog.type) + ' ' + fmtDist(todayLog.miles) + '</div>'
             + '<div class="today-card-meta">' + (todayLog.secs ? fmtDur(todayLog.secs) + ', ' + fmtPace(todayLog.secs, todayLog.miles) : 'Logged') + '</div>'
-            + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit this run</button>'
+            + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit this run</button>' + runShareHTML(lk)
           : '<button type="button" class="today-start run-log-big" onclick="openRunLog()">Log a run for ' + logDayName(lk) + '</button>';
       } else if (todayLog && todayLog.miles > 0) {
         card.innerHTML = '<div class="today-card-kicker">Today</div><div class="today-card-title">' + runTypeLabel(todayLog.type) + ' ' + fmtDist(todayLog.miles) + '</div>'
           + '<div class="today-card-meta">' + (todayLog.secs ? fmtDur(todayLog.secs) + ', ' + fmtPace(todayLog.secs, todayLog.miles) : 'Logged') + '</div>'
-          + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit today\'s run</button>';
+          + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit today\'s run</button>' + runShareHTML(lk);
       } else if (plan) {
         card.innerHTML = '<div class="today-card-kicker">Today</div><div class="today-card-title">' + (plan.race ? plan.detail : 'Run: ' + runTypeLabel(plan.type) + ' ' + fmtDist(plan.miles)) + '</div>'
           + '<div class="today-card-meta">' + plan.detail + '</div>'
@@ -21115,6 +21115,7 @@ function renderTodayB() {
     if (dt0.length) work.innerHTML += dt0.map(function(id) { return '<p class="tb-earlier tb-doneday">Done today: ' + paEsc(dayWorkoutName(id)) + '. '
       + '<button type="button" class="restore-btn" onclick="wsumOpen({ day: \'' + paJs(id) + '\', week: currentTrainWeek, dates: [todayKey()] })" aria-label="View ' + paEsc(dayWorkoutName(id)) + ' from today">View</button>'
       + (reopenState(id, [todayKey()]) === 'open' ? '<button type="button" class="restore-btn tb-reopen" onclick="reopenWorkout(\'' + paJs(id) + '\', [todayKey()])" aria-label="Reopen ' + paEsc(dayWorkoutName(id)) + '">Reopen</button>' : '') + '</p>'; }).join('');
+    if (!isRest) work.innerHTML += runShareHTML(todayKey(), 'tb-sec tb-wide');
   }
   var stats = document.getElementById('tbStats');
   if (stats) {
@@ -21984,11 +21985,12 @@ function storyPaint() {
 //  +N more), the week dots and the effort bar. The wordmark, the tagline and the
 //  early access pill sit on the bottom safe line. Pounds moved stays on the
 //  roundup and Progress only. Lifts style: a smaller headline, one line per lift.
-function storyWins(rd) { return rd.lifts.filter(function(l) { return l.tag; }).length; }
+//  8.84: a logged run counts as one win, like a lift with a tag.
+function storyWins(rd) { return rd.lifts.filter(function(l) { return l.tag; }).length + (rd.run ? 1 : 0); }
 function storyChip(rd) { var n = storyWins(rd); return n ? n + (n === 1 ? ' WIN TODAY' : ' WINS TODAY') : 'DONE'; }
 function storyRows(rd) {
   var R = rd.lifts.map(function(l) { return { n: l.name, v: rdSetTxt(l.best), tag: l.tag }; });
-  if (rd.run) R.push({ n: 'Run', v: fmtDist(rd.run.miles) + (rd.run.secs ? ', ' + Math.round(rd.run.secs / 60) + ' min' : '') });
+  if (rd.run) R.push({ n: 'Run', v: fmtDist(rd.run.miles) + (rd.run.secs ? ', ' + Math.round(rd.run.secs / 60) + ' min, ' + fmtPace(rd.run.secs, rd.run.miles).replace(/ per mi$/, ' per mile') : '') });
   (rd.cardio || []).forEach(function(c) { R.push({ n: cardioName(c.a), v: c.m + ' min' }); });
   return R;
 }
@@ -22073,7 +22075,7 @@ function storyDraw(c, rd, style, logo) {
           var pw = r.tag ? tagPill(r.tag, X + W, y - nh2 * 0.78, nh2 * 0.86, true) + 20 * k : 0;
           fit(nm, 700, nh2, 30, 'a', W - pw); text(clip(nm, W - pw), X, y);
         });
-        add(54 * k, function(y) { font(500, 42 * k, 'd'); text(clip(r.v, W), X, y); });
+        add(54 * k, function(y) { fit(r.v, 500, 42 * k, 24, 'd'); text(clip(r.v, W), X, y); });   // 8.84: a long run line shrinks, never cut
       }
     });
     if (more > 0) add(60 * k, function(y) { font(600, 38 * k, 'd'); text('+' + more + ' more', X, y); });
@@ -22886,6 +22888,12 @@ function restLiftPick(k, id) {
 }
 function restQuickLog(k) { _restPickK = null; goTab('quicklog'); setLogDay(k === todayKey() ? null : k, 'ql'); }
 function restRoundup(k) { _wsumData = wsumData({ date: k }); rdFromWsum(); }
+//  8.84: a run logged on a day with no lifts gets the roundup on Today and the Run tab. Rest days keep their own button.
+function runShareHTML(k, cls) {
+  var r = runLogs && runLogs[k];
+  if (!r || !(r.miles > 0) || liftSetsOn(k) > 0) return '';
+  return '<button type="button" class="' + (cls || 'today-secondary') + ' run-roundup" onclick="restRoundup(\'' + k + '\')">Roundup and share</button>';
+}
 //  The cardio sheet.
 var _cdEdit = null, _cdAct = 'bike', _cdUndo = null;
 function openCardio(k, id) {
