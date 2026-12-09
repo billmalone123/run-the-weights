@@ -4616,6 +4616,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       <div class="plan-days-options" id="onbFlowLiftDaysPills" role="radiogroup" aria-labelledby="onbDaysQ"></div>
       <div class="liftdays-group" id="onbOwnDaysPills" role="radiogroup" aria-labelledby="onbDaysQ" style="display:none"></div>
       <div class="liftdays-desc" id="onbFlowLiftDaysDesc" style="display:none"></div>
+      <div class="run-field-label" style="margin-top:18px;"><span id="onbEquipQ">What equipment do you have?</span></div>
+      <div class="liftdays-group goal-mode-group" id="onbFlowEquipPills" role="radiogroup" aria-labelledby="onbEquipQ"></div>
       <div class="run-field-label" style="margin-top:18px;"><span id="onbExpQ">Have you lifted weights before?</span></div>
       <div class="run-toggle" role="group" aria-labelledby="onbExpQ">
         <button type="button" class="run-toggle-btn" id="onbFlowExpYes" onclick="onbFlowSetExp('yes')">Yes</button>
@@ -5840,6 +5842,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       <div class="liftdays-group goal-mode-group" id="sessionBudgetGroup"></div>
       <span class="liftdays-desc">Past the budget, accessories pair into supersets.</span>
     </div>
+    <div class="liftdays-wrap" id="equipPresetWrap" style="margin-bottom:16px;display:none">
+      <span class="liftdays-label" id="equipPresetQ">What equipment do you have?</span>
+      <div class="liftdays-group goal-mode-group" id="equipPresetGroup" role="radiogroup" aria-labelledby="equipPresetQ"></div>
+      <span class="liftdays-desc">Swaps and search show lifts you can do first. Your current plan stays as it is.</span>
+    </div>
     <div class="liftdays-wrap adv" style="margin-bottom:24px;">
       <span class="liftdays-label">Equipment you have</span>
       <div class="hidden-ex-list" id="equipOwnedList"></div>
@@ -5902,7 +5909,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.84</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.85</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6741,7 +6748,16 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   var sessionSize = null;     // null = Default, the day's own count
   var sessionBudget = null;   // null = Off, no supersets
   var equipOwned = EQUIP_ALL.slice();
+  //  8.84: plan lifts onboarding kept because no swap fits the chosen equipment. Written by onboarding only.
+  const EQUIP_KEPT_KEY = 'monk_equip_kept_v1';
+  var equipKept = [];
+  //  Set when the person answered the equipment question in onboarding. Only then does Settings show the four choices,
+  //  so people who were never asked see Settings exactly as before. Their chips stay where they were.
+  const EQUIP_ASKED_KEY = 'monk_equip_asked_v1';
+  var equipAsked = false;
   function loadSessionPrefs() {
+    try { equipAsked = localStorage.getItem(EQUIP_ASKED_KEY) === '1'; } catch(e) { equipAsked = false; }
+    try { var k = JSON.parse(localStorage.getItem(EQUIP_KEPT_KEY)); equipKept = Array.isArray(k) ? k.filter(function(x) { return typeof x === 'string'; }) : []; } catch(e) { equipKept = []; }
     try { var n = parseInt(localStorage.getItem(SESSION_SIZE_KEY), 10); sessionSize = SESSION_SIZES.indexOf(n) !== -1 ? n : null; } catch(e) { sessionSize = null; }
     try { var b = parseInt(localStorage.getItem(SESSION_BUDGET_KEY), 10); sessionBudget = SESSION_BUDGETS.indexOf(b) !== -1 ? b : null; } catch(e) { sessionBudget = null; }
     try {
@@ -6754,6 +6770,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (sessionSize == null) localStorage.removeItem(SESSION_SIZE_KEY); else localStorage.setItem(SESSION_SIZE_KEY, String(sessionSize));
       if (sessionBudget == null) localStorage.removeItem(SESSION_BUDGET_KEY); else localStorage.setItem(SESSION_BUDGET_KEY, String(sessionBudget));
       localStorage.setItem(EQUIP_OWNED_KEY, JSON.stringify(equipOwned));
+      if (equipKept.length) localStorage.setItem(EQUIP_KEPT_KEY, JSON.stringify(equipKept)); else localStorage.removeItem(EQUIP_KEPT_KEY);
+      if (equipAsked) localStorage.setItem(EQUIP_ASKED_KEY, '1'); else localStorage.removeItem(EQUIP_ASKED_KEY);
     } catch(e) {}
     idbSet('sessionPrefs', { size: sessionSize, budget: sessionBudget, equip: equipOwned });
   }
@@ -6871,6 +6889,57 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       && ex.equip.every(function(q) { return NO_LOAD_EQUIP[q]; });
   }
   function ownsAll(ex) { return (ex.equip || []).every(function(q) { return equipOwned.indexOf(q) !== -1; }); }
+  //  8.84: the equipment question is a preset over the chips above. A missing setting is all chips on, which is Full gym.
+  var EQUIP_PRESETS = [
+    { id: 'full', label: 'Full gym', equip: EQUIP_ALL },
+    { id: 'home', label: 'Home gym with a barbell and rack', equip: ['barbell', 'dumbbell', 'band', 'bodyweight', 'pullup-bar'] },
+    { id: 'dumbbell', label: 'Dumbbells only', equip: ['dumbbell', 'bodyweight'] },
+    { id: 'bodyweight', label: 'Bodyweight and bands', equip: ['bodyweight', 'band'] }
+  ];
+  function equipPresetEquip(id) { var p = EQUIP_PRESETS.filter(function(x) { return x.id === id; })[0]; return p ? p.equip.slice() : null; }
+  function equipPresetId() {
+    var p = EQUIP_PRESETS.filter(function(x) { return x.equip.length === equipOwned.length && x.equip.every(function(q) { return equipOwned.indexOf(q) !== -1; }); })[0];
+    return p ? p.id : null;
+  }
+  function isFullGym() { return EQUIP_ALL.every(function(q) { return equipOwned.indexOf(q) !== -1; }); }
+  function canDoName(n) { var hit = EX_BY_NAME[normName(n)]; return hit ? ownsAll(hit) : equipOwned.indexOf(nameEquip(n)) !== -1; }
+  //  Lifts you can do first, each part in its own order. Full gym returns the list untouched, so nothing moves for anyone who never set it.
+  function preferCanDo(names) {
+    if (isFullGym()) return names;
+    return names.filter(canDoName).concat(names.filter(function(n) { return !canDoName(n); }));
+  }
+  //  The best swap the person can do: same muscle, pattern and kind first, then same muscle. Never a lift for another muscle.
+  function bestOwnedSwap(ex) {
+    var o = swapOptions(ex), key = slotKey(ex);
+    var best = o.curated.concat(o.more).filter(canDoName).map(function(n, i) {
+      var hit = EX_BY_NAME[normName(n)];
+      return { n: n, i: i, s: nameKey(n, ex) === key ? 0 : (hit ? hit.muscle : ex.muscle) === ex.muscle ? 1 : 2 };
+    }).filter(function(x) { return x.s < 2; }).sort(function(a, b) { return a.s - b.s || a.i - b.i; })[0];
+    return best ? best.n : null;
+  }
+  //  Onboarding only: each plan lift that needs missing equipment becomes its best swap (kept like Keep it).
+  //  A lift with no swap stays and is listed in equipKept for a short note on its card.
+  function fitPlanToEquipment() {
+    equipKept = [];
+    if (isFullGym()) return;
+    var seen = {};
+    splitDayIds().forEach(function(d) {
+      programmedDayExercises(d).forEach(function(ex) {
+        if (!ex || seen[ex.id] || ex.custom) return;
+        seen[ex.id] = 1;
+        if (canDoName(activeVariant(ex))) return;
+        var n = bestOwnedSwap(ex);
+        if (n) variantChoice[ex.id] = n; else equipKept.push(ex.id);
+      });
+    });
+    persistVariants(); persistSessionPrefs(); invalidateBuild();
+  }
+  function equipKeptNote(ex) {
+    if (equipKept.indexOf(ex.id) === -1) return '';
+    var n = activeVariant(ex);
+    if (canDoName(n)) return '';
+    return '<div class="swap-hint">Needs ' + (EQUIP_USES[nameEquip(n)] || 'other gear') + '. No swap fits your equipment, so it stays.</div>';
+  }
   //  Deterministic weekly rotation through a ranked list: week w takes the
   //  k items starting at w*k. Two weeks in a row can only match when the
   //  list holds k or fewer, in which case there is nothing to rotate.
@@ -8570,6 +8639,9 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       var on = usualMinutes === m || (m === 90 && !usualMinutes);
       return '<button class="liftdays-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="setUsualMinutes(' + m + ')">' + m + ' min</button>';
     }).join('');
+    var ep = document.getElementById('equipPresetGroup');
+    if (ep) ep.innerHTML = equipPresetPills(equipPresetId(), 'setEquipPreset');
+    var ew = document.getElementById('equipPresetWrap'); if (ew) ew.style.display = equipAsked ? '' : 'none';
     var eq = document.getElementById('equipOwnedList');
     if (eq) eq.innerHTML = EQUIP_ALL.map(function(q) {
       var on = equipOwned.indexOf(q) !== -1;
@@ -8590,6 +8662,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   function setSessionSize(n) { sessionSize = SESSION_SIZES.indexOf(n) !== -1 ? n : null; afterSessionPrefChange(); }
   function setSessionBudget(n) { sessionBudget = SESSION_BUDGETS.indexOf(n) !== -1 ? n : null; afterSessionPrefChange(); }
+  function equipPresetPills(sel, fn) {
+    return EQUIP_PRESETS.map(function(p) {
+      var on = sel === p.id;
+      return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" onclick="' + fn + '(\'' + p.id + '\')">' + p.label + '</button>';
+    }).join('');
+  }
+  //  Settings: changes swaps, search and what the builder adds. Never swaps a lift already in the plan.
+  function setEquipPreset(id) { var e = equipPresetEquip(id); if (!e) return; equipOwned = e; afterSessionPrefChange(); }
   function toggleEquipOwned(q) {
     var i = equipOwned.indexOf(q);
     if (i === -1) equipOwned.push(q); else equipOwned.splice(i, 1);
@@ -9196,7 +9276,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var logged = recentLoggedCounts(), used = loadSwapUsage();
     var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; };
     var all = alts.concat(rest), up = personalOrder(all.filter(isUp));
-    return { top: up.concat(alts.filter(function(n) { return !isUp(n); })), more: rest.filter(function(n) { return !isUp(n); }) };
+    return { top: preferCanDo(up.concat(alts.filter(function(n) { return !isUp(n); }))), more: preferCanDo(rest.filter(function(n) { return !isUp(n); })) };
   }
   function swapOptions(ex) {
     var own = normName(ex.name), gl = swapGroupList(ex), not = function(n) { return normName(n) !== own; };
@@ -9573,10 +9653,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var active = activeVariant(ex), opts = swapOptions(ex), pool = [];
     if (active !== ex.name) pool.push(ex.name);
     pool = personalOrder(pool.concat(opts.curated, opts.more).filter(function(n, i, a) { return n !== active && a.indexOf(n) === i; }));
-    return pool.filter(function(n) {
-      var hit = EX_BY_NAME[normName(n)];
-      return hit ? ownsAll(hit) : equipOwned.indexOf(nameEquip(n)) !== -1;
-    }).slice(0, 3);
+    return pool.filter(canDoName).slice(0, 3);
   }
   function swapWhy(ex, name) {
     var hit = EX_BY_NAME[normName(name)], eq = nameEquip(name);
@@ -9679,7 +9756,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     });
     var order = {};
     personalOrder(popSort(hits.map(function(h) { return h.n; }))).forEach(function(n, i) { order[n] = i; });
-    return hits.sort(function(a, b) { return a.r - b.r || order[a.n] - order[b.n]; }).map(function(h) { return h.n; });
+    var full = isFullGym(), cd = function(n) { return full || canDoName(n) ? 0 : 1; };
+    return hits.sort(function(a, b) { return a.r - b.r || cd(a.n) - cd(b.n) || order[a.n] - order[b.n]; }).map(function(h) { return h.n; });
   }
   function liftGroupLabel(n) { liftIndex(); var g = _liftGrp[normName(n)] || swapGroupOfName(n); return g ? cxGroupLabel(g) : ''; }
   //  8.76: the search box at the top of the swap sheet. 8.80: it searches every lift with liftSearch.
@@ -10673,7 +10751,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       + '<div class="rest-panel" id="restpnl-' + ex.id + '" style="display:none"></div>'
       + '<div class="lift-actions" role="group" aria-label="' + activeVariant(ex).replace(/"/g, '&quot;') + ' options">'
       + '<button type="button" class="lift-act lift-swap" data-ex="' + ex.id + '" onclick="openSwapSheet(this.dataset.ex)">' + swapIcon + 'Swap exercise</button>'
-      + (ex.id === _swapHintId ? '<div class="swap-hint">Machine busy? No equipment? Swap it.</div>' : '')
+      + (ex.id === _swapHintId ? '<div class="swap-hint">Machine busy? No equipment? Swap it.</div>' : '') + equipKeptNote(ex)
       + '<button type="button" class="lift-act span3" id="addset-' + ex.id + '" data-ex="' + ex.id + '" onclick="addSetFromAbove(this.dataset.ex)"' + (shown >= MAX_SETS ? ' disabled' : '') + '>Add set</button>'
       + '<button type="button" class="lift-act span3" id="rmset-' + ex.id + '" data-ex="' + ex.id + '" onclick="askRemoveSet(this.dataset.ex)"' + (shown <= MIN_SETS ? ' disabled' : '') + '>Remove last set</button>'
       + '<button type="button" class="lift-act span3 card-foot-btn" aria-expanded="false" aria-controls="pnl-wu-' + ex.id + '" data-ex="' + ex.id + '" data-panel="show-wu" onclick="toggleCardPanel(this)">Warm up</button>'
@@ -13054,6 +13132,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     renderOnbFlowGoalPills();
     renderOnbFlowLiftDaysPills(4);
     _onbExp = null; _onbLen = null; onbFlowSetExp(null); renderOnbFlowLen();
+    _onbEquip = null; renderOnbFlowEquip();
     renderOnbFlowSexPills();
     renderOnbFlowCardioToggle();
     var wEl = document.getElementById('onbFlowWeight');
@@ -13157,6 +13236,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     }).join('');
   }
   function onbFlowSetLen(m) { _onbLen = _onbLen === m ? null : m; renderOnbFlowLen(); }
+  //  8.84: unanswered means Full gym, the same as before the question existed.
+  var _onbEquip = null;
+  function renderOnbFlowEquip() { var h = document.getElementById('onbFlowEquipPills'); if (h) h.innerHTML = equipPresetPills(_onbEquip, 'onbFlowSetEquip'); }
+  function onbFlowSetEquip(id) { _onbEquip = _onbEquip === id ? null : id; renderOnbFlowEquip(); }
   //  3 to 6 only — the app has no split for a 1 or 2 day week (setLiftDays()
   //  itself clamps below 3 up to 3), so a 1-6 picker would silently relabel
   //  whatever the user picked without saying so. Not offering the impossible
@@ -13201,6 +13284,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (_onbStyle !== 'plan') setTrainStyle(_onbStyle, _onbOwnDays);
     if (_onbExp) liftExperience = _onbExp;
     if (_onbLen) usualMinutes = _onbLen;
+    if (_onbEquip) { equipAsked = true; equipOwned = equipPresetEquip(_onbEquip); fitPlanToEquipment(); }
     persistSessionShape(); invalidateBuild();
     renderDaySections(); renderAllRowStates();
     applyGoalModeRecommendation();        // exact Prompt 2 math; a safe no-op with no bodyweight
@@ -13911,7 +13995,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       foodLogs: foodLogs, foodTargets: foodTargets, bodyweight: bodyweight, goalMode: goalMode, workoutNotes: workoutNotes,
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
-      sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned },
+      sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned, kept: equipKept, asked: equipAsked },
       bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() }, feel: { v: 1, m: feelAll() },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
@@ -14091,6 +14175,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           sessionSize = SESSION_SIZES.indexOf(sp.size) !== -1 ? sp.size : null;
           sessionBudget = SESSION_BUDGETS.indexOf(sp.budget) !== -1 ? sp.budget : null;
           if (Array.isArray(sp.equip)) equipOwned = sp.equip.filter(function(x) { return EQUIP_ALL.indexOf(x) !== -1; });
+          if (Array.isArray(sp.kept)) equipKept = sp.kept.filter(function(x) { return typeof x === 'string'; });
+          if (typeof sp.asked === 'boolean') equipAsked = sp.asked;
           persistSessionPrefs(); invalidateBuild();
         }
         if (Array.isArray(data.hiddenEx)) {
