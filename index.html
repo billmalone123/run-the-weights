@@ -3145,6 +3145,9 @@ body.training-mode #calendarfull { background: var(--bg); border-top: none; padd
   color: var(--text); letter-spacing: 0.02em; min-width: 0;
 }
 .run-form.collapsed { display: none; }
+.run-form .shape-only, .run-form.shape .race-only { display: none; }
+.run-form.shape .shape-only { display: block; }
+.shape-week ul { margin: 6px 0 14px; padding-left: 18px; }
 
 /* Log a missed run — collapsed to a single quiet line until asked for. This is
    the rare late-log case, not something to trip over while reading the plan. */
@@ -5212,7 +5215,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   <div id="runDistChart"></div>
   <div class="today-label">Recent runs</div>
   <div id="runTable"></div>
-  <button type="button" class="quicklog-back prog-all-btn" id="runPlanBtn" aria-expanded="false" aria-controls="runPlanWrap" onclick="raceActive() ? toggleRunPlanWrap() : openRaceFlow()">Race plan and full schedule</button>
+  <button type="button" class="quicklog-back prog-all-btn" id="runPlanBtn" aria-expanded="false" aria-controls="runPlanWrap" onclick="raceActive() || shapeOn() ? toggleRunPlanWrap() : openRaceFlow()">Race plan and full schedule</button>
 </section>
 <div id="runPlanWrap" style="display:none">
 <section id="runplan">
@@ -5238,21 +5241,30 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   </div>
 
   <div class="run-form" id="runForm">
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Race Date</div>
       <input class="run-input" type="date" id="run-race-date" onchange="onRunInput()">
       <div class="run-hint" id="run-weeks-hint">Pick a date: total weeks come from it.</div>
     </div>
     <div>
-      <div class="run-field-label">Race Distance</div>
+      <div class="run-field-label" id="run-distance-label">Race Distance</div>
       <select class="run-input" id="run-distance" onchange="onRunInput()">
+        <option value="shape">Just getting in shape</option>
         <option value="5k">5K</option>
         <option value="10k">10K</option>
         <option value="half">Half Marathon</option>
         <option value="marathon">Marathon</option>
       </select>
     </div>
-    <div>
+    <div class="shape-only" id="runShape">
+      <div class="run-field-label" id="shapeNowQ">What can you run right now without stopping?</div>
+      <div class="liftdays-group goal-mode-group" id="shapeNowPills" role="radiogroup" aria-labelledby="shapeNowQ"></div>
+      <div class="run-field-label" id="shapeDaysQ" style="margin-top:14px">Days a week</div>
+      <div class="liftdays-group" id="shapeDaysPills" role="radiogroup" aria-labelledby="shapeDaysQ"></div>
+      <div class="run-hint" id="shapeMsg" role="status"></div>
+      <div class="run-hint">You can change these any time.</div>
+    </div>
+    <div class="race-only">
       <div class="run-field-label">Experience</div>
       <div class="run-toggle" id="run-level-toggle">
         <button class="run-toggle-btn" id="run-lvl-new" onclick="setRunLevel('new')">New</button>
@@ -5261,22 +5273,22 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       </div>
       <div class="run-hint" id="run-level-hint"></div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Days Per Week <span class="run-field-val" id="run-dpw-val">5</span></div>
       <input class="run-range" type="range" id="run-dpw" min="3" max="6" step="1" oninput="onRunInput()">
       <div class="run-hint">One long run anchors the weekend. Everything else builds around it.</div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Current Weekly Mileage <span class="run-field-val" id="run-current-val">15</span></div>
       <input class="run-range" type="range" id="run-current" min="0" max="60" step="1" oninput="onRunInput()">
       <div class="run-hint">The baseline the whole progression builds from. 0 switches to run/walk.</div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Peak Weekly Mileage <span class="run-field-val" id="run-peak-val">32</span></div>
       <input class="run-range" type="range" id="run-peak" min="8" max="80" step="1" oninput="onRunInput()">
       <div class="run-hint" id="run-peak-hint"></div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Long Run Day</div>
       <select class="run-input" id="run-long-day" onchange="onRunInput()">
         <option value="5">Saturday</option>
@@ -5284,17 +5296,17 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       </select>
       <div class="run-hint">Pick the day you actually have the time.</div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Current PR / Recent Race <span style="color:var(--muted);font-size:var(--fs-1)">Optional</span></div>
       <input class="run-input" type="text" id="run-pr" placeholder="22:30 5k" oninput="onRunInput()" style="font-size:var(--fs-3)">
       <div class="run-hint">Leave blank for effort based zones and a time trial prompt.</div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Lifting Days Per Week</div>
       <div class="run-readonly" id="run-lift-days-readout">6 days</div>
       <div class="run-hint">Shared with the Train tab, set it there so the split and the merge can never disagree.</div>
     </div>
-    <div>
+    <div class="race-only">
       <div class="run-field-label">Lifting Rest Day</div>
       <select class="run-input" id="run-lift-rest" onchange="onRunInput()">
         <option value="0">Monday</option>
@@ -5909,7 +5921,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.85</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.86</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6312,7 +6324,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       }
     });
     idbGet('runPlan').then(function(idbRunPlan) {
-      if (idbRunPlan && idbRunPlan.raceDate && !runPlan.raceDate) {
+      if (idbRunPlan && (idbRunPlan.raceDate || idbRunPlan.shapeStart) && !runPlan.raceDate && !runPlan.shapeStart) {
         runPlan = idbRunPlan;
         try { localStorage.setItem(RUNPLAN_KEY, JSON.stringify(runPlan)); } catch(e) {}
         if (typeof initRunPlan === 'function') initRunPlan();
@@ -8274,7 +8286,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (trEl) {
       var pr = runningEnabled && !(runLogs[todayKey()] && runLogs[todayKey()].miles > 0) ? plannedRunToday() : null;
       trEl.style.display = pr ? '' : 'none';
-      trEl.innerHTML = pr ? '<div class="today-card-kicker">Today</div><div class="today-card-title">' + (pr.race ? pr.detail : 'Run: ' + runTypeLabel(pr.type) + ' ' + fmtDist(pr.miles)) + '</div>'
+      trEl.innerHTML = pr ? '<div class="today-card-kicker">Today</div><div class="today-card-title">' + (pr.title || (pr.race ? pr.detail : 'Run: ' + runTypeLabel(pr.type) + ' ' + fmtDist(pr.miles))) + '</div>'
         + '<button type="button" class="today-secondary" onclick="openRunLog(\'' + pr.type + '\')">Log it</button>' : '';
     }
     var rEl = document.getElementById('todayRest'), todaySlot = mondayIndex(startOfToday());
@@ -15659,6 +15671,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (!runningEnabled) return '';
     var pr = plannedRunToday(), wk = heroRunWeek();
     if (pr && pr.race) return pr.detail + '.';
+    if (pr && pr.shape) return 'Week ' + pr.week + '. ' + pr.title + ' today.';
     if (pr) return (wk ? 'Week ' + wk + '. ' : '') + runTypeLabel(pr.type) + ' ' + fmtDist(pr.miles) + ' today.';
     return wk ? 'Week ' + wk + '. No run planned today.' : '';
   }
@@ -17174,6 +17187,71 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
 
   //     PLAN BUILDER — pure: inputs plus today in, a plan object out
+  //  SHAPE PLAN START. 8.86: "Just getting in shape", a run plan with no race. Pure, so shape.js tests this block alone.
+  //  Minutes by feel, no pace. One ladder, one step a week; every fourth week is an easier week that holds the step;
+  //  a week whose logged runs averaged Hard repeats its step, and a week with no feel logged moves up.
+  var SHAPE_LADDER = [null, { run: 1, walk: 2, reps: 7 }, { run: 2, walk: 2, reps: 6 }, { run: 3, walk: 2, reps: 5 },
+    { run: 5, walk: 2, reps: 4 }, { run: 8, walk: 2, reps: 3 }, { run: 12, walk: 2, reps: 2 },
+    { mins: 20 }, { mins: 25 }, { mins: 30 }, { mins: 35 }];
+  //  What can you run right now without stopping? [stored value, label, start step]. A step at or under what you can do now.
+  var SHAPE_NOW = [[0, 'Not yet', 1], [5, 'About 5 minutes', 4], [10, 'About 10 minutes', 5], [20, '20 minutes or more', 7]];
+  //  Heavy legs days get no run. Mobility + Core (legs-b) is not heavy.
+  var SHAPE_HEAVY = { legs: 1, lower: 1, 'lower-a': 1, 'lower-b': 1, 'fb-a': 1, 'fb-b': 1, 'fb-c': 1 };
+  var SHAPE_EFFORT = 'Easy. You can talk in full sentences.';
+  function shapeStartStep(now) { var r = SHAPE_NOW.filter(function(x) { return x[0] === now; })[0]; return r ? r[2] : 1; }
+  function shapeMin(n) { return n + (n === 1 ? ' minute' : ' minutes'); }
+  //  One run at a step. The longer run is half again the time, capped at 60 minutes.
+  function shapeRun(step, longer) {
+    var s = SHAPE_LADDER[step];
+    if (s.mins) { var m = longer ? Math.min(60, Math.round(s.mins * 1.5)) : s.mins; return { mins: m, text: shapeMin(m) + ' easy' + (step === 7 && !longer ? ', without stopping' : '') }; }
+    var reps = longer ? Math.min(Math.floor(60 / (s.run + s.walk)), Math.round(s.reps * 1.5)) : s.reps;
+    return { mins: (s.run + s.walk) * reps, text: 'Run ' + shapeMin(s.run) + ', walk ' + shapeMin(s.walk) + ', ' + reps + ' times' };
+  }
+  function shapeSteps(start, n, hardWeek) {
+    var out = [];
+    for (var w = 0; w < n; w++) {
+      var prev = w ? out[w - 1].step : start, easier = w % 4 === 3, hard = w > 0 && !easier && !!hardWeek(w - 1);
+      out.push({ step: w === 0 || easier || hard ? prev : Math.min(10, prev + 1), easier: easier, repeat: hard });
+    }
+    return out;
+  }
+  //  Run days for one week of the split (7 ids, 0 = Mon): never a heavy legs day, no two in a row when that can be
+  //  avoided (Sunday to Monday counts), then rest days before lift days, then earliest.
+  function shapePlace(week, dpw) {
+    var free = [], best = null, i;
+    for (i = 0; i < 7; i++) if (!SHAPE_HEAVY[week[i]]) free.push(i);
+    var n = Math.min(dpw, free.length);
+    (function pick(from, ch) {
+      if (ch.length === n) {
+        var adj = 0, lift = 0;
+        ch.forEach(function(d, j) { if (j && d - ch[j - 1] === 1) adj++; if (week[d] !== 'rest') lift++; });
+        if (n > 1 && ch[0] === 0 && ch[n - 1] === 6) adj++;
+        var sc = adj * 10 + lift;
+        if (!best || sc < best.sc) best = { days: ch.slice(), sc: sc };
+        return;
+      }
+      for (var k = from; k < free.length; k++) { ch.push(free[k]); pick(k + 1, ch); ch.pop(); }
+    })(0, []);
+    return { days: best ? best.days : [], free: free.length };
+  }
+  //  The longer run: a rest day, weekend first, never the day before a heavy legs day.
+  function shapeLongDay(week, days) {
+    return [5, 6, 0, 1, 2, 3, 4].filter(function(d) { return days.indexOf(d) !== -1 && week[d] === 'rest' && !SHAPE_HEAVY[week[(d + 1) % 7]]; })[0];
+  }
+  //  o: { now, dpw, weeks, splitWeek(w) gives that week's 7 split ids, hardWeek(w) is true when week w averaged Hard }.
+  function generateShapePlan(o) {
+    return shapeSteps(shapeStartStep(o.now), o.weeks, o.hardWeek).map(function(st, w) {
+      var wk = o.splitWeek(w), pl = shapePlace(wk, o.dpw), ld = st.easier ? undefined : shapeLongDay(wk, pl.days);
+      return { num: w + 1, step: st.step, easier: st.easier, repeat: st.repeat, free: pl.free, runs: pl.days.map(function(d) {
+        var r = shapeRun(st.step, d === ld); r.dow = d; r.longer = d === ld; r.lift = wk[d] !== 'rest'; return r;
+      }) };
+    });
+  }
+  function shapeRunsMsg(free, dpw) {
+    var n = Math.min(dpw, free), runs = n + (n === 1 ? ' run' : ' runs') + ' a week.';
+    return n < dpw ? 'Your lifting leaves ' + free + (free === 1 ? ' day' : ' days') + ' without heavy legs, so this plan has ' + runs : 'This plan has ' + runs;
+  }
+  //  SHAPE PLAN END
   function generateRunPlan(inp, today) {
     var dist = RACE_DISTANCES[inp.distance];
     var level = RUN_LEVELS[inp.level];
@@ -18009,7 +18087,34 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     return ['mi', 'km'].map(function(u) { return '<button type="button" class="liftdays-btn' + (runUnits === u ? ' on' : '') + '" aria-pressed="' + (runUnits === u) + '" onclick="setRunUnits(\'' + u + '\')">' + u + '</button>'; }).join('');
   }
   //  Today's run from the plan the app already builds. No plan, no card.
+  function shapeOn() { return !!(runPlan && runPlan.distance === 'shape' && runPlan.shapeStart && parseDateKey(runPlan.shapeStart)); }
+  function shapeDpw() { var n = parseInt(runPlan.daysPerWeek, 10); return n >= 2 && n <= 5 ? n : 3; }
+  function shapeNow() { var n = +runPlan.current; return SHAPE_NOW.some(function(x) { return x[0] === n; }) ? n : 0; }
+  function shapeMonday(d) { return addDays(d, -mondayIndex(d)); }
+  //  Weeks count from the Monday of shapeStart. The split for a plan week is the lift week it falls in.
+  function shapeWeekIdx(d) { return Math.floor(Math.round((shapeMonday(d).getTime() - shapeMonday(parseDateKey(runPlan.shapeStart)).getTime()) / 864e5) / 7); }
+  function shapePlan(nWeeks) {
+    var m0 = shapeMonday(parseDateKey(runPlan.shapeStart)), off = shapeWeekIdx(startOfToday());
+    return generateShapePlan({ now: shapeNow(), dpw: shapeDpw(), weeks: nWeeks,
+      splitWeek: function(w) { try { return splitWeekOf(homeWeek() + w - off); } catch(e) { return activeSplit().week; } },
+      hardWeek: function(w) {
+        var sum = 0, n = 0;
+        for (var i = 0; i < 7; i++) { var e = runLogs[dateKeyOfRun(addDays(m0, 7 * w + i))]; if (e && e.miles > 0 && +e.feel > 0) { sum += +e.feel; n++; } }
+        return n > 0 && sum / n > 7.5;   // closer to Hard (9) than to Okay (6)
+      } });
+  }
+  //  The planned run on a date, as the Today and Run tab cards read it, or null.
+  function shapeRunOn(d) {
+    var w = shapeWeekIdx(d);
+    if (w < 0) return null;
+    var wk = shapePlan(w + 1)[w], r = wk.runs.filter(function(x) { return x.dow === mondayIndex(d); })[0];
+    if (!r) return null;
+    var name = r.longer ? 'Longer run' : 'Run';
+    return { miles: 0, mins: r.mins, type: r.longer ? 'long' : 'easy', shape: true, week: wk.num,
+      title: name + ', about ' + r.mins + ' min', detail: r.text + '. ' + SHAPE_EFFORT + (wk.easier ? ' Easier week.' : '') };
+  }
   function plannedRunToday() {
+    if (runningEnabled && shapeOn()) { try { return shapeRunOn(startOfToday()); } catch(e) { return null; } }
     if (!runningEnabled || !runPlan || !runPlan.raceDate || typeof generateRunPlan !== 'function') return null;
     try {
       var plan = generateRunPlan(readRunInputs(), startOfToday());
@@ -18044,14 +18149,18 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function renderRunBaseSum() {
     var el = document.getElementById('runBaseSum'), pb = document.getElementById('runPlanBtn');
     var race = raceActive();
-    if (pb) { pb.textContent = race ? 'Race plan and full schedule' : 'Add a race for a plan'; pb.classList.toggle('rb-link', !race); }
+    var shape = !race && shapeOn();
+    if (pb) { pb.textContent = race ? 'Race plan and full schedule' : shape ? 'Run plan and full schedule' : 'Add a race for a plan'; pb.classList.toggle('rb-link', !race && !shape); }
     if (!el) return;
     el.hidden = race;
     if (race) { el.innerHTML = ''; return; }
     var off = typeof _logWeekOff === 'number' ? _logWeekOff : 0, m0 = addDays(startOfToday(), 7 * off - mondayIndex(startOfToday()));
     var g = runGoal(), st = runWeekStats(off), b = loadRunBase(), tgt = b && b.weeklyTarget, wn = off ? 'the week of ' + MON3[m0.getMonth()] + ' ' + m0.getDate() : 'this week';
-    if (!off && !g && !st.runs) { el.innerHTML = '<p class="rb-k">This week</p><p class="rb-empty">No runs yet. Log one and it shows here.</p>'; return; }
-    var h = '<p class="rb-k">Runs ' + wn + '</p><p class="rb-v">' + st.runs + (g ? ' of ' + g : '') + '</p>'
+    var sh = '';
+    if (shape && !off) { try { var wk = shapePlan(shapeWeekIdx(startOfToday()) + 1).pop(); sh = '<p class="rb-k">Run plan, week ' + wk.num + (wk.easier ? ', easier week' : '') + '</p><p class="rb-l">'
+      + wk.runs.length + (wk.runs.length === 1 ? ' run' : ' runs') + ' this week: ' + wk.runs.map(function(r) { return PA_DOWS[r.dow] + (r.longer ? ' longer' : ''); }).join(', ') + '. ' + SHAPE_EFFORT + '</p>'; } catch(e) {} }
+    if (!off && !g && !st.runs) { el.innerHTML = sh + '<p class="rb-k">This week</p><p class="rb-empty">No runs yet. Log one and it shows here.</p>'; return; }
+    var h = sh + '<p class="rb-k">Runs ' + wn + '</p><p class="rb-v">' + st.runs + (g ? ' of ' + g : '') + '</p>'
       + '<p class="rb-l">' + runDistTxt(st.miles) + ' ' + wn + '</p>';
     if (tgt) {
       var f = Math.min(1, st.miles / tgt);
@@ -18116,7 +18225,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           + '<div class="today-card-meta">' + (todayLog.secs ? fmtDur(todayLog.secs) + ', ' + fmtPace(todayLog.secs, todayLog.miles) : 'Logged') + '</div>'
           + '<button type="button" class="today-secondary" onclick="openRunLog()">Edit today\'s run</button>' + runShareHTML(lk);
       } else if (plan) {
-        card.innerHTML = '<div class="today-card-kicker">Today</div><div class="today-card-title">' + (plan.race ? plan.detail : 'Run: ' + runTypeLabel(plan.type) + ' ' + fmtDist(plan.miles)) + '</div>'
+        card.innerHTML = '<div class="today-card-kicker">Today</div><div class="today-card-title">' + (plan.title || (plan.race ? plan.detail : 'Run: ' + runTypeLabel(plan.type) + ' ' + fmtDist(plan.miles))) + '</div>'
           + '<div class="today-card-meta">' + plan.detail + '</div>'
           + '<button type="button" class="today-start" onclick="openRunLog(\'' + plan.type + '\')">Log it</button>';
       } else {
@@ -18434,6 +18543,17 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var paceHost = document.getElementById('runPaces');
     var chartHost = document.getElementById('runChart');
     if (!host) return;
+    if (shapeOn()) {
+      var w0 = Math.max(0, shapeWeekIdx(startOfToday())), sp = shapePlan(w0 + 4).slice(w0), m0 = shapeMonday(parseDateKey(runPlan.shapeStart));
+      flagHost.innerHTML = '<div class="run-flag soft">' + shapeRunsMsg(sp[0].free, shapeDpw()) + ' ' + SHAPE_EFFORT + ' No pace, no race. Every fourth week is easier.</div>';
+      paceHost.innerHTML = ''; if (chartHost) chartHost.innerHTML = '';
+      host.innerHTML = sp.map(function(wk, i) {
+        var m = addDays(m0, 7 * (w0 + i));
+        return '<div class="shape-week"><p class="liftdays-label">Week ' + wk.num + ', from ' + MON3[m.getMonth()] + ' ' + m.getDate() + (wk.easier ? ', easier week' : '') + '</p><ul>'
+          + wk.runs.map(function(r) { return '<li>' + PA_DOWS[r.dow] + (r.lift ? ', after lifting' : '') + ': ' + (r.longer ? 'Longer run. ' : '') + r.text + ', about ' + r.mins + ' min</li>'; }).join('') + '</ul></div>';
+      }).join('');
+      return;
+    }
     var inp = readRunInputs();
     var plan = generateRunPlan(inp, startOfToday());
     if (!plan) {
@@ -18510,7 +18630,37 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     onRunInput();
   }
 
+  //  Picking the shape goal: the race date is cleared (the date field keeps it, so picking a race again brings it back),
+  //  the start is this week's Monday, and the answers start at Not yet and the days you had, kept to 2 to 5.
+  function onShapeInput() {
+    if (runPlan.distance !== 'shape') {
+      runPlan.distance = 'shape'; runPlan.raceDate = ''; runPlan.current = 0;
+      runPlan.daysPerWeek = Math.max(2, Math.min(5, parseInt(runPlan.daysPerWeek, 10) || 3));
+    }
+    if (!runPlan.shapeStart || !parseDateKey(runPlan.shapeStart)) runPlan.shapeStart = dateKeyOfRun(shapeMonday(startOfToday()));
+    persistRunPlan();
+    renderShapeForm();
+    renderRunSetupSummary();
+    //  Also runs on load (initRunPlan), before every view exists, so each redraw is on its own.
+    [function() { renderRunPlan(); }, function() { renderRunHome(); }, function() { renderToday(); }].forEach(function(f) { try { f(); } catch(e) {} });
+  }
+  function renderShapeForm() {
+    var form = document.getElementById('runForm'), on = runPlan.distance === 'shape';
+    if (form) form.classList.toggle('shape', on);
+    var lb = document.getElementById('run-distance-label'); if (lb) lb.textContent = on ? 'Goal' : 'Race Distance';
+    if (!on) return;
+    var now = shapeNow(), dpw = shapeDpw();
+    var np = document.getElementById('shapeNowPills');
+    if (np) np.innerHTML = SHAPE_NOW.map(function(x) { var o = x[0] === now; return '<button type="button" class="liftdays-btn' + (o ? ' on' : '') + '" role="radio" aria-checked="' + o + '" onclick="setShape(\'current\', ' + x[0] + ')">' + x[1] + '</button>'; }).join('');
+    var dp = document.getElementById('shapeDaysPills');
+    if (dp) dp.innerHTML = [2, 3, 4, 5].map(function(n) { var o = n === dpw; return '<button type="button" class="liftdays-btn' + (o ? ' on' : '') + '" role="radio" aria-checked="' + o + '" onclick="setShape(\'daysPerWeek\', ' + n + ')">' + n + '</button>'; }).join('');
+    var msg = document.getElementById('shapeMsg');
+    if (msg) { try { msg.textContent = shapeRunsMsg(shapePlan(Math.max(0, shapeWeekIdx(startOfToday())) + 1).pop().free, dpw); } catch(e) { msg.textContent = ''; } }
+  }
+  function setShape(k, v) { runPlan[k] = v; onShapeInput(); }
   function onRunInput() {
+    var dsel = document.getElementById('run-distance');
+    if (dsel && dsel.value === 'shape') { onShapeInput(); return; }
     var inp = readRunInputs();
     runPlan.raceDate = inp.raceDate;
     runPlan.distance = inp.distance;
@@ -18522,6 +18672,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     runPlan.liftDays = inp.liftDays;
     runPlan.liftRestDow = inp.liftRestDow;
     persistRunPlan();
+    renderShapeForm();
     //  Keep the summary honest while the form is open. Deliberately does NOT
     //  collapse here: the moment someone picks a race date they are usually
     //  still filling the rest in, and snapping the form shut under them would
@@ -18627,7 +18778,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     loadRunPlan();
     loadRunLogs();
     runPlan.level = safeRunLevel(runPlan.level);
-    runPlan.distance = safeRunDistance(runPlan.distance);
+    runPlan.distance = runPlan.distance === 'shape' ? 'shape' : safeRunDistance(runPlan.distance);
     // A lifting plan already in the app fills the lifting fields instead of asking again
     if (runPlan.liftDays == null) runPlan.liftDays = runLiftingActive() ? 6 : 0;
     if (runPlan.liftRestDow == null) runPlan.liftRestDow = 6;
@@ -21071,6 +21222,13 @@ function planWeekVolume(w) {
   return v;
 }
 function nextPlannedRun() {
+  if (runningEnabled && shapeOn()) {
+    try {
+      var doneT = runLogs[todayKey()] && runLogs[todayKey()].miles > 0;
+      for (var dd = doneT ? 1 : 0; dd < 7; dd++) { var dt = addDays(startOfToday(), dd), sr = shapeRunOn(dt); if (sr) return { dd: dd, miles: 0, mins: sr.mins, type: sr.type, label: sr.type === 'long' ? 'longer run' : 'easy run', date: dt }; }
+    } catch(e) {}
+    return null;
+  }
   if (!runningEnabled || !runPlan || !runPlan.raceDate || typeof generateRunPlan !== 'function') return null;
   try {
     var plan = generateRunPlan(readRunInputs(), startOfToday());
@@ -21212,7 +21370,7 @@ function renderTodayB() {
       tiles.push('<div class="tb-tile tb-run"><p class="tb-tile-k">Runs this week</p><p class="tb-tile-v">' + rw.runs + ' of ' + runGoal() + '</p><p class="tb-tile-l">' + runDistTxt(rw.miles) + '</p>'
         + '<button type="button" class="tb-run-log" onclick="todayLogRun()">Log a run</button></div>');
     }
-    if (run) tiles.push('<div class="tb-tile"><p class="tb-tile-k">Run</p><p class="tb-tile-v">' + paEsc(fmtDist(run.miles)) + '</p><p class="tb-tile-l">' + paEsc(runTypeLabel(run.type).toLowerCase()) + ', ' + (run.dd === 0 ? 'today' : run.dd === 1 ? 'tomorrow' : PA_DOWS[mondayIndex(run.date)]) + '</p></div>');
+    if (run) tiles.push('<div class="tb-tile"><p class="tb-tile-k">Run</p><p class="tb-tile-v">' + paEsc(run.mins ? run.mins + ' min' : fmtDist(run.miles)) + '</p><p class="tb-tile-l">' + paEsc(run.label || runTypeLabel(run.type).toLowerCase()) + ', ' + (run.dd === 0 ? 'today' : run.dd === 1 ? 'tomorrow' : PA_DOWS[mondayIndex(run.date)]) + '</p></div>');
     stats.hidden = !tiles.length;
     stats.className = 'tb-stats' + (tiles.length === 1 ? ' one' : '');
     stats.innerHTML = tiles.join('');
