@@ -47,8 +47,9 @@ with sync_playwright() as p:
         pg.click('#onbBody .onb-rundays .liftdays-btn:has-text("2")'); pg.wait_for_timeout(150)
         pg.screenshot(path=shot('839-setup-%d.png' % W))
         pg.evaluate("onbNext();onbPick('mileage','0-10');onbNext()"); pg.wait_for_timeout(200)
+        # 8.87: the race question gained a third choice, Just getting in shape, by request; Skip is still first and chosen.
         rc = pg.evaluate("[...document.querySelectorAll('#onbBody .onb-choice')].map(e=>e.textContent+':'+e.classList.contains('on'))")
-        check('%d: the race question has Skip first and chosen' % W, rc == ['Skip:true', 'Yes, add a race date:false'] and pg.evaluate("!onbNextBtn.disabled"), rc)
+        check('%d: the race question has Skip first and chosen' % W, rc == ['Skip:true', 'Yes, add a race date:false', 'Just getting in shape:false'] and pg.evaluate("!onbNextBtn.disabled"), rc)
         pg.evaluate("onbNext()"); pg.wait_for_timeout(200)
         check('%d: the summary says 2 runs a week and no race' % W, '2 runs a week' in pg.evaluate("onbBody.innerText") and 'No race.' in pg.evaluate("onbBody.innerText"))
         pg.evaluate("onbNext()"); pg.wait_for_timeout(600)

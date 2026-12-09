@@ -1,0 +1,32 @@
+[
+ [
+  "runs",
+  "RUNNING",
+  "Do you run?",
+  "Question 3 of 5"
+ ],
+ [
+  "mileage",
+  "WEEKLY MILEAGE",
+  "Roughly how many miles a week are you running right now?",
+  "Question 4 of 5"
+ ],
+ [
+  "mileage",
+  "WEEKLY MILEAGE",
+  "Roughly how many miles a week are you running right now?",
+  "Question 4 of 5"
+ ],
+ [
+  "race",
+  "RACE",
+  "Training for a race?",
+  "Question 5 of 5"
+ ],
+ [
+  "done",
+  "YOU\u2019RE ALL SET.",
+  "Here\u2019s your first workout.",
+  "Setup complete"
+ ]
+]

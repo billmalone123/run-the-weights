@@ -5219,8 +5219,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 </section>
 <div id="runPlanWrap" style="display:none">
 <section id="runplan">
-  <div class="section-label">Race plan</div>
-  <h2 class="section-title train-title">BUILD TO<br><span class="accent-word">RACE DAY</span></h2>
+  <div class="section-label" id="runPlanLabel">Race plan</div>
+  <h2 class="section-title train-title" id="runPlanTitle">BUILD TO<br><span class="accent-word">RACE DAY</span></h2>
 
   <!-- Race setup collapses once there is a raceDate, so a returning user lands
        on the schedule and the logging tools rather than the setup screen. The
@@ -5921,7 +5921,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.86</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.87</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -13669,7 +13669,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       case 'maxes': return MAX_KEYS.every(function(k) { return onbMaxMode(k) === 'skip' || onbNum(onb[k]) > 0; });
       case 'runs': return onb.runs === true || onb.runs === false;
       case 'mileage': return Object.prototype.hasOwnProperty.call(ONB_MILEAGE, onb.mileage);
-      case 'race': return onb.race === false || (onb.race === true && onbDateOK(onb.raceDate));
+      case 'race': return onb.race === false || (onb.race === true && onbDateOK(onb.raceDate)) || (onb.race === 'shape' && SHAPE_NOW.some(function(x) { return x[0] === onb.shapeNow; }));
       case 'distance': return Object.prototype.hasOwnProperty.call(ONB_DIST_LABELS, onb.distance);
       default: return true;
     }
@@ -13713,6 +13713,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       items.push(days <= TAPER_AUTO_DAYS
         ? 'Maintenance Mode turns on now for your taper'
         : 'Maintenance Mode switches on automatically 3 weeks before race day');
+    } else if (onb.race === 'shape') {
+      items.push('Just getting in shape. Up to ' + onbShapeDays() + ' easy runs a week, in minutes. No race.');
     } else {
       items.push(onbRunDays() + (onbRunDays() === 1 ? ' run' : ' runs') + ' a week, about ' + ONB_MILEAGE_LABELS[onb.mileage] + '. No race.');
     }
@@ -13766,8 +13768,16 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       case 'race':
         title = 'Race';
         sub = 'Training for a race?';
-        if (onb.race !== true) onb.race = false;
-        body = onbChoices('race', [[false, 'Skip'], [true, 'Yes, add a race date']]);
+        if (onb.race !== true && onb.race !== 'shape') onb.race = false;
+        body = onbChoices('race', [[false, 'Skip'], [true, 'Yes, add a race date'], ['shape', 'Just getting in shape']]);
+        if (onb.race === 'shape') {
+          var sd = onbShapeDays();
+          body += '<div class="settings-input-group"><div class="settings-input-label">What can you run right now without stopping?</div>'
+            + onbChoices('shapeNow', SHAPE_NOW.map(function(x) { return [x[0], x[1]]; })) + '</div>'
+            + '<fieldset class="onb-rundays"><legend class="settings-input-label">Days a week</legend><div class="liftdays-group">'
+            + [2, 3, 4, 5].map(function(n) { return '<button type="button" class="liftdays-btn' + (sd === n ? ' on' : '') + '" aria-pressed="' + (sd === n) + '" onclick="onbPick(\'shapeDays\', ' + n + ')">' + n + '</button>'; }).join('')
+            + '</div></fieldset>';
+        }
         if (onb.race === true) {
           var dv = /^\d{4}-\d{2}-\d{2}$/.test(String(onb.raceDate || '')) ? onb.raceDate : '';
           body += '<div class="settings-input-group"><div class="settings-input-label">Race Date</div>'
@@ -13815,6 +13825,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   var ONB_RUN_HOW = [['regular', 'Yes, regularly'], ['little', 'A little'], ['no', 'Not now']];
   function onbRunHow() { return onb.runHow || (onb.runs === true ? 'regular' : onb.runs === false ? 'no' : null); }
   function onbRunDays() { var n = Math.floor(+onb.runDays); return n >= 1 && n <= 5 ? n : 3; }
+  //  8.87: the shape goal's days, 2 to 5, starting from the run days answer.
+  function onbShapeDays() { var n = Math.floor(+onb.shapeDays); return n >= 2 && n <= 5 ? n : Math.max(2, onbRunDays()); }
   function onbPickRunHow(v) { onb.runHow = v; onbPick('runs', v !== 'no'); }
   function onbPick(field, value) {
     onb[field] = value;
@@ -13960,14 +13972,18 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       var current = ONB_MILEAGE[onb.mileage];
       field('run-current', current);
       field('run-race-date', racing ? onb.raceDate : '');
+      if (onb.race === 'shape') {
+        runPlan.distance = 'shape'; runPlan.raceDate = ''; runPlan.current = onb.shapeNow; runPlan.daysPerWeek = onbShapeDays();
+        field('run-distance', 'shape');
+      }
       if (racing) {
         field('run-distance', onb.distance);
         field('run-peak', Math.min(80, Math.max(suggestedPeak(runPlan.level, onb.distance), current)));
       }
-      onRunInput();
+      if (onb.race === 'shape') onShapeInput(); else onRunInput();
     }
     runPlan.runner = runs;
-    saveRunBase({ on: runs, perWeek: runs ? onbRunDays() : 3, weeklyTarget: (loadRunBase() || {}).weeklyTarget });
+    saveRunBase({ on: runs, perWeek: runs ? (onb.race === 'shape' ? onbShapeDays() : onbRunDays()) : 3, weeklyTarget: (loadRunBase() || {}).weeklyTarget });
     try { setRunning(runs); } catch(e) {}
     runPlan.mileageBand = runs ? onb.mileage : null;   // kept for future Strava/programming work
     runPlan.liftDays = liftDaysPerWeek;
@@ -18642,12 +18658,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     renderShapeForm();
     renderRunSetupSummary();
     //  Also runs on load (initRunPlan), before every view exists, so each redraw is on its own.
-    [function() { renderRunPlan(); }, function() { renderRunHome(); }, function() { renderToday(); }].forEach(function(f) { try { f(); } catch(e) {} });
+    [function() { renderRunPlan(); }, function() { renderRunHome(); }, function() { renderToday(); }, function() { renderWeekCalendar(); }].forEach(function(f) { try { f(); } catch(e) {} });
   }
   function renderShapeForm() {
     var form = document.getElementById('runForm'), on = runPlan.distance === 'shape';
     if (form) form.classList.toggle('shape', on);
     var lb = document.getElementById('run-distance-label'); if (lb) lb.textContent = on ? 'Goal' : 'Race Distance';
+    var hl = document.getElementById('runPlanLabel'); if (hl) hl.textContent = on ? 'Run plan' : 'Race plan';
+    var ht = document.getElementById('runPlanTitle'); if (ht) ht.innerHTML = on ? 'GET IN<br><span class="accent-word">SHAPE</span>' : 'BUILD TO<br><span class="accent-word">RACE DAY</span>';
     if (!on) return;
     var now = shapeNow(), dpw = shapeDpw();
     var np = document.getElementById('shapeNowPills');
@@ -18827,6 +18845,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  degrades to lift-only rather than taking the overview down with it.
   function calRunCells(monday) {
     try {
+      if (shapeOn()) {
+        //  8.87: the shape plan's runs, in the same cell style as race plan runs.
+        var smap = null;
+        for (var i = 0; i < 7; i++) {
+          var sr = shapeRunOn(addDays(monday, i));
+          if (sr) { smap = smap || {}; smap[i] = { text: sr.title, race: false }; }
+        }
+        return smap;
+      }
       if (!runPlan || !runPlan.raceDate) return null;
       if (typeof generateRunPlan !== 'function') return null;
       var sunday = addDays(monday, 6);
@@ -18927,7 +18954,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
   function calNoteText(runs) {
     return runs
-      ? 'Lift sessions follow the split\'s 3 on, 1 off rotation across the week; runs come from your race plan on the <strong>Run</strong> tab. Days carrying both: keep the lift upper body and core.'
+      ? 'Lift sessions follow the split\'s 3 on, 1 off rotation across the week; runs come from your ' + (shapeOn() ? 'run' : 'race') + ' plan on the <strong>Run</strong> tab. Days carrying both: keep the lift upper body and core.'
       : 'Lift sessions only. No race plan yet. Set a race date on the <strong>Run</strong> tab and your runs appear here alongside them.';
   }
 
