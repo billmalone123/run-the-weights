@@ -4033,6 +4033,13 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 @keyframes paPop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .pa-log, .pa-sb { transition: none; } .pa-log:active, .pa-sb:active { transform: none; } .pa-log.pa-pop, .pa-set.pa-flash .pa-ck { animation: none; } }
 .pa-msg { font-size: 15px; color: var(--persimmon-burnt); margin: 8px 0 0; }
+/* 8.91 Start easy: form cue and the one time barbell card. */
+.pa-cue { margin: 6px 0 0; font-size: var(--fs-2); line-height: 1.4; color: var(--text); }
+.pa-cue b { color: var(--persimmon-burnt); margin-right: 4px; }
+.bb-offer { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--line, #ddd); border-radius: 14px; background: var(--card, #fff); color: var(--text); }
+.bb-offer-h { margin: 0 0 6px; font-size: var(--fs-4, 18px); }
+.bb-offer p { margin: 0 0 10px; font-size: var(--fs-2); line-height: 1.4; }
+.bb-offer-b { display: flex; gap: 12px; align-items: center; }
 .pa-hold-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
 .pa-hold-g { font-size: 15px; color: var(--s834-muted); }
 .pa-hold-go { min-height: 44px; min-width: 96px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; color: var(--ink); font-weight: 700; font-size: 17px; cursor: pointer; touch-action: manipulation; }
@@ -5932,7 +5939,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.90</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.91</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6580,7 +6587,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     'upper-lower': { days: 4, label: 'Upper / Lower', note: '4 days. Upper body, lower body, twice each.',
          week: ['upper-a','lower-a','rest','upper-b','lower-b','rest','rest'] },
     'full-body': { days: 3, label: 'Full Body', note: '3 days, full body each time.',
-         week: ['fb-a','rest','fb-b','rest','fb-c','rest','rest'] }
+         week: ['fb-a','rest','fb-b','rest','fb-c','rest','rest'] },
+    //  8.91: offered only with the beginner flag on. New template and day ids, so no stored plan changes.
+    'full-body-easy': { days: 3, label: 'Start easy, 3 days', note: '3 days, full body each time, with lifts that are easy to learn.',
+         week: ['fbe-a','rest','fbe-b','rest','fbe-c','rest','rest'] }
   };
   //  Single source of truth for "what splits exist at this day count" —
   //  consolidates what used to be two hand-maintained tables (this one, plus
@@ -6640,7 +6650,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     'fb-b':    { tag:'B',  title:'Full Body B', focus:'Hinge pattern, incline press, horizontal pull, delts, triceps, calves.',
       ex:['rdl','incline-bb-bench','seated-cable-row','lateral-raise-mach','tricep-pushdown','seated-calf'] },
     'fb-c':    { tag:'C',  title:'Full Body C', focus:'Machine squat pattern, machine press, row, Arnold press, biceps, rear delts.',
-      ex:['leg-press','machine-chest-press','machine-row','arnold-press','incline-db-curl','cable-face-pull'] }
+      ex:['leg-press','machine-chest-press','machine-row','arnold-press','incline-db-curl','cable-face-pull'] },
+    //  8.91: Start easy. Dumbbells and machines, every lift 8 reps or more, no barbell.
+    'fbe-a':   { tag:'EA', title:'Full Body A', focus:'Goblet squat, dumbbell press, supported row, face pull, plank.',
+      ex:['goblet-squat-b','db-bench','chest-supp-row','face-pulls','bw-plank'] },
+    'fbe-b':   { tag:'EB', title:'Full Body B', focus:'Dumbbell RDL, machine press, pulldown, lateral raise, curl.',
+      ex:['db-rdl','machine-chest-press','lat-pulldown','db-lat-raise','db-curl'] },
+    'fbe-c':   { tag:'EC', title:'Full Body C', focus:'Leg press, shoulder press machine, seated row, leg curl, triceps.',
+      ex:['leg-press','shoulder-press-mach','seated-cable-row','leg-curl','tricep-pushdown'] }
   };
 
 
@@ -6781,7 +6798,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  8.88: set when setup builds a new plan. Only then does an EZ bar lift start at the empty EZ bar instead of 45 lbs.
   const EZ_START_KEY = 'monk_ez_start_v1';
   var ezStart = false;
+  //  8.91: set only by the new onboarding (Get back in shape, or Not yet). Missing means the old behavior.
+  //  Never read from the stored liftExperience, which real users already have.
+  const BEGINNER_KEY = 'monk_beginner_start_v1', GOAL_ID_KEY = 'monk_goal_id_v1', BARBELL_OFFER_KEY = 'monk_barbell_offer_v1';
+  var beginnerStart = false, goalId = null, barbellOffer = null;
   function loadSessionPrefs() {
+    try { beginnerStart = localStorage.getItem(BEGINNER_KEY) === '1'; } catch(e) { beginnerStart = false; }
+    try { goalId = localStorage.getItem(GOAL_ID_KEY) === 'shape' ? 'shape' : null; } catch(e) { goalId = null; }
+    try { var bo = localStorage.getItem(BARBELL_OFFER_KEY); barbellOffer = bo === 'swap' || bo === 'no' ? bo : null; } catch(e) { barbellOffer = null; }
     try { equipAsked = localStorage.getItem(EQUIP_ASKED_KEY) === '1'; } catch(e) { equipAsked = false; }
     try { ezStart = localStorage.getItem(EZ_START_KEY) === '1'; } catch(e) { ezStart = false; }
     try { var k = JSON.parse(localStorage.getItem(EQUIP_KEPT_KEY)); equipKept = Array.isArray(k) ? k.filter(function(x) { return typeof x === 'string'; }) : []; } catch(e) { equipKept = []; }
@@ -6800,6 +6824,9 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (equipKept.length) localStorage.setItem(EQUIP_KEPT_KEY, JSON.stringify(equipKept)); else localStorage.removeItem(EQUIP_KEPT_KEY);
       if (equipAsked) localStorage.setItem(EQUIP_ASKED_KEY, '1'); else localStorage.removeItem(EQUIP_ASKED_KEY);
       if (ezStart) localStorage.setItem(EZ_START_KEY, '1'); else localStorage.removeItem(EZ_START_KEY);
+      if (beginnerStart) localStorage.setItem(BEGINNER_KEY, '1'); else localStorage.removeItem(BEGINNER_KEY);
+      if (goalId) localStorage.setItem(GOAL_ID_KEY, goalId); else localStorage.removeItem(GOAL_ID_KEY);
+      if (barbellOffer) localStorage.setItem(BARBELL_OFFER_KEY, barbellOffer); else localStorage.removeItem(BARBELL_OFFER_KEY);
     } catch(e) {}
     idbSet('sessionPrefs', { size: sessionSize, budget: sessionBudget, equip: equipOwned });
   }
@@ -6954,6 +6981,35 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     }).filter(function(x) { return x.s < 2; }).sort(function(a, b) { return a.s - b.s || a.i - b.i; })[0];
     return best ? best.n : null;
   }
+  //  8.91: the new fields go into a backup only when set, so a backup of anyone else reads as before.
+  function beginnerPrefs(o) {
+    if (beginnerStart) o.beg = true;
+    if (goalId) o.gid = goalId;
+    if (barbellOffer) o.bbo = barbellOffer;
+    return o;
+  }
+  function easyPlanOn() { return activeSplitId === 'full-body-easy'; }
+  //  8.91: Start easy swaps by equipment, first one you can do. Never a barbell, never under 8 reps.
+  var EASY_ALTS = {
+    'goblet-squat-b': ['Band Squat', 'Reverse Lunge'],
+    'db-bench': ['Incline Push Up'],
+    'chest-supp-row': ['Incline Dumbbell Row', 'Inverted Row'],
+    'db-rdl': ['Band Stiff Leg Deadlift'],
+    'machine-chest-press': ['Dumbbell Bench Press', 'Incline Push Up'],
+    'lat-pulldown': ['Band Lat Pulldown', 'Dumbbell Pullover'],
+    'db-lat-raise': ['Band Lateral Raise'],
+    'db-curl': ['Band Curl'],
+    'leg-press': ['Dumbbell Step Up', 'Band Squat'],
+    'shoulder-press-mach': ['Dumbbell Seated Shoulder Press', 'Band Shoulder Press'],
+    'seated-cable-row': ['Single Arm Dumbbell Row', 'Inverted Row'],
+    'leg-curl': ['Lying Dumbbell Leg Curl', 'Banded Leg Curl'],
+    'face-pulls': ['Band Pull Apart', 'Dumbbell Rear Delt Raise'],
+    'tricep-pushdown': ['Overhead Dumbbell Extension', 'Band Overhead Tricep Extension']
+  };
+  function easyAlt(ex) {
+    if (!easyPlanOn()) return null;
+    return (EASY_ALTS[ex.id] || []).filter(function(n) { return canDoName(n) && exVariants(ex).indexOf(canonName(n)) !== -1; })[0] || null;
+  }
   //  Onboarding only: each plan lift that needs missing equipment becomes its best swap (kept like Keep it).
   //  A lift with no swap stays and is listed in equipKept for a short note on its card.
   function fitPlanToEquipment() {
@@ -6965,7 +7021,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         if (!ex || seen[ex.id] || ex.custom) return;
         seen[ex.id] = 1;
         if (canDoName(activeVariant(ex))) return;
-        var n = bestOwnedSwap(ex);
+        var n = easyAlt(ex) || bestOwnedSwap(ex);
         if (n) variantChoice[ex.id] = n; else equipKept.push(ex.id);
       });
     });
@@ -9899,6 +9955,46 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     clearTimeout(_swapToastT);
     _swapToastT = setTimeout(function() { t.style.display = 'none'; _swapUndo = null; }, 6000);
   }
+  //  8.91: after 4 weeks of Start easy, one time: the barbell versions of three lifts, only on a tap.
+  var BARBELL_NEXT = { 'goblet-squat-b': 'bb-squat', 'db-bench': 'flat-bb-bench', 'db-rdl': 'rdl' };
+  function barbellSwaps() {
+    var out = [];
+    splitDayIds().forEach(function(d) { programmedDayExercises(d).forEach(function(ex) {
+      var to = BARBELL_NEXT[ex.id] && EX_BY_ID[BARBELL_NEXT[ex.id]];
+      if (to && activeVariant(ex) === ex.name && exVariants(ex).indexOf(to.name) !== -1) out.push([ex.id, ex.name, to.name]);
+    }); });
+    return out;
+  }
+  function barbellOfferOn() {
+    return beginnerStart && easyPlanOn() && !barbellOffer && currentTrainWeek >= 4 && equipOwned.indexOf('barbell') !== -1 && barbellSwaps().length > 0;
+  }
+  function barbellOfferHTML() {
+    if (!barbellOfferOn()) return '';
+    var sw = barbellSwaps();
+    return '<div class="bb-offer" id="bbOffer" role="region" aria-labelledby="bbOfferH"><h3 class="bb-offer-h" id="bbOfferH">Ready for the barbell?</h3>'
+      + '<p>Four weeks in. Swap ' + sw.map(function(x) { return x[1] + ' for ' + x[2]; }).join(', ') + '. Your history stays. Nothing changes unless you tap Swap.</p>'
+      + '<div class="bb-offer-b"><button type="button" class="settings-save-btn" onclick="barbellAnswer(\'swap\')">Swap</button>'
+      + '<button type="button" class="pa-link" onclick="barbellAnswer(\'no\')">Not yet</button></div></div>';
+  }
+  function barbellAnswer(a) {
+    if (a === 'swap') {
+      barbellSwaps().forEach(function(x) { variantChoice[x[0]] = x[2]; });
+      persistVariants();
+    }
+    barbellOffer = a === 'swap' ? 'swap' : 'no';
+    try { localStorage.setItem(BARBELL_OFFER_KEY, barbellOffer); } catch(e) {}
+    afterSwap(null);
+    if (typeof renderPlanActive === 'function') renderPlanActive();
+  }
+  //  8.91: Start easy shows one short form cue on the card for the first 3 sessions of each lift.
+  function easyCue(ex) {
+    if (!easyPlanOn()) return '';
+    var lib = formLib(ex), c = lib && lib.cues && lib.cues[0];
+    if (!c) return '';
+    var name = activeVariant(ex), t = todayKey(), days = {};
+    getHistory(ex.id).forEach(function(e) { if (e && e.d && e.d !== t && entryVariant(e, ex) === name) days[e.d] = 1; });
+    return Object.keys(days).length < 3 ? c : '';
+  }
   function afterSwap(exId) {
     invalidateBuild();
     renderDaySections(); renderAllRowStates();
@@ -11133,7 +11229,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var textEl = document.getElementById('cpCurrentPlanText');
     if (textEl) textEl.textContent = 'Right now: ' + liftDaysPerWeek + ' days a week. ' + plainSplitLine(activeSplitId);
     var cpOpts = document.getElementById('cpDaysOptions');
-    if (cpOpts) cpOpts.innerHTML = planDaysOptionsHTML(liftDaysPerWeek, 'changePlanPickDays');
+    if (cpOpts) cpOpts.innerHTML = planDaysOptionsHTML(easyPlanOn() ? 'easy' : liftDaysPerWeek, 'changePlanPickDays', beginnerStart);
     _cpStyle = trainStyle.style; _cpDays = goalDays();
     renderCpStyle();
     changePlanShowStep(1);
@@ -11196,6 +11292,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  which day counts branch, so a future added preset starts branching here
   //  automatically.
   function changePlanPickDays(n) {
+    //  8.91: Start easy, offered only with the beginner flag.
+    if (n === 'easy') {
+      var tx = document.getElementById('cpStep2Text'), op = document.getElementById('cpStep2Options');
+      if (easyPlanOn()) { tx.textContent = "You're already set to " + splitLabelFor('full-body-easy') + '.'; op.innerHTML = ''; }
+      else { tx.textContent = 'This will switch you to ' + splitLabelFor('full-body-easy') + '. Your workout history stays. Continue?';
+        op.innerHTML = '<button class="settings-save-btn" onclick="confirmChangePlan(\'full-body-easy\')">Continue</button>'; }
+      changePlanShowStep(2);
+      return;
+    }
     var presets = (SPLIT_PRESETS_BY_DAYS[n] || {}).presets || [];
     var alternatives = presets.filter(function(id) { return id !== activeSplitId; });
     var sameDayCount = (n === liftDaysPerWeek);
@@ -11237,6 +11342,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     try { localStorage.setItem(PLAN_START_KEY, JSON.stringify({ v: 1, date: t, old: old })); } catch(e) {}
     _planStart = undefined;
     setSplit(splitId);
+    //  8.91: Start easy follows the equipment you set, as onboarding does.
+    if (splitId === 'full-body-easy') fitPlanToEquipment();
     setTrainWeek(0);
     //  Week 1 is this calendar week, not the week of the first old set.
     if (typeof setCurrentWeek === 'function') setCurrentWeek(1);
@@ -13245,6 +13352,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     { id: 'muscle', label: 'Build muscle', mode: 'bulk' },
     { id: 'fat', label: 'Lose fat', mode: 'cut' },
     { id: 'stay', label: 'Stay where I am', mode: 'maintain' },
+    //  8.91: food math stays on maintain; the goal id is stored and turns on the beginner flag.
+    { id: 'shape', label: 'Get back in shape', mode: 'maintain' },
     { id: 'race', label: 'Train for a race', mode: 'raceprep', runOnly: true }
   ];
   var _onbGoalId = 'stronger';
@@ -13263,7 +13372,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (!ONB_GOALS.some(function(g) { return g.id === id; })) return;
     _onbGoalId = id;
     renderOnbFlowGoalPills();
+    //  8.91: Get back in shape preselects 3 days, the Start easy plan; leaving it puts Start easy back to the plain 3 days.
+    renderOnbFlowLiftDaysPills(id === 'shape' ? 'easy' : _onbFlowLiftDays === 'easy' && !onbEasy() ? 3 : _onbFlowLiftDays);
   }
+  //  8.91: the beginner flag as these answers would set it: Get back in shape or Not yet.
+  function onbEasy() { return _onbGoalId === 'shape' || _onbExp === 'no'; }
   var _onbSex = null;
   function renderOnbFlowSexPills() {
     var host = document.getElementById('onbFlowSexPills');
@@ -13275,7 +13388,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function renderOnbFlowLiftDaysPills(selected) {
     _onbFlowLiftDays = selected;
     var host = document.getElementById('onbFlowLiftDaysPills');
-    if (host) host.innerHTML = planDaysOptionsHTML(selected, 'onbFlowSetLiftDays');
+    if (host) host.innerHTML = planDaysOptionsHTML(selected, 'onbFlowSetLiftDays', onbEasy());
     renderOnbStyle();
   }
   var _onbStyle = 'plan', _onbOwnDays = 3;
@@ -13293,6 +13406,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var y = document.getElementById('onbFlowExpYes'), n = document.getElementById('onbFlowExpNo');
     if (y) y.classList.toggle('on', v === 'yes');
     if (n) n.classList.toggle('on', v === 'no');
+    //  8.91: Not yet offers Start easy in the day picker above; it does not change the pick.
+    renderOnbFlowLiftDaysPills(_onbFlowLiftDays === 'easy' && !onbEasy() ? 3 : _onbFlowLiftDays);
   }
   function renderOnbFlowLen() {
     var host = document.getElementById('onbFlowLenPills');
@@ -13402,7 +13517,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     //  The template each option describes is the one it sets: the
     //  onboarding default for that day count.
     var pre = SPLIT_PRESETS_BY_DAYS[_onbFlowLiftDays];
-    if (pre && SPLIT_TEMPLATES[pre.onboardingDefault]) setSplit(pre.onboardingDefault); else setLiftDays(_onbFlowLiftDays);
+    if (_onbFlowLiftDays === 'easy') setSplit('full-body-easy');
+    else if (pre && SPLIT_TEMPLATES[pre.onboardingDefault]) setSplit(pre.onboardingDefault); else setLiftDays(_onbFlowLiftDays);
+    //  8.91: only the new onboarding sets these, never the stored Not yet answer.
+    if (onbEasy()) { beginnerStart = true; try { localStorage.setItem(BEGINNER_KEY, '1'); } catch(e) {} }
+    if (_onbGoalId === 'shape') { goalId = 'shape'; try { localStorage.setItem(GOAL_ID_KEY, 'shape'); } catch(e) {} }
     if (_onbStyle !== 'plan') setTrainStyle(_onbStyle, _onbOwnDays);
     if (_onbExp) liftExperience = _onbExp;
     if (_onbLen) usualMinutes = _onbLen;
@@ -13439,13 +13558,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     }).join('') + '</span>';
   }
   //  The days question, as one row per option: count, plain line, week strip.
-  function planDaysOptionsHTML(selected, fn) {
-    return [3, 4, 5, 6].map(function(n) {
-      var pre = SPLIT_PRESETS_BY_DAYS[n], id = pre && pre.onboardingDefault, on = n === selected;
+  //  8.91: with the beginner flag (easy), Start easy, 3 days comes first.
+  function planDaysOptionsHTML(selected, fn, easy) {
+    return (easy ? ['easy'] : []).concat([3, 4, 5, 6]).map(function(n) {
+      var pre = SPLIT_PRESETS_BY_DAYS[n], id = n === 'easy' ? 'full-body-easy' : pre && pre.onboardingDefault, on = n === selected;
       var trainDays = (SPLIT_TEMPLATES[id] || { week: [] }).week.map(function(d, i) { return d === 'rest' ? null : ONB_WEEKDAYS[i]; }).filter(Boolean).join(', ');
-      return '<button type="button" class="plan-days-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" onclick="' + fn + '(' + n + ')"'
-        + ' aria-label="' + n + ' days: ' + plainSplitLine(id) + ' Trains ' + trainDays + '.">'
-        + '<span class="plan-days-n">' + n + ' days</span>'
+      var head = n === 'easy' ? SPLIT_TEMPLATES[id].label : n + ' days';
+      return '<button type="button" class="plan-days-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" onclick="' + fn + '(' + (n === 'easy' ? '\'easy\'' : n) + ')"'
+        + ' aria-label="' + head + ': ' + plainSplitLine(id) + ' Trains ' + trainDays + '.">'
+        + '<span class="plan-days-n">' + head + '</span>'
         + '<span class="plan-days-line">' + plainSplitLine(id) + '</span>'
         + weekStripHTML(id) + '</button>';
     }).join('');
@@ -14135,7 +14256,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       foodLogs: foodLogs, foodTargets: foodTargets, bodyweight: bodyweight, goalMode: goalMode, workoutNotes: workoutNotes,
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
-      sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned, kept: equipKept, asked: equipAsked, ez: ezStart },
+      sessionPrefs: beginnerPrefs({ size: sessionSize, budget: sessionBudget, equip: equipOwned, kept: equipKept, asked: equipAsked, ez: ezStart }),
       bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() }, feel: { v: 1, m: feelAll() },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
@@ -14318,6 +14439,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           if (Array.isArray(sp.kept)) equipKept = sp.kept.filter(function(x) { return typeof x === 'string'; });
           if (typeof sp.asked === 'boolean') equipAsked = sp.asked;
           ezStart = sp.ez === true;
+          //  8.91: a backup without them (every older one) means the old behavior.
+          beginnerStart = sp.beg === true;
+          goalId = sp.gid === 'shape' ? 'shape' : null;
+          barbellOffer = sp.bbo === 'swap' || sp.bbo === 'no' ? sp.bbo : null;
           persistSessionPrefs(); invalidateBuild();
         }
         if (Array.isArray(data.hiddenEx)) {
@@ -17453,7 +17578,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  What can you run right now without stopping? [stored value, label, start step]. A step at or under what you can do now.
   var SHAPE_NOW = [[0, 'Not yet', 1], [5, 'About 5 minutes', 4], [10, 'About 10 minutes', 5], [20, '20 minutes or more', 7]];
   //  Heavy legs days get no run. Mobility + Core (legs-b) is not heavy.
-  var SHAPE_HEAVY = { legs: 1, lower: 1, 'lower-a': 1, 'lower-b': 1, 'fb-a': 1, 'fb-b': 1, 'fb-c': 1 };
+  var SHAPE_HEAVY = { legs: 1, lower: 1, 'lower-a': 1, 'lower-b': 1, 'fb-a': 1, 'fb-b': 1, 'fb-c': 1, 'fbe-a': 1, 'fbe-b': 1, 'fbe-c': 1 };
   var SHAPE_EFFORT = 'Easy. You can talk in full sentences.';
   function shapeStartStep(now) { var r = SHAPE_NOW.filter(function(x) { return x[0] === now; })[0]; return r ? r[2] : 1; }
   function shapeMin(n) { return n + (n === 1 ? ' minute' : ' minutes'); }
@@ -21137,7 +21262,7 @@ function renderPlanActive() {
     + (downWeekOpen() ? '<p class="pa-down">Down week. Weights are about 15 percent lighter this week on purpose.</p>' : '')
     + restoreLineHTML(day, 'on-blue')
     + '<p class="pa-sum">' + [mins ? mins + ' min' : '', list.length + (list.length === 1 ? ' lift' : ' lifts'), moves].filter(Boolean).join(' · ') + '</p>'
-    + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>' + liftBannerHTML();
+    + '</header>' + dayAdjustHTML(day, selSlot()) + '<div class="pa-week" id="paWeekSlot"></div>' + liftBannerHTML() + barbellOfferHTML();
   //  Every lift in plan order, always: a finished lift with its check mark,
   //  the open lift as the card, the rest a tap away. A tap never moves a lift.
   var liftHTML = function(x) {
@@ -21233,7 +21358,7 @@ function renderPlanActive() {
     + '<h3 class="pa-name" id="paName">' + paEsc(activeVariant(ex)) + '</h3>'
     + '<div class="pa-lt" role="group" aria-label="Log type">' + LOG_TYPES.map(function(t) { var on = t === lt;
         return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-t="' + t + '" onclick="setLogType(\'' + paJs(ex.id) + '\',this.dataset.t)">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('') + '</div>'
-    + '<p class="pa-sub">' + sub + '</p>' + paEmptyHTML(ex, prevRef)
+    + '<p class="pa-sub">' + sub + '</p>' + (easyCue(ex) ? '<p class="pa-cue" id="paCue"><b>Form</b> ' + paEsc(easyCue(ex)) + '</p>' : '') + paEmptyHTML(ex, prevRef)
     + '<div class="pa-sets">' + rows + '</div>'
     + '<div class="pa-links">'
     + '<button type="button" class="pa-link" onclick="paRest()" aria-label="Start a ' + restTxt + ' rest timer">Rest ' + restTxt + '</button>'
