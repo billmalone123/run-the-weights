@@ -4033,6 +4033,12 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 @keyframes paPop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .pa-log, .pa-sb { transition: none; } .pa-log:active, .pa-sb:active { transform: none; } .pa-log.pa-pop, .pa-set.pa-flash .pa-ck { animation: none; } }
 .pa-msg { font-size: 15px; color: var(--persimmon-burnt); margin: 8px 0 0; }
+.pa-hold-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.pa-hold-g { font-size: 15px; color: var(--s834-muted); }
+.pa-hold-go { min-height: 44px; min-width: 96px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; color: var(--ink); font-weight: 700; font-size: 17px; cursor: pointer; touch-action: manipulation; }
+.pa-hold { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+.pa-hold-t { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 64px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pa-hold-x { display: block; margin: 10px 0 0; min-height: 44px; }
 .pa-msg:empty { display: none; }
 .pa-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--s834-track); }
 .pa-link { min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--ultramarine); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
@@ -5926,7 +5932,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.89</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.90</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6894,12 +6900,21 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (!last || String(e.d) >= String(last.d)) last = e;
     });
     var unit = lt === 'timed' ? 'sec' : (ex.unit || 'reps');
-    if (!last) return { mode: 'baseline', weight: null, reps: range[0], bw: 1, msg: 'First time logging this as ' + LOG_TYPE_LABEL[lt].toLowerCase() + '. Start in the ' + repRangeText(ex) + ' ' + unit + ' range.' };
+    //  8.90: a first Time set starts from seconds (a plank swapped into an 8 to 12 rep slot starts at 30 sec, not 8).
+    var tR = lt === 'timed' ? timedRange(ex) : null;
+    if (!last) return { mode: 'baseline', weight: null, reps: tR ? tR[0] : range[0], bw: 1, msg: 'First time logging this as ' + LOG_TYPE_LABEL[lt].toLowerCase() + '. Start in the ' + (tR ? rangeTxt(tR) : repRangeText(ex)) + ' ' + unit + ' range.' };
     var sets = ALL_SLOTS.map(function(sl) { return normSet(last, last[sl]); }).filter(function(x) { return x && (x.k || !(x.w > 0)); });
     var r = Math.max.apply(null, sets.map(function(x) { return +x.r || 0; }).concat([+last.reps || 0])) || range[0];
     var w = Math.max.apply(null, sets.map(function(x) { return +x.w || 0; }).concat([0]));
     var nr, nw = w > 0 ? w : null, msg;
-    if (lt === 'timed') { nr = r < top ? r + 5 : r; msg = 'Last time ' + r + ' sec. Aim for ' + nr + ' sec.'; }
+    //  8.90: sets logged with their target (t) add 5 seconds once every set met it. Older sets, and a set
+    //  after an easy week, keep the rule from before.
+    var ts = sets.filter(function(x) { return x.k === 't'; });
+    if (lt === 'timed' && ts.length && ts.every(function(x) { return x.t > 0; }) && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) {
+      var tT = Math.max.apply(null, ts.map(function(x) { return x.t; })), met = ts.every(function(x) { return x.r >= x.t; });
+      nr = met ? tT + 5 : tT; msg = met ? 'Every set reached ' + tT + ' sec. Aim for ' + nr + ' sec.' : 'Aim for ' + tT + ' sec again.';
+    }
+    else if (lt === 'timed') { nr = r < top ? r + 5 : r; msg = 'Last time ' + r + ' sec. Aim for ' + nr + ' sec.'; }
     else if (r < top || !addedHist) { nr = r + 1; msg = 'Last time ' + r + ' reps. Aim for ' + nr + '.'; }
     else { nw = w + (wUnit() === 'kg' ? wToLb(1.25) : 2.5); nr = range[0]; msg = 'You reached ' + top + ' reps. Add a little weight and start at ' + nr + '.'; }
     if (isDeloadWeek(wk)) { nr = Math.max(1, Math.floor(nr * 0.85)); msg = 'Easy week. About 15 percent fewer ' + unit + ': ' + nr + '.'; }
@@ -8904,6 +8919,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     { id:"good-morning", day:"library", muscle:"hamstrings", pattern:"hinge", kind:"compound", equip:["barbell"], name:"Good Morning", tag:"secondary", repRange:[8,10], repWhy:"Eight to ten, light, because the long lever makes small loads very heavy.", increment:5, maxKey:"squat", maxPct:0.3, rest:"2 min", time:"~10 min", note:"Bar on your back like a squat. Push the hips back and lower your chest with a flat back. Go only as low as your hamstrings allow." },
     { id:"spanish-squat", day:"library", muscle:"quads", pattern:"squat", kind:"isolation", equip:["band"], name:"Spanish Squat", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen, because the band holds your shins vertical and isolates the quads.", increment:5, rest:"60 sec", time:"~6 min", note:"Heavy band anchored to the rack behind your knees. Lean back into it and sit down with vertical shins. Easy on the knees, hard on the quads." },
     { id:"wall-sit", day:"library", muscle:"quads", pattern:"squat", kind:"isolation", equip:["bodyweight"], name:"Wall Sit", tag:"isolation", repRange:[30,60], repWhy:"Thirty to sixty seconds, because holding one angle builds quad endurance without knee stress.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Back flat on the wall, thighs parallel to the floor. Hold a plate on your lap to add load." },
+    { id:"plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Plank", tag:"isolation", repRange:[30,60], repWhy:"Thirty to sixty seconds, because the work is holding a straight line, not moving.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Forearms under your shoulders, body in one straight line from head to heels. Squeeze your glutes and brace as if about to be pushed. Stop the set when your hips sag or lift." },
+    { id:"side-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Side Plank", tag:"isolation", repRange:[20,45], repWhy:"Twenty to forty five seconds a side, because the obliques tire fast holding the hips up.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Elbow under your shoulder, feet stacked or staggered, hips lifted so your body is one straight line. Time each side. Stop when your hips start to drop." },
+    { id:"hollow-hold", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Hollow Hold", tag:"isolation", repRange:[20,40], repWhy:"Twenty to forty seconds, because the hold is hard and form goes before the time does.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Lie on your back, press your lower back into the floor, lift your shoulders and legs a little. Arms by your sides is easier, overhead is harder. Stop when your lower back lifts." },
+    { id:"dead-hang", day:"library", muscle:"lats", pattern:"pull", kind:"isolation", equip:["pullup-bar"], name:"Dead Hang", tag:"isolation", repRange:[20,60], repWhy:"Twenty to sixty seconds, because grip and shoulders build from time under the bar.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Hang from a pull up bar with straight arms and a full grip. Keep your shoulders active, not shrugged to your ears. Step down before your grip slips." },
+    { id:"copenhagen-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Copenhagen Plank", tag:"isolation", repRange:[15,30], repWhy:"Fifteen to thirty seconds a side, because the inner thigh works hard in this hold.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Side plank with your top leg on a bench and the bottom leg free or under the bench. Keep your hips up and your body straight. Bend the top knee to make it easier." },
     { id:"reverse-nordic", day:"library", muscle:"quads", pattern:"squat", kind:"isolation", equip:["bodyweight"], name:"Reverse Nordic", tag:"isolation", repRange:[8,12], repWhy:"Eight to twelve, since leaning back loads the quad at length and builds slowly.", increment:5, rest:"60 sec", time:"~6 min", note:"Kneel tall, hips locked straight. Lean back as far as you control, then pull yourself up with your quads. Use a band for help at first." },
     { id:"sliding-leg-curl", day:"library", muscle:"hamstrings", pattern:"hinge", kind:"isolation", equip:["bodyweight"], name:"Sliding Leg Curl", tag:"isolation", repRange:[10,15], repWhy:"Ten to fifteen, because hips up and heels sliding loads hamstrings at bodyweight.", increment:5, rest:"60 sec", time:"~6 min", note:"On your back, heels on towels or sliders. Lift your hips and pull your heels in. Keep the hips high the whole set." },
     { id:"db-leg-curl", day:"library", muscle:"hamstrings", pattern:"hinge", kind:"isolation", equip:["dumbbell"], name:"Lying Dumbbell Leg Curl", tag:"isolation", repRange:[10,12], repWhy:"Ten to twelve, because the dumbbell slips between your feet if you rush.", increment:5, maxKey:"squat", maxPct:0.08, rest:"60 sec", time:"~7 min", note:"Face down on a bench with a dumbbell between your feet. Curl it up slowly and lower slower. Have someone set it the first time." },
@@ -10100,6 +10120,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  "reps" for lifts, the real unit for timed holds, carries and machines
   //  (sec, m, cal, lengths). repsSuffix still adds the /side or /leg part.
   function repUnitText(ex) { return ' ' + (ex.unit || 'reps') + (ex.repsSuffix || ''); }
+  function rangeTxt(r) { return r[0] === r[1] ? '' + r[0] : r[0] + ' to ' + r[1]; }
+  //  The seconds range of a Time lift: its library record's, else its own when it is a seconds lift, else 30 to 60.
+  function timedRange(ex) {
+    var lib = EX_BY_NAME[normName(activeVariant(ex))];
+    return lib && lib.unit === 'sec' && lib.repRange ? lib.repRange : ex.unit === 'sec' && ex.repRange ? ex.repRange : [30, 60];
+  }
   function repRangeText(ex) {
     return ex.repRange[0] === ex.repRange[1] ? '' + ex.repRange[0] : ex.repRange[0] + ' to ' + ex.repRange[1];
   }
@@ -11861,9 +11887,9 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     ALL_SLOTS.forEach(function(sl) {
       var g = got[sl]; if (!g) return;
       var pk = _setKind[exId + '|' + sl], old = prev ? normSet(prev, prev[sl]) : null;
-      if (!pk && old && old.w === g.w && old.r === g.r) { if (old.k) { g.k = old.k; if (old.a > 0) g.a = old.a; } return; }
+      if (!pk && old && old.w === g.w && old.r === g.r) { if (old.k) { g.k = old.k; if (old.a > 0) g.a = old.a; if (old.t > 0) g.t = old.t; } return; }
       var k = pk ? pk.k : (lt === 'bodyweight' ? 'b' : lt === 'timed' ? 't' : null);
-      if (k) { g.k = k; if (k === 'b' && pk && pk.a > 0) { g.a = pk.a; g.w = 0; } }
+      if (k) { g.k = k; if (k === 'b' && pk && pk.a > 0) { g.a = pk.a; g.w = 0; } if (k === 't' && pk && pk.t > 0) g.t = pk.t; }
     });
     ALL_SLOTS.forEach(function(sl) { delete _setKind[exId + '|' + sl]; });
     var set1 = got.s1, set2 = got.s2, set3 = got.s3;
@@ -15364,6 +15390,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function progDetailHTML(id, ex, l) {
     var last = l[l.length - 1], prev = l.length > 1 ? l[l.length - 2] : null, best = l[0];
     l.forEach(function(e) { if (e.weight > best.weight || (e.weight === best.weight && (e.reps || 0) > (best.reps || 0))) best = e; });
+    //  8.90: a Time lift's best is its longest hold, never an older weighted set of the same slot.
+    if (last.k === 't') { best = last; l.forEach(function(e) { if (e.k === 't' && (e.reps || 0) > (best.reps || 0)) best = e; }); }
     var chg = prev ? last.weight - prev.weight : null;
     var row = function(k, v) { return '<div class="prog-stat"><span class="prog-stat-k">' + k + '</span><span class="prog-stat-v">' + v + '</span></div>'; };
     return '<div class="prog-stats">'
@@ -20416,6 +20444,7 @@ function goTab(t) {
       //  to resume, so pickTrainingDay() (which would reroute to whichever
       //  day is earliest-unlogged) never runs at all in that case.
       if (!restoreActiveSessionIfPresent()) wsLiftDay();
+      if (typeof holdResume === 'function') holdResume();
       if (typeof maybeShowLiftTip === 'function') maybeShowLiftTip();
       if (typeof updateLiftToolbar === 'function') updateLiftToolbar();
     }
@@ -20959,7 +20988,7 @@ function paJs(t) { return paEsc(String(t == null ? '' : t).replace(/\\/g, '\\\\'
 function paEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function paDk(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function paAddDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
-function paRange(ex) { return effectiveRepRangeText(ex).replace(/\s*[–—-]\s*/g, ' to '); }
+function paRange(ex) { if (logTypeOf(ex) === 'timed') return rangeTxt(timedRange(ex)); return effectiveRepRangeText(ex).replace(/\s*[–—-]\s*/g, ' to '); }
 function paViewedDay() {
   var ids = [], id = null;
   try { ids = splitDayIds(); } catch(e) {}
@@ -21020,6 +21049,7 @@ function paSeed(ex, slot) {
     PA.wLb = lg ? (lg.w > 0 ? lg.w : 0) : (bt.weight > 0 ? bt.weight : 0);
     PA.assist = lgk && lgk.a > 0 ? lgk.a : 0;
     PA.r = lg ? lg.r : (bt.reps > 0 ? bt.reps : ex.repRange[0]);
+    PA.tgt = lg ? (lg.t > 0 ? lg.t : 0) : (bt.reps > 0 ? bt.reps : 0);
     PA.plan = 0; PA.key = ex.id + '|' + slot + '|' + currentTrainWeek; PA.draft = false;
     return;
   }
@@ -21082,6 +21112,8 @@ function renderPlanActive() {
   if (!day || !list.length) { paAfterPlace(''); paWeekHome(); host.hidden = true; host.innerHTML = ''; PA.html = null; document.body.classList.remove('pa-on'); return; }
   document.body.classList.add('pa-on');
   if (PA.day !== day) { PA.day = day; PA.ex = null; PA.slot = null; PA.key = null; PA.warm = false; PA.details = false; }
+  //  8.90: a running stopwatch keeps the card on its set until Stop or Cancel.
+  if (HOLD && HOLD.day === day && (PA.ex !== HOLD.ex || PA.slot !== HOLD.slot) && list.some(function(x) { return x.id === HOLD.ex; })) { PA.ex = HOLD.ex; PA.slot = HOLD.slot; PA.key = null; }
   var ex = PA.ex && list.filter(function(x) { return x.id === PA.ex; })[0];
   //  An exercise picked on purpose stays, even when all its sets are in.
   //  Otherwise the first exercise with a set left.
@@ -21155,13 +21187,17 @@ function renderPlanActive() {
   var rBox = '<div class="pa-box"><input class="pa-in" id="paR" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + PA.r + '" aria-label="' + paEsc(unit) + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length)paSet(\'r\',this.value)" onchange="paSet(\'r\',this.value)">'
       + '<span class="pa-lab" aria-hidden="true">' + paEsc(unit) + '</span>'
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="One less" onclick="paStep(\'r\',-1)">−</button><button type="button" class="pa-sb" aria-label="One more" onclick="paStep(\'r\',1)">+</button></div></div>';
+  var holdHere = lt === 'timed' && holdOn(ex.id, slot), tgtS = lt === 'timed' ? (PA.tgt > 0 ? PA.tgt : paTarget(ex).reps || 0) : 0;
   var frame = '<div class="pa-frame" role="group" aria-labelledby="paFh">'
     + '<p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + (PA.wLb > 0 ? easyTagHTML() : '') + '</p>'
     + '<div class="pa-steps">' + wBox + rBox + '</div>'
+    + (lt === 'timed' ? '<div class="pa-hold-row">' + (tgtS > 0 ? '<span class="pa-hold-g">Target ' + tgtS + ' sec</span>' : '<span></span>') + '<button type="button" class="pa-hold-go" id="paHoldGo" onclick="holdStart()" aria-label="Start the timer for set ' + n + '">Start</button></div>' : '')
     + (PA.plan > 0 && !noLoad ? '<p class="pa-plan" id="paPlan">Plan ' + wNum(PA.plan) + '</p>' : '')
     + '<button type="button" class="pa-log' + (PA.flash ? ' pa-pop' : '') + '" id="paLogBtn" onclick="paLog()">' + (isLogged ? 'Save set ' : 'Log set ') + n + '</button>'
     + '<p class="pa-msg" id="paMsg" role="status" aria-live="polite">' + paEsc(PA.msg) + '</p>'
     + '</div>';
+  //  8.90: while the stopwatch runs, the set shows only the time, Stop and Cancel.
+  if (holdHere) frame = '<div class="pa-frame" role="group" aria-labelledby="paFh"><p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + '</p>' + holdCardHTML(n) + '</div>';
   var rows = '';
   for (var i = 1; i <= sets; i++) {
     var s = 's' + i, lg = paLoggedSet(ex, s);
@@ -21300,7 +21336,7 @@ function paLog() {
   //  8.58: the kind of this set. BW logs it with no load on any lift.
   if (bwNow) { _setKind[ex.id + '|' + slot] = { k: 'b' }; w = 0; }
   else if (lt === 'bodyweight') { _setKind[ex.id + '|' + slot] = { k: 'b', a: PA.assist > 0 ? PA.assist : 0 }; if (PA.assist > 0) w = 0; }
-  else if (lt === 'timed') _setKind[ex.id + '|' + slot] = { k: 't' };
+  else if (lt === 'timed') { _setKind[ex.id + '|' + slot] = { k: 't' }; if (PA.tgt > 0) _setKind[ex.id + '|' + slot].t = PA.tgt; }
   else delete _setKind[ex.id + '|' + slot];
   if (_setKind[ex.id + '|' + slot]) { var wE = document.getElementById(slot + 'w-' + ex.id), rE = document.getElementById(slot + 'r-' + ex.id);
     if (wE && rE) { wE.value = w > 0 ? w : ''; wE.dataset.dirty = 1; rE.value = r; clearTimeout(_autoSaveT[ex.id]); autoSaveExercise(ex.id, true);
@@ -21329,6 +21365,57 @@ function paLog() {
   if (!nx) { var ph = document.getElementById('planActive'); if (ph) try { ph.scrollIntoView({ block: 'start' }); } catch(e) {} }
 }
 function paLogBW() { PA.bwNow = true; paLog(); }
+//  8.90: a stopwatch for a Time set. It counts from a stored start time, so a locked screen or a reload
+//  keeps it right. The alert at the target sounds only while the app is open and showing.
+var HOLD_KEY = 'monk_hold_timer_v1', HOLD = null, _holdT = null;
+function holdLoad() {
+  try { var v = JSON.parse(localStorage.getItem(HOLD_KEY)); HOLD = v && EX_BY_ID[v.ex] && /^s\d+$/.test(v.slot) && v.at > 0 && Date.now() - v.at < 3600e3 ? v : null; } catch(e) { HOLD = null; }
+  if (!HOLD) try { localStorage.removeItem(HOLD_KEY); } catch(e) {}
+  return HOLD;
+}
+function holdSave() { try { if (HOLD) localStorage.setItem(HOLD_KEY, JSON.stringify(HOLD)); else localStorage.removeItem(HOLD_KEY); } catch(e) {} }
+function holdSecs() { return HOLD ? Math.max(0, Math.floor((Date.now() - HOLD.at) / 1000)) : 0; }
+function holdOn(id, slot) { return !!HOLD && HOLD.ex === id && HOLD.slot === slot; }
+function holdClock(t) { var m = Math.floor(t / 60), x = t % 60; return m + ':' + (x < 10 ? '0' : '') + x; }
+function holdNote() { return HOLD && HOLD.hit ? 'Target reached. Stop when you are done.' : 'Keeps time with the screen locked. The alert at the target sounds only while the app is open.'; }
+function holdCardHTML(n) {
+  return '<div class="pa-hold"><span class="pa-hold-t" id="paHoldT" role="timer">' + holdClock(holdSecs()) + '</span>'
+    + (HOLD.tgt > 0 ? '<span class="pa-hold-g">Target ' + HOLD.tgt + ' sec</span>' : '') + '</div>'
+    + '<button type="button" class="pa-log" id="paHoldStop" onclick="holdStop()">Stop and log set ' + n + '</button>'
+    + '<p class="pa-msg" id="paHoldM" role="status" aria-live="polite">' + holdNote() + '</p>'
+    + '<button type="button" class="today-link pa-hold-x" onclick="holdCancel()">Cancel, log nothing</button>';
+}
+function holdStart() {
+  var ex = EX_BY_ID[PA.ex]; if (!ex || !PA.slot) return;
+  HOLD = { ex: ex.id, slot: PA.slot, day: PA.day, at: Date.now(), tgt: PA.tgt > 0 ? PA.tgt : (paTarget(ex).reps || 0) };
+  holdSave(); holdRun(); renderPlanActive();
+}
+function holdRun() { clearInterval(_holdT); _holdT = HOLD ? setInterval(holdTick, 250) : null; holdTick(); }
+function holdTick() {
+  if (!HOLD) { clearInterval(_holdT); _holdT = null; return; }
+  var t = holdSecs(), el = document.getElementById('paHoldT');
+  if (el) el.textContent = holdClock(t);
+  if (HOLD.tgt > 0 && t >= HOLD.tgt && !HOLD.hit) {
+    HOLD.hit = 1; holdSave();
+    if (document.visibilityState !== 'hidden' && t - HOLD.tgt < 2) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e) {} try { playBeep(); } catch(e) {} }
+    var m = document.getElementById('paHoldM'); if (m) m.textContent = holdNote();
+  }
+}
+function holdEnd() { HOLD = null; holdSave(); clearInterval(_holdT); _holdT = null; }
+function holdStop() {
+  if (!HOLD) return;
+  var t = holdSecs(), h = HOLD; holdEnd();
+  if (t < 1) { PA.msg = 'Under a second, nothing logged.'; renderPlanActive(); return; }
+  PA.ex = h.ex; PA.slot = h.slot; PA.r = Math.min(3600, t); PA.tgt = h.tgt > 0 ? h.tgt : 0;
+  paLog();
+}
+function holdCancel() { holdEnd(); PA.key = null; renderPlanActive(); }
+//  After a reload, the Lift screen opens on the set that was being timed.
+function holdResume() {
+  if (!HOLD && !holdLoad()) return;
+  try { if (HOLD.day && paViewedDay() !== HOLD.day && splitDayIds().indexOf(HOLD.day) !== -1) switchDay(HOLD.day);
+    renderPlanActive(); PA.ex = HOLD.ex; PA.slot = HOLD.slot; PA.key = null; holdRun(); renderPlanActive(); } catch(e) {}
+}
 var _paUndo = null, _paUndoT = null;
 function paDelete() {
   var ex = EX_BY_ID[PA.ex], slot = PA.slot;
@@ -22187,13 +22274,15 @@ function finDone() {
 //  Every line comes from the user's own logs. A line the logs cannot support
 //  is left out, never guessed. Reading only: nothing here writes a set.
 function rdLoad(x) { return x.k === 'b' ? (x.w || 0) - (x.a || 0) : (x.w || 0); }
-function rdSetTxt(x) { return kindSetTxt(x) || (x.w > 0 ? fmtNum(wNum(x.w)) + ' x ' + x.r : x.r + ' reps'); }
+function rdSetTxt(x) { var k = kindSetTxt(x); if (k && x.k === 't' && x.n > 1) k = x.n + ' x ' + k; return k || (x.w > 0 ? fmtNum(wNum(x.w)) + ' x ' + x.r : x.r + ' reps'); }
 //  The best set: heaviest weighted set, else the most added load then reps, else the longest hold.
 function rdBest(sets) {
   var by = function(l) { return l.slice().sort(function(a, c) { return rdLoad(c) - rdLoad(a) || c.r - a.r; })[0]; };
   var w = sets.filter(function(x) { return !x.k; }), b = sets.filter(function(x) { return x.k === 'b'; }), t = sets.filter(function(x) { return x.k === 't'; });
   var x = w.length ? by(w) : b.length ? by(b) : t.length ? by(t) : null;
-  return x ? { w: x.w || 0, r: x.r, k: x.k, a: x.a || 0, kind: x.k || 'w' } : null;
+  //  8.90: a hold done the same on several sets reads 3 x 45 sec.
+  var n = x && x.k === 't' ? t.filter(function(y) { return y.r === x.r && (y.w || 0) === (x.w || 0); }).length : 1;
+  return x ? { w: x.w || 0, r: x.r, k: x.k, a: x.a || 0, kind: x.k || 'w', n: n } : null;
 }
 //  Earlier sessions of a lift, by date, before d0.
 function rdPrior(others, d0) {
