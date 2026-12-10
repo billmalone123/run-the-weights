@@ -4398,8 +4398,9 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     <div class="settings-modal-title" id="cardioTitle" tabindex="-1">Log cardio</div>
     <div class="rl-field"><label for="cdDate">Day</label><select class="run-input rl-date" id="cdDate"></select></div>
     <div class="rl-types cd-acts" role="radiogroup" aria-label="Activity" id="cdActs"></div>
+    <div class="rl-field" id="cdNameF" style="display:none"><label for="cdName">Name</label><input class="run-input" id="cdName" type="text" maxlength="40" autocomplete="off" placeholder="Yoga, Pilates, a walk or a class"></div>
     <div class="rl-field"><label for="cdMin">Minutes</label><input class="run-input" id="cdMin" type="text" inputmode="numeric" autocomplete="off" placeholder="45"></div>
-    <div class="rl-field"><label for="cdDist" id="cdDistL">Distance, optional</label><input class="run-input" id="cdDist" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div class="rl-field" id="cdDistF"><label for="cdDist" id="cdDistL">Distance, optional</label><input class="run-input" id="cdDist" type="text" inputmode="decimal" autocomplete="off"></div>
     <div class="rl-field"><label for="cdEff">Effort out of 10, optional</label><select class="run-input" id="cdEff"></select></div>
     <div class="rl-field"><label for="cdNote">Note, optional</label><textarea class="run-note-input" id="cdNote" rows="2" maxlength="300"></textarea></div>
     <div class="rl-msg" id="cdMsg" role="alert"></div>
@@ -5939,7 +5940,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.91</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.92</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -18613,6 +18614,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       } else {
         card.innerHTML = '<button type="button" class="today-start run-log-big" onclick="openRunLog()">Log a run</button>';
       }
+      //  8.92: an Other session sits next to the run log.
+      if (lk <= todayKey()) card.innerHTML += '<button type="button" class="today-secondary run-session" onclick="openSession(\'' + lk + '\')">Log a session</button>';
     }
     renderRunBaseSum();
     if (document.body.dataset.tab === 'today' && typeof renderTodayB === 'function') { try { renderTodayB(); } catch(e) {} }
@@ -22496,7 +22499,7 @@ function rdBuild(s) {
   var run = null;
   dates.forEach(function(d) { var e = runLogs && runLogs[d]; if (!run && e && e.miles > 0) run = { miles: e.miles, secs: e.secs || 0, feel: e.feel || null }; });
   var cardio = []; dates.forEach(function(d) { cardio = cardio.concat(cardioOn(d)); });
-  var rd = { day: day, dates: dates, week: week, lifts: lifts, run: run, cardio: cardio, title: day ? dayWorkoutName(day) : (run && !lifts.length ? 'Run' : !lifts.length && cardio.length ? 'Cardio' : 'Workout'), date: rdDateTxt(dates[dates.length - 1]) };
+  var rd = { day: day, dates: dates, week: week, lifts: lifts, run: run, cardio: cardio, title: day ? dayWorkoutName(day) : (run && !lifts.length ? 'Run' : !lifts.length && cardio.length ? (cardio.every(function(c) { return c.nm; }) ? cardio[0].nm : 'Cardio') : 'Workout'), date: rdDateTxt(dates[dates.length - 1]) };
   rd.empty = !lifts.length && !run && !cardio.length;
   rd.rest = rd.empty && (!day || s.day === 'rest');
   var runTxt = run ? fmtDist(run.miles) + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') : '';
@@ -22507,7 +22510,7 @@ function rdBuild(s) {
   else if (run) rd.head = { v: fmtNum(Math.round(unitDist(run.miles) * 100) / 100), l: runUnits + ' run' + (run.secs ? ', ' + fmtPace(run.secs, run.miles) : '') };
   else if (cardio.length) {
     //  Cardio only: the longest one is the headline, by distance when it has one.
-    var c0 = rd.cardioHead = cardio.slice().sort(function(x, y) { return y.m - x.m; })[0], an = cardioName(c0.a).toLowerCase();
+    var c0 = rd.cardioHead = cardio.slice().sort(function(x, y) { return y.m - x.m; })[0], an = cardioLabel(c0).toLowerCase();
     rd.head = c0.mi > 0 ? { v: fmtNum(Math.round(unitDist(c0.mi) * 100) / 100), l: runUnits + ' ' + an + ', ' + c0.m + ' min' } : { v: String(c0.m), l: 'min ' + an };
   }
   else rd.head = null;
@@ -22543,7 +22546,7 @@ function rdBuild(s) {
   if (rpe.length) eff.push('effort RPE ' + fmtNum(Math.round(rpe.reduce(function(a, c) { return a + c; }, 0) / rpe.length * 10) / 10));
   if (fail) eff.push(fail + (fail === 1 ? ' lift' : ' lifts') + ' to failure');
   if (run && run.feel) eff.push('run felt ' + rdFeel(run.feel).toLowerCase());
-  cardio.forEach(function(c) { if (c.eff) eff.push(cardioName(c.a).toLowerCase() + ' effort ' + c.eff + ' of 10'); });
+  cardio.forEach(function(c) { if (c.eff) eff.push(cardioLabel(c).toLowerCase() + ' effort ' + c.eff + ' of 10'); });
   rd.effort = eff.length ? eff.join(', ').replace(/^./, function(c) { return c.toUpperCase(); }) : '';
   if (rd.effort) ins.push({ k: 'eff', t: rd.effort });
   //  Other lifts' changes fill any room left, gains first.
@@ -22683,13 +22686,13 @@ function storyPaint() {
 //  +N more), the week dots and the effort bar. The wordmark, the tagline and the
 //  early access pill sit on the bottom safe line. Pounds moved stays on the
 //  roundup and Progress only. Lifts style: a smaller headline, one line per lift.
-//  8.84: a logged run counts as one win, like a lift with a tag.
-function storyWins(rd) { return rd.lifts.filter(function(l) { return l.tag; }).length + (rd.run ? 1 : 0); }
+//  8.84: a logged run counts as one win, like a lift with a tag. 8.92: so does each Other session.
+function storyWins(rd) { return rd.lifts.filter(function(l) { return l.tag; }).length + (rd.run ? 1 : 0) + (rd.cardio || []).filter(function(c) { return c.nm; }).length; }
 function storyChip(rd) { var n = storyWins(rd); return n ? n + (n === 1 ? ' WIN TODAY' : ' WINS TODAY') : 'DONE'; }
 function storyRows(rd) {
   var R = rd.lifts.map(function(l) { return { n: l.name, v: rdSetTxt(l.best), tag: l.tag }; });
   if (rd.run) R.push({ n: 'Run', v: fmtDist(rd.run.miles) + (rd.run.secs ? ', ' + Math.round(rd.run.secs / 60) + ' min, ' + fmtPace(rd.run.secs, rd.run.miles).replace(/ per mi$/, ' per mile') : '') });
-  (rd.cardio || []).forEach(function(c) { R.push({ n: cardioName(c.a), v: c.m + ' min' }); });
+  (rd.cardio || []).forEach(function(c) { R.push({ n: cardioLabel(c), v: c.m + ' min' }); });
   return R;
 }
 //  One dot per planned workout of the card's plan week, filled when done; a ring per logged rest day.
@@ -23523,13 +23526,18 @@ function cleanCardio(v) {
     out.push({ id: id, d: c.d, a: CARDIO_ACTS.some(function(x) { return x[0] === c.a; }) ? c.a : 'other', m: m,
       mi: isFinite(mi) && mi > 0 && mi <= 500 ? Math.round(mi * 100) / 100 : 0, eff: eff >= 1 && eff <= 10 ? eff : 0,
       note: typeof c.note === 'string' ? c.note.slice(0, 300) : '' });
+    //  8.92: an Other session carries its name. Entries without one stay exactly as they were.
+    var nm = typeof c.nm === 'string' ? c.nm.replace(/[<>]/g, '').trim().slice(0, 40) : '';
+    if (nm) out[out.length - 1].nm = nm;
   });
   return out;
 }
 function getCardio() { if (!cardioLog) { try { cardioLog = cleanCardio(JSON.parse(localStorage.getItem(CARDIO_KEY))); } catch(e) { cardioLog = []; } } return cardioLog; }
 function persistCardio() { try { localStorage.setItem(CARDIO_KEY, JSON.stringify({ v: 1, list: getCardio() })); } catch(e) {} }
 function cardioOn(k) { return getCardio().filter(function(c) { return c.d === k; }); }
-function cardioTxt(c) { return cardioName(c.a) + ' ' + c.m + ' min' + (c.mi > 0 ? ', ' + fmtDist(c.mi) : ''); }
+//  8.92: an Other session (one with a name) reads by its name and counts as a win.
+function cardioLabel(c) { return c.nm || cardioName(c.a); }
+function cardioTxt(c) { return cardioLabel(c) + ' ' + c.m + ' min' + (c.mi > 0 ? ', ' + fmtDist(c.mi) : ''); }
 function dayIsRest(id) { return !id || id === 'rest' || !!(SPLIT_DAYS[id] && SPLIT_DAYS[id].rest); }
 function liftSetsOn(k) {
   var n = 0;
@@ -23548,7 +23556,8 @@ function restLogHTML(k) {
   h += '<div class="rest-log" role="group" aria-label="Log on this day">'
     + '<button type="button" class="rest-log-lift" aria-expanded="' + (_restPickK === k) + '" onclick="restLiftMenu(\'' + k + '\')">Log a lift</button>'
     + '<button type="button" class="rest-log-run" onclick="openRunLog(\'easy\', \'' + k + '\')"' + (runningEnabled ? '' : ' hidden') + '>Log a run</button>'
-    + '<button type="button" class="rest-log-cardio" onclick="openCardio(\'' + k + '\')">Log cardio</button></div>';
+    + '<button type="button" class="rest-log-cardio" onclick="openCardio(\'' + k + '\')">Log cardio</button>'
+    + '<button type="button" class="rest-log-session" onclick="openSession(\'' + k + '\')">Log a session</button></div>';
   if (_restPickK === k) {
     var ids = []; try { ids = splitDayIds().filter(function(id) { return !dayIsRest(id); }); } catch(e) {}
     var wk = splitWeekOf(currentTrainWeek), nm = function(id) { return dayWorkoutName(id); };
@@ -23593,10 +23602,16 @@ function runShareHTML(k, cls) {
   return '<button type="button" class="' + (cls || 'today-secondary') + ' run-roundup" onclick="restRoundup(\'' + k + '\')">Roundup and share</button>';
 }
 //  The cardio sheet.
-var _cdEdit = null, _cdAct = 'bike', _cdUndo = null;
-function openCardio(k, id) {
+var _cdEdit = null, _cdAct = 'bike', _cdUndo = null, _cdSess = false;
+//  8.92: an Other session, such as yoga, Pilates, a walk or a class: a name, minutes and optional effort.
+function openSession(k) { openCardio(k, null, 'session'); }
+function openCardio(k, id, kind) {
   var c = id ? getCardio().filter(function(x) { return x.id === id; })[0] : null;
   _cdEdit = c ? c.id : null;
+  _cdSess = c ? !!c.nm : kind === 'session';
+  var show = function(i, on) { var e = document.getElementById(i); if (e) e.style.display = on ? '' : 'none'; };
+  show('cdNameF', _cdSess); show('cdActs', !_cdSess); show('cdDistF', !_cdSess);
+  var nf = document.getElementById('cdName'); if (nf) nf.value = c && c.nm ? c.nm : '';
   k = c ? c.d : (k && parseDateKey(k) && k <= todayKey() ? k : todayKey());
   _cdAct = c ? c.a : 'bike';
   var sel = document.getElementById('cdDate'); if (sel) sel.innerHTML = dayPickOptionsHTML(k, function(d) { var n = cardioOn(d).length; return n ? ', ' + n + ' cardio logged' : ''; });
@@ -23604,12 +23619,12 @@ function openCardio(k, id) {
   set('cdMin', c ? String(c.m) : ''); set('cdDist', c && c.mi ? String(Math.round(unitDist(c.mi) * 100) / 100) : ''); set('cdNote', c ? c.note : '');
   var ef = document.getElementById('cdEff'); if (ef) ef.innerHTML = '<option value="">None</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n) { return '<option value="' + n + '"' + (c && c.eff === n ? ' selected' : '') + '>' + n + '</option>'; }).join('');
   var dl = document.getElementById('cdDistL'); if (dl) dl.textContent = 'Distance in ' + runUnits + ', optional';
-  var t = document.getElementById('cardioTitle'); if (t) t.textContent = c ? 'Edit cardio' : 'Log cardio';
-  var del = document.getElementById('cdDel'); if (del) del.hidden = !c;
+  var t = document.getElementById('cardioTitle'); if (t) t.textContent = _cdSess ? (c ? 'Edit session' : 'Log a session') : c ? 'Edit cardio' : 'Log cardio';
+  var del = document.getElementById('cdDel'); if (del) { del.hidden = !c; del.textContent = _cdSess ? 'Delete this session' : 'Delete this cardio'; }
   var msg = document.getElementById('cdMsg'); if (msg) msg.textContent = '';
   cardioActs();
   var m = document.getElementById('cardioSheet'); if (m) m.style.display = 'flex';
-  var f = document.getElementById('cdMin'); if (f) f.focus();
+  var f = document.getElementById(_cdSess ? 'cdName' : 'cdMin'); if (f) f.focus();
 }
 function cardioActs() {
   var h = document.getElementById('cdActs'); if (!h) return;
@@ -23623,11 +23638,14 @@ function saveCardio() {
   if (!parseDateKey(k) || k > todayKey()) return say('Pick a day up to today.');
   if (!/^\d+$/.test(m) || !(+m > 0)) return say(m === '' ? 'Add how many minutes.' : 'Minutes needs to be a whole number above zero.');
   if (+m > 1440) return say('That is over 24 hours. Check the minutes.');
+  var nm = _cdSess ? v('cdName').replace(/[<>]/g, '').trim().slice(0, 40) : '';
+  if (_cdSess && !nm) return say('Add a name, like yoga or a class.');
   var mi = 0;
-  if (dist !== '') { var dn = Number(dist); if (!(dn > 0)) return say('Distance needs to be a number above zero, or left empty.'); mi = runUnits === 'km' ? dn / KM_PER_MI : dn; if (mi > 500) return say('That distance looks too long. Check it.'); }
+  if (dist !== '' && !_cdSess) { var dn = Number(dist); if (!(dn > 0)) return say('Distance needs to be a number above zero, or left empty.'); mi = runUnits === 'km' ? dn / KM_PER_MI : dn; if (mi > 500) return say('That distance looks too long. Check it.'); }
   var list = getCardio(), c = _cdEdit ? list.filter(function(x) { return x.id === _cdEdit; })[0] : null;
   if (!c) { c = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36) }; list.push(c); }
-  c.d = k; c.a = _cdAct; c.m = +m; c.mi = Math.round(mi * 100) / 100; c.eff = eff >= 1 && eff <= 10 ? eff : 0; c.note = v('cdNote').slice(0, 300);
+  c.d = k; c.a = _cdSess ? 'other' : _cdAct; c.m = +m; c.mi = Math.round(mi * 100) / 100; c.eff = eff >= 1 && eff <= 10 ? eff : 0; c.note = v('cdNote').slice(0, 300);
+  if (nm) c.nm = nm; else delete c.nm;
   persistCardio(); closeCardio(); restRefresh();
   var sv = document.getElementById('runSaved'); if (sv && document.body.dataset.tab === 'running') sv.textContent = 'Saved. ' + cardioTxt(c) + '.';
 }
