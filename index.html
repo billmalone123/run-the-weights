@@ -4040,6 +4040,9 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .bb-offer-h { margin: 0 0 6px; font-size: var(--fs-4, 18px); }
 .bb-offer p { margin: 0 0 10px; font-size: var(--fs-2); line-height: 1.4; }
 .bb-offer-b { display: flex; gap: 12px; align-items: center; }
+/* 8.92: Log a session, under the run log on the Run tab. */
+.run-session-wrap:empty { display: none; }
+.run-session-wrap { margin: 8px 0 0; }
 .pa-hold-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
 .pa-hold-g { font-size: 15px; color: var(--s834-muted); }
 .pa-hold-go { min-height: 44px; min-width: 96px; border: 2px solid var(--ink); border-radius: 14px; background: transparent; color: var(--ink); font-weight: 700; font-size: 17px; cursor: pointer; touch-action: manipulation; }
@@ -5227,6 +5230,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     <div class="run-units" role="group" aria-label="Units" id="runUnits"></div>
   </div>
   <div class="today-card" id="runTodayCard"></div>
+  <div class="run-session-wrap" id="runSessionWrap"></div>
   <div class="rb-sum" id="runBaseSum" hidden></div>
   <div class="run-saved" id="runSaved" role="status" aria-live="polite"></div>
   <div class="today-label">Weekly distance</div>
@@ -18615,8 +18619,9 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         card.innerHTML = '<button type="button" class="today-start run-log-big" onclick="openRunLog()">Log a run</button>';
       }
       //  8.92: an Other session sits next to the run log.
-      if (lk <= todayKey()) card.innerHTML += '<button type="button" class="today-secondary run-session" onclick="openSession(\'' + lk + '\')">Log a session</button>';
     }
+    var sw = document.getElementById('runSessionWrap');
+    if (sw) sw.innerHTML = lk <= todayKey() ? '<button type="button" class="today-secondary run-session" onclick="openSession(\'' + lk + '\')">Log a session</button>' : '';
     renderRunBaseSum();
     if (document.body.dataset.tab === 'today' && typeof renderTodayB === 'function') { try { renderTodayB(); } catch(e) {} }
     //  Weekly distance and Recent runs follow the week shown on the strip.

@@ -71,9 +71,9 @@ with sync_playwright() as p:
     check('the edit is saved', [x['m'] for x in pg.evaluate(CARDIO) if x.get('nm') == 'Yoga'] == [50])
     # ---------- a past day, from the Run tab ----------
     pg.evaluate("goTab('running')"); pg.wait_for_timeout(500)
-    check('the Run tab offers Log a session under the run log', pg.is_visible('#runTodayCard .run-session'))
+    check('the Run tab offers Log a session under the run log', pg.is_visible('#runSessionWrap .run-session'))
     w0 = wins(pg, TUE); pg.evaluate(CLOSE)
-    pg.click('#runTodayCard .run-session'); pg.wait_for_timeout(200)
+    pg.click('#runSessionWrap .run-session'); pg.wait_for_timeout(200)
     pg.select_option('#cdDate', TUE); pg.fill('#cdName', 'Pilates'); pg.fill('#cdMin', '30'); pg.click('#cdSave'); pg.wait_for_timeout(300)
     check('the past day entry lands on that day', [x['d'] for x in pg.evaluate(CARDIO) if x.get('nm') == 'Pilates'] == [TUE])
     w1 = wins(pg, TUE)
