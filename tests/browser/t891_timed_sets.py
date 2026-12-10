@@ -32,6 +32,7 @@ with sync_playwright() as p:
     # ---------- catalog ----------
     lts = pg.evaluate("['Plank','Side Plank','Hollow Hold','Dead Hang','Copenhagen Plank','Wall Sit','Weighted Plank'].map(n=>logTypeOfName(n))")
     check('the hold lifts are Time lifts', lts == ['timed'] * 7, lts)
+    check('ids stay unique and the old plank id is still Weighted Plank', pg.evaluate("(function(){var s={};return EXERCISES.every(function(e){if(s[e.id])return false;s[e.id]=1;return true;})&&EXERCISES.filter(function(e){return e.id==='plank';})[0].name==='Weighted Plank';})()"))
     check('Plank, Dead Hang and Hollow Hold are found by search', pg.evaluate("liftSearch('plank')[0]") == 'Plank' and pg.evaluate("liftSearch('dead hang')[0]") == 'Dead Hang' and pg.evaluate("liftSearch('hollow')[0]") == 'Hollow Hold')
     rl = pg.evaluate("['Barbell Squat','Pull Ups','Ab Wheel Rollout','Hanging Leg Raise','Farmer Carry'].map(n=>logTypeOfName(n))")
     check('reps lifts are not Time lifts', 'timed' not in rl, rl)
