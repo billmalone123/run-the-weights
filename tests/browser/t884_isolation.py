@@ -22,6 +22,10 @@ def run(b, name, seed):
     tabs = {}
     for t in ['today', 'training', 'running', 'calendar']:
         pg.evaluate("t=>{try{goTab(t)}catch(e){}scrollTo(0,0)}", t); pg.wait_for_timeout(400); tabs[t] = text(pg, 'body')
+        # 8.92 (other-session-log, asked for): the rest day card gains one button, Log a session, after Log cardio.
+        # The queue item allows exactly this new entry for existing users, so only that one line is taken out
+        # before the compare with the 8.81 baseline; anything else new still fails.
+        tabs[t] = tabs[t].replace('\nLog cardio\nLog a session\n', '\nLog cardio\n', 1)
     pg.evaluate("openSettingsModal()"); pg.wait_for_timeout(400)
     settings = text(pg, '#settingsModal')
     acct_shown = pg.evaluate("['acctPanel','countLine','labsPanel'].some(i=>{const e=document.getElementById(i);return !!e&&!e.hidden&&e.getClientRects().length>0})")
