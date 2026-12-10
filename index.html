@@ -4611,6 +4611,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         <button type="button" class="run-toggle-btn" id="onbFlowCardioYes" onclick="onbFlowSetCardio(true)">Yes</button>
         <button type="button" class="run-toggle-btn" id="onbFlowCardioNo" onclick="onbFlowSetCardio(false)">No</button>
       </div>
+      <div id="onbRunGoalWrap" style="display:none">
+        <div class="run-field-label" style="margin-top:18px;"><span id="onbRunGoalQ">What do you want from running?</span></div>
+        <div class="liftdays-group goal-mode-group" id="onbRunGoalPills" role="radiogroup" aria-labelledby="onbRunGoalQ"></div>
+        <div id="onbRunGoalMore"></div>
+      </div>
       <div class="run-field-label" style="margin-top:18px;"><span>What do you want most?</span></div>
       <div class="liftdays-group goal-mode-group" id="onbFlowGoalPills"></div>
       <div class="run-field-label" style="margin-top:18px;"><span id="onbStyleQ">How do you want to train?</span></div>
@@ -5921,7 +5926,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.87</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.88</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6767,8 +6772,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  so people who were never asked see Settings exactly as before. Their chips stay where they were.
   const EQUIP_ASKED_KEY = 'monk_equip_asked_v1';
   var equipAsked = false;
+  //  8.88: set when setup builds a new plan. Only then does an EZ bar lift start at the empty EZ bar instead of 45 lbs.
+  const EZ_START_KEY = 'monk_ez_start_v1';
+  var ezStart = false;
   function loadSessionPrefs() {
     try { equipAsked = localStorage.getItem(EQUIP_ASKED_KEY) === '1'; } catch(e) { equipAsked = false; }
+    try { ezStart = localStorage.getItem(EZ_START_KEY) === '1'; } catch(e) { ezStart = false; }
     try { var k = JSON.parse(localStorage.getItem(EQUIP_KEPT_KEY)); equipKept = Array.isArray(k) ? k.filter(function(x) { return typeof x === 'string'; }) : []; } catch(e) { equipKept = []; }
     try { var n = parseInt(localStorage.getItem(SESSION_SIZE_KEY), 10); sessionSize = SESSION_SIZES.indexOf(n) !== -1 ? n : null; } catch(e) { sessionSize = null; }
     try { var b = parseInt(localStorage.getItem(SESSION_BUDGET_KEY), 10); sessionBudget = SESSION_BUDGETS.indexOf(b) !== -1 ? b : null; } catch(e) { sessionBudget = null; }
@@ -6784,6 +6793,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       localStorage.setItem(EQUIP_OWNED_KEY, JSON.stringify(equipOwned));
       if (equipKept.length) localStorage.setItem(EQUIP_KEPT_KEY, JSON.stringify(equipKept)); else localStorage.removeItem(EQUIP_KEPT_KEY);
       if (equipAsked) localStorage.setItem(EQUIP_ASKED_KEY, '1'); else localStorage.removeItem(EQUIP_ASKED_KEY);
+      if (ezStart) localStorage.setItem(EZ_START_KEY, '1'); else localStorage.removeItem(EZ_START_KEY);
     } catch(e) {}
     idbSet('sessionPrefs', { size: sessionSize, budget: sessionBudget, equip: equipOwned });
   }
@@ -8831,12 +8841,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     { id:"leg-curl", day:"legs", muscle:"hamstrings", pattern:"hinge", kind:"isolation", name:"Leg Curl Machine", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen because hamstrings strain easily when loaded heavy in isolation.", increment:10, maxKey:"squat", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Curl through full ROM, pause at peak contraction, lower with a 2 second eccentric. The eccentric is where hamstring strength is built and where hamstring injuries are prevented. Keep hips flat on the pad, if they're rising, you've overloaded it. Feet slightly turned in shifts emphasis to the outer bicep femoris. The machine removes lower back from the equation entirely." },
     { id:"seated-calf", day:"legs", muscle:"calves", pattern:"squat", kind:"isolation", name:"Seated Calf Raise Machine", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because seated targets the soleus, which is almost entirely slow twitch.", increment:10, maxKey:"squat", maxPct:0.35, rest:"45 sec", time:"~6 min", note:"The seated position bends the knee, shifting all the load to the soleus, the wide flat muscle underneath that gives the lower leg its shape. Full range, heel all the way down into a deep stretch, all the way up at the top. 15 to 20 reps is the right zone for this muscle type. Short rest is fine; calves recover quickly." },
     { id:"ab-wheel", day:"legs", muscle:"core", pattern:"core", kind:"isolation", name:"Ab Wheel Rollout", tag:"isolation", repRange:[8,12], repWhy:"Eight to twelve: it is already bodyweight, and your form breaks before your abs do.", increment:5, rest:"60 sec", time:"~6 min", note:"Roll out to where your body is parallel or near parallel to the floor, maintaining a completely neutral spine. The moment your lower back arches, you've gone too far. Start from your knees until you can control the full range. This builds the same core bracing pattern used in heavy squats, rigidity under axial load. Finish legs day with this and your core is locked in for the rest of the week." },
-    { id:"incline-bb-bench", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight, like flat bench: a strength lift you progress by adding weight.", increment:5, maxKey:"bench", maxPct:0.64, rest:"3 to 4 min", time:"~18 min", note:"The incline targets the upper chest, the most visible part from the front. Bar touches your upper chest, shoulder blades retracted and depressed throughout. This is your second primary compound of the week, track it and add load over time. Upper chest development separates a built chest from a flat one." },
+    { id:"incline-bb-bench", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Incline Barbell Bench Press", tag:"primary", repRange:[5,8], repWhy:"Five to eight, like flat bench: a strength lift you progress by adding weight.", increment:5, maxKey:"bench", maxPct:0.64, rest:"3 to 4 min", time:"~18 min", note:"The incline targets the upper chest and the front of the shoulders. Bar touches your upper chest, shoulder blades retracted and depressed throughout. This is your second primary compound of the week, track it and add load over time. The angle loads the top of the chest, which flat pressing works less, so the two together train the whole chest." },
     { id:"machine-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Machine Row", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve lets you pull hard and pause at the squeeze before grip quits.", increment:5, maxKey:"bench", maxPct:0.6, rest:"90 sec", time:"~9 min", note:"Guided machine eliminates lower back involvement so your back does all the work. Pull to mid chest, squeeze for 1 second at full contraction. Focus on driving the elbows back, not just pulling with your hands. The machine lets you safely push the last reps harder than free weights." },
     { id:"machine-chest-press", day:"chest-b", muscle:"chest", pattern:"push", kind:"compound", name:"Machine Chest Press", tag:"secondary", repRange:[10,12], repWhy:"Ten to twelve gives the pec volume on a path that never threatens your shoulder.", increment:5, maxKey:"bench", maxPct:0.55, rest:"2 min", time:"~10 min", note:"Flat machine press after incline barbell work targets the mid chest from a different angle. Set the seat so handles start at mid chest. Press through full range, don't stop short. The machine lets you grind the last reps safely. Squeeze the pecs hard at peak contraction, not just move the handles." },
     { id:"sa-cable-row", day:"chest-b", muscle:"upper-back", pattern:"pull", kind:"compound", name:"Single Arm Cable Row", tag:"secondary", repRange:[12,12], repWhy:"Twelve per side, since one arm at a time doubles the sets at half the load.", increment:5, maxKey:"bench", maxPct:0.3, repsSuffix:"/side", rest:"90 sec", time:"~9 min", note:"Single arm forces your core to resist rotation, abs work without a single crunch. Pull to your hip with elbow tucked tight, allow full stretch at the front. Your weaker side gets the same volume as the stronger side. Bilateral rows let the dominant side compensate; single arm doesn't. Fix the imbalance here." },
     { id:"low-high-fly", day:"chest-b", muscle:"chest", pattern:"push", kind:"isolation", name:"Low to High Cable Fly", tag:"isolation", repRange:[12,15], repWhy:"Twelve to fifteen keeps tension on the upper pec instead of turning into a press.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cables set at the low position. Arc upward and together, this hits upper chest fibers the flat pec dec misses. Slight forward lean at the hips. Control the return completely. Cables provide constant tension through the full arc unlike dumbbells which go slack at the top of the movement." },
-    { id:"straight-arm-pd", day:"chest-b", muscle:"lats", pattern:"pull", kind:"isolation", name:"Straight Arm Pulldown", tag:"isolation", repRange:[15,15], repWhy:"Fifteen reps, because a straight arm lever is long enough that light is the only option.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cable high, slight forward lean at hips, arms nearly straight. Pull the bar down to your thighs by engaging your lats, not by bending your elbows. Pure lat isolation with zero bicep involvement. This builds the V taper that makes your waist look smaller. Light weight, full range, feel every rep." },
+    { id:"straight-arm-pd", day:"chest-b", muscle:"lats", pattern:"pull", kind:"isolation", name:"Straight Arm Pulldown", tag:"isolation", repRange:[15,15], repWhy:"Fifteen reps, because a straight arm lever is long enough that light is the only option.", increment:5, maxKey:"bench", maxPct:0.3, rest:"60 sec", time:"~7 min", note:"Cable high, slight forward lean at hips, arms nearly straight. Pull the bar down to your thighs by engaging your lats, not by bending your elbows. Pure lat isolation with zero bicep involvement. It trains the lats, the muscles that pull your arms down and back, through their full range. Light weight, full range, feel every rep." },
     { id:"rear-delt-fly", day:"chest-b", muscle:"rear-delts", pattern:"pull", kind:"isolation", name:"Rear Delt Machine Fly", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because rear delts are small, stubborn, and only respond to volume.", increment:5, maxKey:"bench", maxPct:0.15, rest:"60 sec", time:"~7 min", note:"Set the seat so handles are at shoulder level. Arms nearly straight throughout, the moment you bend your elbows you shift load to your back. Squeeze at the back, control the return. Rear delts are chronically undertrained. This builds the 3D shoulder look and protects the rotator cuff from the pressing volume you're doing twice a week." },
     { id:"arnold-press", day:"arms-b", muscle:"delts", pattern:"push", kind:"compound", name:"Dumbbell Arnold Press", tag:"primary", repRange:[8,10], repWhy:"Eight to ten, since the rotation adds time under tension a straight press does not.", increment:5, maxKey:"ohp", maxPct:0.48, rest:"2 min", time:"~12 min", note:"Start with palms facing you at shoulder height, rotate outward as you press overhead. This rotation recruits all three deltoid heads in a single movement, front, medial, and rear. Far more complete than a standard DB press. Control the rotation both up and down. Arnold popularized this for a reason, the shoulder development from the rotational path is unique and will show at every angle." },
     { id:"cable-lat-raise", day:"arms-b", muscle:"side-delts", pattern:"push", kind:"isolation", name:"Cable Lateral Raise (single arm)", tag:"isolation", repRange:[15,20], repWhy:"Fifteen to twenty because constant cable tension makes light weight feel heavy by rep twelve.", increment:5, maxKey:"ohp", maxPct:0.17, repsSuffix:"/side", rest:"60 sec", time:"~8 min", note:"Cable provides constant tension at the bottom of the arc, the exact position where dumbbells are weakest. Pull from low across your body, lead with your elbow to shoulder height. The cable keeps resistance through full ROM, making this more effective per rep than DB laterals. Single arm means no compensating. Do your weaker side first." },
@@ -10225,6 +10235,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  Machines and cables vary too much to guess.
   function starterWeight(ex) {
     var eq = nameEquip(activeVariant(ex));
+    if (eq === 'barbell' && ezStart && /\bez[\s-]?bar\b/i.test(activeVariant(ex))) return { w: 20, text: 'Start with the empty EZ bar, ' + wTxt(20) + '.' };
     if (eq === 'barbell') return { w: 45, text: 'Start with the empty bar, ' + wTxt(45) + '.' };
     if (eq === 'dumbbell') return { w: 10, text: 'Start light, ' + wTxt(10) + ' each hand.' };
     return null;
@@ -13140,6 +13151,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (!el) return;
     _onbFlowGoalMode = goalMode;
     _onbFlowCardio = null;
+    _onbRunGoal = 'track'; _onbShapeNow = 0; _onbShapeDays = 3; _onbRaceMiles = '0-10'; _onbRaceDate = ''; _onbRaceDist = 'half';
     _onbGoalId = 'stronger'; _onbSex = null;
     renderOnbFlowGoalPills();
     renderOnbFlowLiftDaysPills(4);
@@ -13266,6 +13278,63 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var wrap = document.getElementById('onbFlowStravaWrap');
     //  Strava only when it can actually connect; no dead button, no promises.
     if (wrap) wrap.style.display = (_onbFlowCardio === true && STRAVA_CLIENT_ID) ? '' : 'none';
+    renderOnbRunGoal();
+  }
+  //  8.88: after Yes, what running is for. Just track my runs is what Yes did before and stores nothing more.
+  //  Just getting in shape asks the Run tab's two questions; Train for a race asks the old wizard's race questions.
+  var _onbRunGoal = 'track', _onbShapeNow = 0, _onbShapeDays = 3, _onbRaceMiles = '0-10', _onbRaceDate = '', _onbRaceDist = 'half';
+  var ONB_RUN_GOALS = [['shape', 'Just getting in shape'], ['race', 'Train for a race'], ['track', 'Just track my runs']];
+  function onbPills(list, cur, fn) {
+    return list.map(function(o) { var on = o[0] === cur, arg = typeof o[0] === 'string' ? '\'' + o[0] + '\'' : String(o[0]);
+      return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" onclick="' + fn + '(' + arg + ')">' + o[1] + '</button>'; }).join('');
+  }
+  function onbRunSet(k, v) {
+    if (k === 'goal') _onbRunGoal = v; else if (k === 'now') _onbShapeNow = v; else if (k === 'days') _onbShapeDays = v;
+    else if (k === 'miles') _onbRaceMiles = v; else if (k === 'dist') _onbRaceDist = v; else if (k === 'date') { _onbRaceDate = String(v || ''); onbRaceHint(); return; }
+    renderOnbRunGoal();
+  }
+  function onbRaceHint() { var h = document.getElementById('onbFlowRaceHint'); if (h) h.textContent = _onbRaceDate && !onbDateOK(_onbRaceDate) ? 'Pick today or a later date.' : ''; }
+  function renderOnbRunGoal() {
+    var wrap = document.getElementById('onbRunGoalWrap'), pills = document.getElementById('onbRunGoalPills'), more = document.getElementById('onbRunGoalMore');
+    if (wrap) wrap.style.display = _onbFlowCardio === true ? '' : 'none';
+    if (pills) pills.innerHTML = onbPills(ONB_RUN_GOALS, _onbRunGoal, 'onbRunSet.bind(null,\'goal\')');
+    if (!more) return;
+    var h = '';
+    if (_onbRunGoal === 'shape') {
+      h = '<div class="run-field-label" style="margin-top:14px;"><span>What can you run right now without stopping?</span></div>'
+        + '<div class="liftdays-group">' + onbPills(SHAPE_NOW.map(function(x) { return [x[0], x[1]]; }), _onbShapeNow, 'onbRunSet.bind(null,\'now\')') + '</div>'
+        + '<div class="run-field-label" style="margin-top:14px;"><span>Days a week</span></div>'
+        + '<div class="liftdays-group">' + onbPills([[2, '2'], [3, '3'], [4, '4'], [5, '5']], _onbShapeDays, 'onbRunSet.bind(null,\'days\')') + '</div>';
+    } else if (_onbRunGoal === 'race') {
+      var dv = /^\d{4}-\d{2}-\d{2}$/.test(_onbRaceDate) ? _onbRaceDate : '';
+      h = '<div class="run-field-label" style="margin-top:14px;"><span>Roughly how many miles a week are you running right now?</span></div>'
+        + '<div class="liftdays-group">' + onbPills(Object.keys(ONB_MILEAGE).map(function(k) { return [k, ONB_MILEAGE_LABELS[k]]; }), _onbRaceMiles, 'onbRunSet.bind(null,\'miles\')') + '</div>'
+        + '<div class="run-field-label" style="margin-top:14px;"><span>Race Date</span></div>'
+        + '<input class="run-input" type="date" id="onbFlowRaceDate" min="' + todayKey() + '" value="' + dv + '" onchange="onbRunSet(\'date\', this.value)" oninput="onbRunSet(\'date\', this.value)">'
+        + '<div class="onb-q-hint" id="onbFlowRaceHint"></div>'
+        + '<div class="run-field-label" style="margin-top:14px;"><span>What distance are you racing?</span></div>'
+        + '<div class="liftdays-group">' + onbPills(Object.keys(ONB_DIST_LABELS).map(function(k) { return [k, ONB_DIST_LABELS[k]]; }), _onbRaceDist, 'onbRunSet.bind(null,\'dist\')') + '</div>';
+    }
+    more.innerHTML = h;
+    onbRaceHint();
+  }
+  //  Writes the running goal through the Run tab's own paths. Track (the default) writes nothing.
+  function onbFlowApplyRunGoal() {
+    if (_onbFlowCardio !== true) return;
+    if (_onbRunGoal === 'shape') {
+      runPlan.distance = 'shape'; runPlan.raceDate = ''; runPlan.current = _onbShapeNow; runPlan.daysPerWeek = _onbShapeDays;
+      var ds = document.getElementById('run-distance'); if (ds) ds.value = 'shape';
+      onShapeInput();
+    } else if (_onbRunGoal === 'race' && onbDateOK(_onbRaceDate) && ONB_DIST_LABELS[_onbRaceDist]) {
+      //  The same field writes and parse path as the old wizard's finish.
+      var current = ONB_MILEAGE[_onbRaceMiles] || ONB_MILEAGE['0-10'];
+      var field = function(id, v) { var e = document.getElementById(id); if (e) e.value = v; };
+      field('run-current', current); field('run-race-date', _onbRaceDate); field('run-distance', _onbRaceDist);
+      field('run-peak', Math.min(80, Math.max(suggestedPeak(runPlan.level, _onbRaceDist), current)));
+      onRunInput();
+      runPlan.mileageBand = _onbRaceMiles; runPlan.liftDays = liftDaysPerWeek;
+      persistRunPlan(); initRunPlan(); applyTaperAutoEnable();
+    }
   }
   function onbFlowSetCardio(v) { _onbFlowCardio = v; renderOnbFlowCardioToggle(); renderOnbFlowGoalPills(); }
   //  Everything on this screen is optional and nothing here is written until
@@ -13297,6 +13366,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (_onbExp) liftExperience = _onbExp;
     if (_onbLen) usualMinutes = _onbLen;
     if (_onbEquip) { equipAsked = true; equipOwned = equipPresetEquip(_onbEquip); fitPlanToEquipment(); }
+    ezStart = true; try { localStorage.setItem(EZ_START_KEY, '1'); } catch(e) {}
+    try { onbFlowApplyRunGoal(); } catch(e) {}
     persistSessionShape(); invalidateBuild();
     renderDaySections(); renderAllRowStates();
     applyGoalModeRecommendation();        // exact Prompt 2 math; a safe no-op with no bodyweight
@@ -14023,7 +14094,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       foodLogs: foodLogs, foodTargets: foodTargets, bodyweight: bodyweight, goalMode: goalMode, workoutNotes: workoutNotes,
       trainStyle: trainStyle, ownPlan: ownPlan, liftNotes: liftNotes, tipsSeen: { v: 1, seen: loadTipsSeen() }, quickLogSession: readSavedQs(), runNotes: { v: 1, notes: getRunNotes() },
       hiddenEx: hiddenEx,
-      sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned, kept: equipKept, asked: equipAsked },
+      sessionPrefs: { size: sessionSize, budget: sessionBudget, equip: equipOwned, kept: equipKept, asked: equipAsked, ez: ezStart },
       bwBand: bwBand, weekMoves: weekMoves, shortDays: shortDays, weekAnchor: pickedWeek(), sessionTimes: (typeof finTimes === 'object' ? finTimes : {}), profile: userProfile, favEx: favEx, logTypes: { v: 1, t: logTypes }, cardio: { v: 1, list: getCardio() }, feel: { v: 1, m: feelAll() },
       sessionShape: { timeBoxes: timeBoxes, usualMinutes: usualMinutes, liftExperience: liftExperience, dropLogs: dropLogs, sessionSets: sessionSets },
       restDays: { done: restDone, goingOut: goingOutDays },
@@ -14205,6 +14276,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           if (Array.isArray(sp.equip)) equipOwned = sp.equip.filter(function(x) { return EQUIP_ALL.indexOf(x) !== -1; });
           if (Array.isArray(sp.kept)) equipKept = sp.kept.filter(function(x) { return typeof x === 'string'; });
           if (typeof sp.asked === 'boolean') equipAsked = sp.asked;
+          ezStart = sp.ez === true;
           persistSessionPrefs(); invalidateBuild();
         }
         if (Array.isArray(data.hiddenEx)) {
