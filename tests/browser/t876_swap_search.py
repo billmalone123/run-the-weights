@@ -27,7 +27,8 @@ with sync_playwright() as p:
         check('%d: typing filters to matching lifts only' % W, n and all('incline' in x.lower() for x in n), n)
         check('%d: the usual list steps aside while searching' % W, not vis(pg, '#swapSheetTop') and not vis(pg, '#swapSeeAll'))
         pg.fill('#swapFind', ''); pg.wait_for_timeout(150)
-        check('%d: clearing brings the list back' % W, vis(pg, '#swapSeeAll') and not vis(pg, '#swapFindRes'))
+        # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
+        check('%d: clearing brings the list back, with only Create your own lift above it' % W, vis(pg, '#swapSeeAll') and pg.inner_text('#swapFindRes') == 'Create your own lift')
         pg.fill('#swapFind', 'incline'); pg.wait_for_timeout(150)
         pick = pg.evaluate(NAMES)[0]
         pg.click('#swapFindRes .swap-row:not([disabled])'); pg.wait_for_timeout(200)
@@ -36,7 +37,7 @@ with sync_playwright() as p:
         check('%d: typed markup shows as text' % W, pg.evaluate("!document.querySelector('#swapFindRes b')") and '<b>x</b>' in pg.inner_text('#swapFindAdd'))
         own = 'Landmine Press %d' % W
         pg.fill('#swapFind', own); pg.wait_for_timeout(150)
-        check('%d: a new name with no match offers to add it (8.81 wording)' % W, pg.inner_text('#swapFindAdd') == 'No match. Add it as your own lift')
+        check('%d: a new name with no match offers to add it (8.89 wording)' % W, pg.inner_text('#swapFindAdd') == 'Add "%s" as your own lift' % own)
         check('%d: and it is the first row' % W, pg.evaluate("document.querySelector('#swapFindRes').firstElementChild.id") == 'swapFindAdd')
         pg.click('#swapFindAdd'); pg.wait_for_timeout(400)
         check('%d: adding closes the sheet and renames the lift' % W, not vis(pg, '#swapSheet .swap-sheet') and pg.evaluate("(id)=>activeVariant(EX_BY_ID[id])", ex) == own)

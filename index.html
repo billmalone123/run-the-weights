@@ -5926,7 +5926,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.88</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.89</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -9237,8 +9237,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  8 weeks, then most used as a swap, then the usual order (most popular first).
   function personalOrder(names) {
     var logged = recentLoggedCounts(), used = loadSwapUsage();
-    return names.map(function(n, i) { return { n: n, i: i, f: isFavName(n) ? 1 : 0, l: logged[normName(n)] || 0, u: used[n] || 0 }; })
-      .sort(function(a, b) { return b.f - a.f || b.l - a.l || b.u - a.u || a.i - b.i; })
+    //  8.89: your own saved lifts rank with your usual lifts, after favorites, logs and swaps.
+    var own = {}; (cxLib || []).forEach(function(r) { if (!r.del) own[normName(r.name)] = 1; });
+    return names.map(function(n, i) { return { n: n, i: i, f: isFavName(n) ? 1 : 0, l: logged[normName(n)] || 0, u: used[n] || 0, o: own[normName(n)] || 0 }; })
+      .sort(function(a, b) { return b.f - a.f || b.l - a.l || b.u - a.u || b.o - a.o || a.i - b.i; })
       .map(function(x) { return x.n; });
   }
   function hasSwapHistory(names) {
@@ -9296,7 +9298,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     popSort(same.map(function(o) { return o.name; })).forEach(function(n) { add(rest, n); });
     allCustomRecs().forEach(function(rec) { if ((rec.group || MUSCLE_GROUP[rec.muscle]) === g) add(rest, rec.name); });
     var logged = recentLoggedCounts(), used = loadSwapUsage();
-    var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0; };
+    var isUp = function(n) { return isFavName(n) || logged[normName(n)] > 0 || used[n] > 0 || !!cxFind(n); };
     var all = alts.concat(rest), up = personalOrder(all.filter(isUp));
     return { top: preferCanDo(up.concat(alts.filter(function(n) { return !isUp(n); }))), more: preferCanDo(rest.filter(function(n) { return !isUp(n); })) };
   }
@@ -9449,6 +9451,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       var o = { id: id, name: name, group: g, created: c };
       if (r.del) o.del = 1;
       if (r.lt === 'bodyweight' || r.lt === 'timed') o.lt = r.lt;
+      if (typeof r.eq === 'string' && EQUIP_ALL.indexOf(r.eq) !== -1) o.eq = r.eq;
       out.push(o);
     });
     return out;
@@ -9503,14 +9506,20 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (!host) return;
     var on = cxLib.filter(function(r) { return !r.del; }), off = cxLib.filter(function(r) { return r.del; });
     host.innerHTML = (on.length ? on.map(function(r) {
-        return '<div class="cx-row"><span>' + styleEsc(r.name) + ' <span class="cx-g">' + cxGroupLabel(r.group) + '</span></span><button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" aria-label="Delete ' + styleEsc(r.name) + '" onclick="cxDelete(this.dataset.id)">Delete</button></div>';
+        if (_cxAsk === r.id) return '<div class="cx-row cx-ask"><span>Delete ' + styleEsc(r.name) + '? It leaves your lists. Its sets stay in your history.</span>'
+          + '<button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" onclick="cxDelete(this.dataset.id)">Delete</button>'
+          + '<button type="button" class="bw-act" onclick="_cxAsk=null;renderCxLibList()">Keep</button></div>';
+        return '<div class="cx-row"><span>' + styleEsc(r.name) + ' <span class="cx-g">' + cxGroupLabel(r.group) + '</span></span><button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" aria-label="Delete ' + styleEsc(r.name) + '" onclick="_cxAsk=this.dataset.id;renderCxLibList()">Delete</button></div>';
       }).join('') : '<span class="liftdays-desc">None yet. Any exercise you type is saved here.</span>')
       + (off.length ? '<span class="liftdays-label cx-off">Deleted</span>' + off.map(function(r) {
         return '<div class="cx-row"><span>' + styleEsc(r.name) + '</span><button type="button" class="bw-act" data-id="' + styleEsc(r.id) + '" aria-label="Restore ' + styleEsc(r.name) + '" onclick="cxRestore(this.dataset.id)">Restore</button></div>';
       }).join('') : '');
   }
   function cxById(id) { return cxLib.filter(function(r) { return r.id === id; })[0] || null; }
+  //  8.89: Delete in Settings asks first. cxDelete is the confirmed step.
+  var _cxAsk = null;
   function cxDelete(id) {
+    _cxAsk = null;
     var e = cxById(id); if (!e || e.del) return;
     e.del = 1; persistCxLib(); renderCxLibList();
     _cxUndo = id;
@@ -9568,6 +9577,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (!EX_BY_ID[r.id]) EX_BY_ID[r.id] = makeCustomEx('any', { id: r.id, name: r.name, muscle: CX_GROUP_MUSCLE[r.group] || undefined });
       EX_BY_ID[r.id].group = r.group;
       if (r.lt) EX_BY_ID[r.id].lt = r.lt;
+      if (r.eq) EX_BY_ID[r.id].equip = [r.eq];
       if (typeof EX_BY_NAME === 'object' && !EX_BY_NAME[normName(r.name)]) EX_BY_NAME[normName(r.name)] = EX_BY_ID[r.id];
     });
   }
@@ -9791,26 +9801,24 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var ex = EX_BY_ID[_swapEx], q = swapFindQ(), res = document.getElementById('swapFindRes');
     ['swapSheetTop', 'swapSeeAll', 'swapSheetAll', 'swapSheetChoice'].forEach(function(id) { var el = document.getElementById(id); if (el) el.classList.toggle('swap-finding', !!q); });
     if (!res) return;
-    res.style.display = q ? '' : 'none';
-    if (!q || !ex) { res.innerHTML = ''; return; }
-    var hits = swapFindMatches(ex, q), active = activeVariant(ex), exact = hits.some(function(n) { return n.toLowerCase() === q.toLowerCase(); });
-    res.innerHTML = (exact ? '' : '<button type="button" class="swap-find-add" id="swapFindAdd" onclick="swapFindAdd()">'
-        + (hits.length ? 'Add ' + paEsc(q) + ' as your own' : 'No match. Add it as your own lift') + '</button>')
-      + hits.slice(0, 12).map(function(n) {
+    _ownForm = null;
+    res.style.display = ex ? '' : 'none';
+    if (!ex) { res.innerHTML = ''; return; }
+    if (!q) { res.innerHTML = ownTopHTML('swap', '', 'swap-find-add', 'swapFindAdd'); return; }
+    var hits = swapFindMatches(ex, q).slice(0, 12), active = activeVariant(ex);
+    res.innerHTML = ownCompose('swap', q, 'swap-find-add', 'swapFindAdd', hits.map(function(n) {
       var on = n === active, g = liftGroupLabel(n);
       return '<button type="button" class="swap-row' + (on ? ' on' : '') + '" data-name="' + paEsc(n) + '"' + (on ? ' disabled' : ' onclick="swapFindPick(this.dataset.name)"') + '>'
         + '<span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (on ? 'Now' : (EQUIP_LABEL[nameEquip(n)] || 'Other')) + '</span>'
         + (g ? '<span class="swap-row-why">' + g + '</span>' : '') + '</button>';
-    }).join('');
+    }), hits);
   }
   function swapFindPick(name) { var f = document.getElementById('swapFind'); if (f) f.value = ''; swapFindRun(); pickSwap(name); }
+  //  8.89: a typed name is saved as your own lift (it stays in the library), then the slot is renamed as before.
   function swapFindAdd() {
     var id = _swapEx, q = swapFindQ();
     if (!id || !q) return;
-    commitCustomVariant(id, q);
-    closeSwapSheet();
-    afterSwap(id);
-    tbSay('Now doing ' + q + '.');
+    ownAdd('swap', q);
   }
   function swapFindEnter() {
     var ex = EX_BY_ID[_swapEx], q = swapFindQ();
@@ -14894,6 +14902,127 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     (cxLib || []).forEach(function(r) { if (!r.del && !ids[r.id]) { ids[r.id] = 1; out.push({ id: r.id, name: r.name, group: r.group, muscle: CX_GROUP_MUSCLE[r.group] || undefined }); } });
     return out;
   }
+  //     8.89 YOUR OWN LIFT, one flow for every lift picker. The top row is always there: Create your own lift,
+  //  or Add "<typed>" as your own lift, which saves in one tap with a guessed group and equipment and adds it.
+  //  A typed name that is an existing lift shows that lift first and asks, instead of making a duplicate.
+  var OWN_GROUP_WORDS = [
+    ['core', /\b(plank|crunch|abs?|ab wheel|core|twist|sit ?ups?|hollow|dead ?bug|leg raises?|pallof|v ?ups?|mountain climbers?)\b/],
+    ['arms', /\b(curls?|bicep|biceps|tricep|triceps|skull|pushdowns?|kickbacks? tricep|dips?|forearm|wrist)\b/],
+    ['shoulders', /\b(shoulder|ohp|overhead|military|lateral|side raises?|front raises?|delts?|upright|arnold|face pulls?|shrugs?)\b/],
+    ['legs', /\b(squats?|lunges?|legs?|calf|calves|hip|glutes?|thrusts?|bridges?|step ?ups?|hamstrings?|quads?|split|deadlifts?|rdl|good mornings?|adduct\w*|abduct\w*|sled|box jumps?)\b/],
+    ['back', /\b(rows?|pull ?ups?|chin ?ups?|pulldowns?|lat|lats|back|pullovers?|hyperextensions?|superman)\b/],
+    ['chest', /\b(bench|chest|fly|flyes|flys|push ?ups?|press ups?|pec|dips? chest)\b/]
+  ];
+  function ownGuessGroup(name) {
+    var t = liftFlat(name);
+    for (var i = 0; i < OWN_GROUP_WORDS.length; i++) if (OWN_GROUP_WORDS[i][1].test(t)) return OWN_GROUP_WORDS[i][0];
+    return 'other';
+  }
+  //  One spelling for comparing names: short forms read out, final s dropped, the same as search.
+  function ownCanon(n) { return liftFlat(n).split(' ').map(function(x) { x = LIFT_SHORT[x] || x; return x.length > 3 ? x.replace(/s$/, '') : x; }).join(' ').split(' ').map(function(x) { return x.length > 3 ? x.replace(/s$/, '') : x; }).join(' '); }
+  function ownDup(ctx, q) {
+    var c = ownCanon(q); if (!c) return null;
+    var names = ctx === 'swap' ? liftSearch(q) : exerciseSearch(q, 40).map(function(ex) { return ex.name; });
+    for (var i = 0; i < names.length; i++) if (ownCanon(names[i]) === c) return { name: names[i], exact: normName(names[i]) === normName(q) };
+    return null;
+  }
+  var OWN_HOST = { swap: 'swapFindRes', sheet: 'exSheetList', free: 'freeResults', op: 'opResults' };
+  //  The top row for a picker. cls styles it like that picker's rows.
+  function ownTopHTML(ctx, q, cls, idAttr) {
+    var id = idAttr ? ' id="' + idAttr + '"' : '';
+    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!q) return '<button type="button" class="' + cls + ' own-top"' + id + ' data-ctx="' + ctx + '" onclick="ownOpen(this.dataset.ctx, \'\')">Create your own lift</button>';
+    return '<button type="button" class="' + cls + ' own-top"' + id + ' data-ctx="' + ctx + '" data-q="' + styleEsc(q) + '" onclick="ownAdd(this.dataset.ctx, this.dataset.q)">Add "' + styleEsc(q) + '" as your own lift</button>'
+      + '<button type="button" class="today-link own-more" data-ctx="' + ctx + '" data-q="' + styleEsc(q) + '" onclick="ownOpen(this.dataset.ctx, this.dataset.q)">Set its muscle group, equipment or how you log it</button>';
+  }
+  //  A picker's rows under the top row. When the typed name is an existing lift, that lift comes first under
+  //  Did you mean, and only a near match (squats, db row) also offers to add the typed name as your own.
+  function ownCompose(ctx, q, cls, idAttr, rows, names) {
+    var t = String(q || '').replace(/\s+/g, ' ').trim(), d = t ? ownDup(ctx, t) : null, i = d ? names.indexOf(d.name) : -1;
+    if (!d || i === -1) return ownTopHTML(ctx, t, cls, idAttr) + rows.join('');
+    var first = rows[i], rest = rows.filter(function(r, j) { return j !== i; });
+    return '<p class="own-dup-q" role="status">Did you mean ' + styleEsc(d.name) + '?</p>' + first
+      + (d.exact ? '' : '<button type="button" class="' + cls + ' own-top"' + (idAttr ? ' id="' + idAttr + '"' : '') + ' data-ctx="' + ctx + '" data-q="' + styleEsc(t) + '" onclick="ownAdd(this.dataset.ctx, this.dataset.q)">No, add "' + styleEsc(t) + '" as my own lift</button>')
+      + rest.join('');
+  }
+  function ownUse(ctx, name) {
+    if (ctx === 'swap') { swapFindPick(name); return; }
+    var ex = exerciseSearch(name, 40).filter(function(e) { return e.name === name; })[0]; if (!ex) return;
+    if (ctx === 'sheet') exSheetPick(ex.id); else if (ctx === 'free') freePick(ex.id); else if (ctx === 'op') opPick(ex.id);
+  }
+  //  Save and add. Group and equipment are guessed unless picked; how you log is weighted unless picked.
+  function ownAdd(ctx, name, group, eq, lt) {
+    name = String(name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!normName(name)) return null;
+    var same = ownDup(ctx, name);
+    if (same && same.exact && !cxFind(same.name)) { ownUse(ctx, same.name); return null; }
+    var ex = ctx === 'swap' ? EX_BY_ID[_swapEx] : null;
+    var g = CX_GROUP_MUSCLE.hasOwnProperty(group) ? group : (ex && swapGroupOf(ex)) || ownGuessGroup(name);
+    var id = addAnyDayExercise(name, g, null, null, lt);
+    if (!id) return null;
+    var e = cxById(id);
+    if (e && eq && EQUIP_ALL.indexOf(eq) !== -1 && e.eq !== eq) { e.eq = eq; persistCxLib(); registerCustomExercises(); }
+    _liftIdx = null; _ownForm = null;
+    if (ctx === 'swap' && ex) {
+      var f = document.getElementById('swapFind'); if (f) f.value = '';
+      commitCustomVariant(ex.id, e ? e.name : name); closeSwapSheet(); afterSwap(ex.id); tbSay('Now doing ' + (e ? e.name : name) + '.');
+    } else if (ctx === 'sheet') exSheetPick(id);
+    else if (ctx === 'free') { freePick(id); var fi = document.getElementById('freeSearchIn'); if (fi) { fi.value = ''; freeSearch(''); } }
+    else if (ctx === 'op') { opPick(id); var oi = document.getElementById('opSearch'); if (oi) { oi.value = ''; opSearch(''); } }
+    return id;
+  }
+  //  The details form, in place of the picker's list. Only the name is needed.
+  var _ownForm = null;
+  function ownOpen(ctx, name) {
+    var n = String(name || '').slice(0, 60);
+    _ownForm = { ctx: ctx, name: n, group: null, eq: null };
+    _ltPick.own = null;
+    ownFormRender();
+    var i = document.getElementById('ownName'); if (i) { i.focus(); try { i.setSelectionRange(n.length, n.length); } catch(e) {} }
+  }
+  function ownFormRender() {
+    var f = _ownForm; if (!f) return;
+    var host = document.getElementById(OWN_HOST[f.ctx]); if (!host) return;
+    host.style.display = '';
+    var g = f.group || ownGuessGroup(f.name), eq = f.eq || (f.name ? equipmentOf(f.name) : null);
+    var chips = function(list, cur, k) { return list.map(function(o) { var on = o[0] === cur;
+      return '<button type="button" class="liftdays-btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-k="' + k + '" data-v="' + o[0] + '" onclick="ownFormSet(this.dataset.k, this.dataset.v)">' + o[1] + '</button>'; }).join(''); };
+    var eqList = ['barbell', 'dumbbell', 'cable', 'machine', 'smith', 'band', 'bodyweight'].map(function(k) { return [k, EQUIP_LABEL[k] || 'Bodyweight']; });
+    host.innerHTML = '<div class="own-form">'
+      + '<label class="log-inline-label" for="ownName">Name</label>'
+      + '<input class="run-input" type="text" id="ownName" maxlength="60" autocomplete="off" value="' + styleEsc(f.name) + '" oninput="ownFormName(this.value)" onkeydown="if (event.key === \'Enter\') { event.preventDefault(); ownFormSave(); }">'
+      + '<p class="cx-say" id="ownHint" role="status"></p>'
+      + '<span class="log-inline-label">Muscle group (optional)</span><div class="muscle-pick-row" id="ownGroups">' + chips(CX_GROUPS, g, 'group') + '</div>'
+      + '<span class="log-inline-label">Equipment (optional)</span><div class="muscle-pick-row" id="ownEquip">' + chips(eqList, eq, 'eq') + '</div>'
+      + '<span class="log-inline-label">How you log it</span>' + ltPickHTML('own')
+      + '<button type="button" class="today-start" id="ownSave" onclick="ownFormSave()">Save and add</button>'
+      + '<button type="button" class="today-link" onclick="ownFormClose()">Back to search</button></div>';
+  }
+  function ownFormName(v) {
+    if (!_ownForm) return;
+    _ownForm.name = String(v || '').slice(0, 60);
+    //  Until a group or equipment is tapped, the guesses follow the name.
+    var g = document.getElementById('ownGroups'), e = document.getElementById('ownEquip');
+    var gg = _ownForm.group || ownGuessGroup(_ownForm.name), ge = _ownForm.eq || equipmentOf(_ownForm.name);
+    if (g) g.querySelectorAll('button').forEach(function(b) { var on = b.dataset.v === gg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (e) e.querySelectorAll('button').forEach(function(b) { var on = b.dataset.v === ge; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    var h = document.getElementById('ownHint'); if (h) { var d = _ownForm.name.trim() ? ownDup(_ownForm.ctx, _ownForm.name) : null; h.textContent = d && d.exact ? d.name + ' is already a lift. Saving uses it.' : ''; }
+  }
+  function ownFormSet(k, v) { if (!_ownForm) return; _ownForm[k] = v; ownFormRender(); var i = document.getElementById('ownName'); if (i) i.value = _ownForm.name; }
+  function ownFormSave() {
+    var f = _ownForm; if (!f) return;
+    var name = String(f.name || '').trim();
+    if (!name) { var h = document.getElementById('ownHint'); if (h) h.textContent = 'Give it a name first.'; var i = document.getElementById('ownName'); if (i) i.focus(); return; }
+    var d = ownDup(f.ctx, name);
+    if (d && d.exact) { _ownForm = null; ownUse(f.ctx, d.name); return; }
+    var lt = _ltPick.own; _ltPick.own = null;
+    ownAdd(f.ctx, name, f.group, f.eq || equipmentOf(name), lt);
+  }
+  function ownFormClose() {
+    var f = _ownForm; _ownForm = null; if (!f) return;
+    if (f.ctx === 'swap') swapFindRun(); else if (f.ctx === 'sheet') renderExSheet((document.getElementById('exSheetQ') || {}).value || '');
+    else if (f.ctx === 'free') freeSearch((document.getElementById('freeSearchIn') || {}).value || ''); else if (f.ctx === 'op') opSearch((document.getElementById('opSearch') || {}).value || '');
+  }
   function latestEntry(exId) {
     var best = null;
     (sessions[exId] || []).forEach(function(e) {
@@ -15093,10 +15222,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function opSearch(v) {
     var host = document.getElementById('opResults');
     if (!host) return;
-    host.innerHTML = exerciseSearch(v, 8).map(function(ex) {
+    _ownForm = null;
+    var res = exerciseSearch(v, 8);
+    host.innerHTML = ownCompose('op', v, 'ex-result ex-row-new', '', res.map(function(ex) {
       return '<button type="button" class="ex-result" data-id="' + ex.id + '" onclick="opPick(this.dataset.id)">' + styleEsc(ex.name)
         + (ex.muscle && MUSCLE_LABEL[ex.muscle] ? '<span class="ex-result-m">' + MUSCLE_LABEL[ex.muscle] + (ex.custom ? ', yours' : '') + '</span>' : '') + '</button>';
-    }).join('') || (String(v || '').trim().length >= 2 ? '<div class="panel-meta">No match. Add it as your own below.</div>' : '');
+    }), res.map(function(ex) { return ex.name; }));
   }
   function opPick(id) {
     var d = ownPlan.days[_opAdd]; if (!d || !EX_BY_ID[id]) return;
@@ -15148,6 +15279,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           + '</div>';
       }).join('')
       + (days.length < 7 ? '<button type="button" class="today-secondary" onclick="opAddDay()">Add a day</button>' : '<div class="panel-meta">Seven days is the most a week holds.</div>');
+    if (document.getElementById('opResults')) opSearch((document.getElementById('opSearch') || {}).value || '');
   }
 
   //     FREESTYLE HOME. Quick Log is home: search, recents with last
@@ -15168,6 +15300,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (!host) return;
     host.style.display = free ? '' : 'none';
     if (!free) return;
+    if (!_ownForm || _ownForm.ctx !== 'free') freeSearch((document.getElementById('freeSearchIn') || {}).value || '');
     var rec = freeRecents(8);
     var r = document.getElementById('freeRecent');
     if (r) r.innerHTML = rec.length ? rec.map(function(x) {
@@ -15178,10 +15311,12 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function freeSearch(v) {
     var host = document.getElementById('freeResults');
     if (!host) return;
-    host.innerHTML = exerciseSearch(v, 8).map(function(ex) {
+    _ownForm = null;
+    var res = exerciseSearch(v, 8);
+    host.innerHTML = ownCompose('free', v, 'ex-result ex-row-new', '', res.map(function(ex) {
       return '<button type="button" class="ex-result" data-id="' + ex.id + '" onclick="freePick(this.dataset.id)">' + styleEsc(ex.name)
         + (ex.muscle && MUSCLE_LABEL[ex.muscle] ? '<span class="ex-result-m">' + MUSCLE_LABEL[ex.muscle] + (ex.custom ? ', yours' : '') + '</span>' : '') + '</button>';
-    }).join('') || (String(v || '').trim().length >= 2 ? '<div class="panel-meta">No match. Add it as your own below.</div>' : '');
+    }), res.map(function(ex) { return ex.name; }));
   }
   function freePick(id) {
     if (!EX_BY_ID[id]) return;
@@ -15553,37 +15688,36 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         + '<button type="button" class="today-link" onclick="_sheetNew=null;renderExSheet(document.getElementById(\'exSheetQ\').value)">Back to search</button>';
       return;
     }
+    _ownForm = null;
     if (!k) {
       var rec = freeRecents(12);
-      html = rec.length ? '<div class="ex-sheet-label">Recent</div>' + rec.map(function(x) {
+      html = ownTopHTML('sheet', '', 'ex-row ex-row-new') + (rec.length ? '<div class="ex-sheet-label">Recent</div>' + rec.map(function(x) {
         return '<button type="button" class="ex-row" data-id="' + x.ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(activeVariant(x.ex)) + '</span>'
           + '<span class="ex-row-m">' + (kindEntryTxt(x.e) || (x.e.weight > 0 ? fmtNum(wNum(x.e.weight)) + ' ' + wLb() + ' × ' + (x.e.reps || 0) : (x.e.reps || 0) + ' reps')) + '</span></button>';
-      }).join('') : '<div class="panel-meta">Type to search every exercise.</div>';
+      }).join('') : '<div class="panel-meta">Type to search every exercise.</div>');
     } else {
       //  8.79: a muscle or group word lists the whole group, in the swap list's order.
       var grp = swapGroupWord(q);
       if (grp) {
         var gl = swapGroupNames(grp), lbl = cxGroupLabel(grp);
-        host.innerHTML = '<div class="ex-sheet-label">' + lbl + '</div>' + gl.top.concat(gl.more).map(function(n) { return EX_BY_NAME[normName(n)]; }).filter(Boolean).map(function(ex) {
+        host.innerHTML = ownTopHTML('sheet', q, 'ex-row ex-row-new') + '<div class="ex-sheet-label">' + lbl + '</div>' + gl.top.concat(gl.more).map(function(n) { return EX_BY_NAME[normName(n)]; }).filter(Boolean).map(function(ex) {
           return '<button type="button" class="ex-row" data-id="' + ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(ex.name) + '</span><span class="ex-row-m">' + lbl + (ex.custom ? ', yours' : '') + '</span></button>';
         }).join('');
         return;
       }
-      var res = exerciseSearch(q, 40), exact = res.some(function(ex) { return normName(ex.name) === k; });
-      if (!exact) html += '<button type="button" class="ex-row ex-row-new" data-q="' + styleEsc(q) + '" onclick="exSheetNewStart(this.dataset.q)">'
-        + (res.length ? 'Add "' + styleEsc(q) + '" as a new exercise' : 'No match. Add it as your own lift') + '</button>';
-      html += res.map(function(ex) {
+      var res = exerciseSearch(q, 40);
+      html += ownCompose('sheet', q, 'ex-row ex-row-new', '', res.map(function(ex) {
         var eq = ex.custom ? '' : (EQUIP_LABEL[nameEquip(ex.name)] || '');
         return '<button type="button" class="ex-row" data-id="' + ex.id + '" onclick="exSheetPick(this.dataset.id)"><span>' + styleEsc(ex.name) + '</span>'
           + '<span class="ex-row-m">' + (MUSCLE_LABEL[ex.muscle] || '') + (ex.custom ? (ex.muscle ? ', yours' : 'Yours') : '') + (eq ? '<span class="ex-row-eq">' + eq + '</span>' : '') + '</span></button>';
-      }).join('');
+      }), res.map(function(ex) { return ex.name; }));
     }
     host.innerHTML = html;
   }
   function exSheetNewStart(name) {
     //  A name saved before (a deleted one included) is used as it is, never asked again.
     var e = cxFind(name); if (e) { var id = addAnyDayExercise(e.name); if (id) exSheetPick(id); return; }
-    _sheetNew = String(name || '').slice(0, 60); renderExSheet('');
+    ownOpen('sheet', name);
   }
   function exSheetMuscle(m) {
     if (!_sheetNew || !CX_GROUP_MUSCLE.hasOwnProperty(m)) return;

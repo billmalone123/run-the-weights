@@ -26,7 +26,8 @@ with sync_playwright() as p:
     taps=0
     pg.locator('#qlAddExBtn').click(); taps+=1; pg.wait_for_timeout(250)
     check('Add exercise opens a sheet with recents first', pg.locator('#exSheet').is_visible() and 'Recent' in ev("document.getElementById('exSheetList').innerText"))
-    first=pg.locator('#exSheetList .ex-row').first; rid=first.get_attribute('data-id'); first.click(); taps+=1; pg.wait_for_timeout(250)
+    # 8.89 (add-own-lift, asked for): Create your own lift is now the first row, so the first recent is the first row with a lift id.
+    first=pg.locator('#exSheetList .ex-row[data-id]').first; rid=first.get_attribute('data-id'); first.click(); taps+=1; pg.wait_for_timeout(250)
     pre_w=pg.locator('#qsw-0-0').input_value(); pre_r=pg.locator('#qsr-0-0').input_value()
     check('last numbers prefilled for the recent lift', pre_w!='' and pre_r!='', (pre_w,pre_r))
     pg.locator('#qs-0 .set-done-btn').first.click(); taps+=1; pg.wait_for_timeout(250)
@@ -39,16 +40,17 @@ with sync_playwright() as p:
     check('searched exercise added second, in order', ev("_qs.items.map(i=>i.exId).join()")==rid+','+sid)
     # 3. typed new with muscle
     pg.locator('#qlAddExBtn').click(); pg.wait_for_timeout(200); pg.locator('#exSheetQ').fill('Zercher Hold'); pg.wait_for_timeout(250)
+    # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
     fr=pg.locator('#exSheetList .ex-row').first.inner_text()
-    check('no match: first row offers to add it as your own (8.81 wording)', fr=='No match. Add it as your own lift', fr)
-    pg.locator('#exSheetList .ex-row').first.click(); pg.wait_for_timeout(200)
-    check('asks one tap for the muscle group (8.55: seven groups)', pg.locator('#exSheetList .muscle-pick-row button').count()==7)
-    pg.locator('#exSheetList .muscle-pick-row button', has_text='Core').click(); pg.wait_for_timeout(300)
+    check('no match: first row offers to add it as your own (8.89 wording)', fr=='Add "Zercher Hold" as your own lift', fr)
+    pg.locator('#exSheetList .own-more').click(); pg.wait_for_timeout(200)
+    check('the details form offers seven muscle groups', pg.locator('#ownGroups button').count()==7)
+    pg.locator('#ownGroups button', has_text='Core').click(); pg.locator('#ownSave').click(); pg.wait_for_timeout(300)
     cid=ev("_qs.items[2]&&_qs.items[2].exId")
     rec=ev("(customEx.any||[]).find(r=>r.id==='%s')"%cid)
     check('new exercise saved as custom, any day group, muscle core', rec and rec['name']=='Zercher Hold' and rec.get('muscle')=='core', rec)
     check('focus goes to the first empty field', ev("document.activeElement&&document.activeElement.id")=='qsw-2-0', ev("document.activeElement&&document.activeElement.id"))
-    check('exact match shows no add row', (lambda: (pg.locator('#qlAddExBtn').click(), pg.wait_for_timeout(150), pg.locator('#exSheetQ').fill('Zercher Hold'), pg.wait_for_timeout(200), pg.locator('#exSheetList .ex-row-new').count()==0)[-1])())
+    check('exact match shows no add row, only Did you mean', (lambda: (pg.locator('#qlAddExBtn').click(), pg.wait_for_timeout(150), pg.locator('#exSheetQ').fill('Zercher Hold'), pg.wait_for_timeout(200), pg.locator('#exSheetList .own-top').count()==0 and 'Did you mean Zercher Hold?' in pg.inner_text('#exSheetList'))[-1])())
     ev("closeExSheet()")
     check('new exercise shows up in search, first', ev("exerciseSearch('zercher').map(e=>e.id)[0]")==cid)
     # own plan

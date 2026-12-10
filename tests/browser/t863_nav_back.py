@@ -80,7 +80,8 @@ with sync_playwright() as p:
     sheet(pg, 'add exercise', open_add, '#exSheet', '#exSheet button:text-is("Close")')
     def open_custom():
         open_add(); pg.fill('#exSheetQ', 'Zork Press'); pg.wait_for_timeout(250)
-        pg.tap('[onclick^="exSheetNewStart"]'); pg.wait_for_timeout(200)
+        # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
+        pg.tap('#exSheetList .own-more'); pg.wait_for_timeout(200)
     sheet(pg, 'custom exercise', open_custom, '#exSheet', '#exSheet button:text-is("Close")')
     go(pg, 'running')
     def open_run():

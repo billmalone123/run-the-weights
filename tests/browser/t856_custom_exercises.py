@@ -32,10 +32,11 @@ with sync_playwright() as p:
             # ---- Type a new lift in Quick Log, pick Legs once.
             go(pg, 'quicklog'); pg.click('#qlOldBtn'); pg.click('#quicklogPicker button'); pg.wait_for_timeout(200)
             pg.fill('#exSheetQ', NAME); pg.wait_for_timeout(200)
-            pg.click('#exSheetList .ex-row-new'); pg.wait_for_timeout(200)
-            chips = pg.evaluate("[...document.querySelectorAll('#exSheetList .muscle-pick-row button')].map(b=>[b.innerText,Math.round(b.getBoundingClientRect().height)])")
-            check(L + ': a new name asks its muscle group with seven chips, 44 px', [c[0] for c in chips] == ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Other'] and min(c[1] for c in chips) >= 44, chips)
-            pg.click('#exSheetList button:text-is("Legs")'); pg.wait_for_timeout(300)
+            # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
+            pg.click('#exSheetList .own-more'); pg.wait_for_timeout(200)
+            chips = pg.evaluate("[...document.querySelectorAll('#ownGroups button')].map(b=>[b.innerText,Math.round(b.getBoundingClientRect().height)])")
+            check(L + ': the details form offers seven muscle groups, 44 px', [c[0] for c in chips] == ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Other'] and min(c[1] for c in chips) >= 44, chips)
+            pg.click('#ownGroups button:text-is("Legs")'); pg.click('#ownSave'); pg.wait_for_timeout(300)
             lib = pg.evaluate(LIB)
             check(L + ': saved once with name, group and created date', len(lib) == 1 and lib[0]['name'] == NAME and lib[0]['group'] == 'legs' and lib[0]['created'] == pg.evaluate("todayKey()") and lib[0]['id'], lib)
             cid = lib[0]['id']
@@ -63,7 +64,8 @@ with sync_playwright() as p:
             check(L + ': and says nothing about percentages', '%' not in card and 'percent' not in card.lower(), card[:200])
             # ---- The same name again, other case and spacing: no second entry, no question.
             t = sheet_search(pg, 'zercher  SQUAT')
-            check(L + ': the add sheet finds it, no Add as new', NAME in t and 'as a new exercise' not in t, t[:120])
+            # 8.89: an existing name is offered as Did you mean, not added again.
+            check(L + ': the add sheet finds it, no Add as new', ('Did you mean %s?' % NAME) in t and NAME in t and 'as your own lift' not in t and 'as my own lift' not in t, t[:120])
             pg.evaluate("closeExSheet()")
             go(pg, 'training'); pg.evaluate("window.paOn=function(){return false};renderPlanActive()"); d0 = pg.evaluate("splitDayIds()[0]")
             pg.evaluate("(d)=>{switchDay(d);toggleAddExercise(d)}", d0); pg.wait_for_timeout(200)
@@ -76,13 +78,17 @@ with sync_playwright() as p:
             pg.evaluate("delete window.paOn"); reopen(pg)
             # ---- Delete with Undo, then restore from Settings.
             pg.evaluate("openSettingsModal()"); pg.wait_for_timeout(300)
-            pg.click('#cxLibList .bw-act:text-is("Delete")'); pg.wait_for_timeout(200)
+            # 8.89 (add-own-lift, asked for): Delete asks first; the second Delete confirms.
+            pg.click('#cxLibList .bw-act:text-is("Delete")'); pg.wait_for_timeout(150)
+            check(L + ': Delete asks first', 'Delete %s?' % NAME in pg.inner_text('#cxLibList') and pg.evaluate(LIB)[0].get('del') is None)
+            pg.click('#cxLibList .cx-ask .bw-act:text-is("Delete")'); pg.wait_for_timeout(200)
             gone = pg.evaluate(LIB)[0].get('del') == 1 and NAME not in sheet_search(pg, 'zercher')
             pg.evaluate("closeExSheet();openSettingsModal()")
             check(L + ': Delete hides it from search, kept in storage, Undo offered', gone and pg.is_visible('#swapToast .swap-undo'))
             pg.evaluate("cxUndoDelete()"); pg.wait_for_timeout(150)
             check(L + ': Undo brings it back', not pg.evaluate(LIB)[0].get('del') and NAME in sheet_search(pg, 'zercher'))
-            pg.evaluate("closeExSheet();openSettingsModal()"); pg.click('#cxLibList .bw-act:text-is("Delete")'); pg.wait_for_timeout(200); pg.evaluate("undoToastHide()")
+            pg.evaluate("closeExSheet();openSettingsModal()"); pg.click('#cxLibList .bw-act:text-is("Delete")'); pg.wait_for_timeout(150)
+            pg.click('#cxLibList .cx-ask .bw-act:text-is("Delete")'); pg.wait_for_timeout(200); pg.evaluate("undoToastHide()")  # 8.89: the second Delete confirms
             check(L + ': a deleted one is listed under Deleted with Restore', 'Deleted' in pg.inner_text('#cxLibList') and pg.is_visible('#cxLibList .bw-act:text-is("Restore")'))
             pg.click('#cxLibList .bw-act:text-is("Restore")'); pg.wait_for_timeout(200)
             check(L + ': Restore brings it back', not pg.evaluate(LIB)[0].get('del') and 'Deleted' not in pg.inner_text('#cxLibList'))

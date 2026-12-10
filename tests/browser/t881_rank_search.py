@@ -34,10 +34,11 @@ with sync_playwright() as p:
         check('swap sheet: %s finds %s' % (q, want), want in rows[:5], rows[:5])
     # Clear empties the box and brings the list back.
     pg.click('#swapSheet .q-clear'); pg.wait_for_timeout(120)
-    check('swap sheet: Clear empties the box', pg.input_value('#swapFind') == '' and not pg.is_visible('#swapFindRes'))
+    # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
+    check('swap sheet: Clear empties the box, Create your own lift stays', pg.input_value('#swapFind') == '' and pg.inner_text('#swapFindRes') == 'Create your own lift')
     # No match.
     pg.fill('#swapFind', 'Zorblat Hold'); pg.wait_for_timeout(120)
-    check('swap sheet: no match offers to add it', pg.inner_text('#swapFindAdd') == 'No match. Add it as your own lift')
+    check('swap sheet: no match offers to add it', pg.inner_text('#swapFindAdd') == 'Add "Zorblat Hold" as your own lift')
     pg.click('#swapSheet .settings-cancel-btn'); pg.wait_for_timeout(150)
     check('swap sheet: Close works', not pg.is_visible('#swapSheet .swap-sheet'))
     # Add exercise sheet: the same queries.
@@ -56,10 +57,10 @@ with sync_playwright() as p:
     check('Add exercise: Clear empties the box', pg.input_value('#exSheetQ') == '')
     # No match: add it as your own, text filled in, saves.
     pg.fill('#exSheetQ', 'Zorblat Hold'); pg.wait_for_timeout(150)
-    check('Add exercise: no match offers No match. Add it as your own lift', pg.inner_text('#exSheetList .ex-row-new') == 'No match. Add it as your own lift')
-    pg.click('#exSheetList .ex-row-new'); pg.wait_for_timeout(200)
-    check('the own lift sheet opens with the typed text', 'Zorblat Hold' in pg.inner_text('#exSheetList .ex-sheet-new'))
-    pg.click('#exSheetList .muscle-pick-row button[data-m="core"]'); pg.wait_for_timeout(300)
+    check('Add exercise: no match offers Add "Zorblat Hold" as your own lift', pg.inner_text('#exSheetList .own-top') == 'Add "Zorblat Hold" as your own lift')
+    pg.click('#exSheetList .own-more'); pg.wait_for_timeout(200)
+    check('the own lift form opens with the typed text', pg.input_value('#ownName') == 'Zorblat Hold')
+    pg.click('#ownGroups button[data-v="core"]'); pg.click('#ownSave'); pg.wait_for_timeout(300)
     check('saving works: Zorblat Hold is a saved lift', pg.evaluate("allCustomRecs().some(r=>r.name==='Zorblat Hold')"))
     pg.evaluate("hiddenEx.push('Zorblat Hold')")
     check('a hidden own lift stays out of search', 'Zorblat Hold' not in pg.evaluate("liftSearch('zorblat')"))
@@ -68,8 +69,9 @@ with sync_playwright() as p:
     check('and it survives a reload', pg.evaluate("allCustomRecs().some(r=>r.name==='Zorblat Hold')"))
     pg.evaluate(CLOSE); go(pg, 'training')
     # Tier 1 before tier 3 in every group, no history.
-    bad = pg.evaluate("""()=>['chest','back','shoulders','arms','legs','core'].map(g=>{const l=swapGroupNames(g),all=l.top.concat(l.more);
+    bad = pg.evaluate("""()=>['chest','back','shoulders','arms','legs','core'].map(g=>{const l=swapGroupNames(g),all=l.top.concat(l.more).filter(n=>!cxFind(n));
         const last1=Math.max(...all.map((n,i)=>exPop(n)===1?i:-1)),first3=all.findIndex(n=>exPop(n)===3);return [g,last1,first3]}).filter(x=>x[2]!==-1&&x[1]>x[2])""")
+    # 8.89 (add-own-lift, asked for): your own saved lifts rank with your usual lifts, so they are left out of the tier order.
     check('every group lists tier 1 lifts before tier 3 lifts', not bad, bad)
     lat = pg.evaluate("splitDayIds().flatMap(d=>splitDayExercises(d)).filter(Boolean).find(e=>e.muscle==='lats').id")
     pg.evaluate("(id)=>openSwapSheet(id)", lat); pg.click('#swapSeeAll'); pg.wait_for_timeout(150)
@@ -93,7 +95,7 @@ with sync_playwright() as p:
     check('every keystroke filters %d lifts in under 50 ms' % n, ms < 50 and n > 400, ms)
     pg.evaluate("closeSwapSheet()")
     # New text: no dash, no exclamation mark.
-    new_text = pg.evaluate("[...document.querySelectorAll('.q-clear')].map(b=>b.textContent+' '+b.getAttribute('aria-label')).join(' ')") + ' No match. Add it as your own lift'
+    new_text = pg.evaluate("[...document.querySelectorAll('.q-clear')].map(b=>b.textContent+' '+b.getAttribute('aria-label')).join(' ')") + ' Create your own lift. Add "x" as your own lift. Set its muscle group, equipment or how you log it. Did you mean x? No, add "x" as my own lift. Save and add. Back to search'
     check('new text has no dash or exclamation mark', not re.search(r'[\-–—!]', new_text), new_text)
     check('no page errors', not errs, errs[:2])
     ctx.close()

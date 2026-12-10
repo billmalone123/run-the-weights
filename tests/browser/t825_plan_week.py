@@ -50,7 +50,8 @@ with sync_playwright() as p:
         inp=pg.locator('.op-name').nth(i); inp.fill(nm); inp.press('Tab'); pg.wait_for_timeout(100)
         pg.locator('.op-day').nth(i).locator('.op-add-btn').click(); pg.wait_for_timeout(200)
         pg.locator('#opSearch').fill(q); pg.wait_for_timeout(200)
-        btn=pg.locator('#opResults .ex-result[data-id="%s"]'%want) if want and pg.locator('#opResults .ex-result[data-id="%s"]'%want).count() else pg.locator('#opResults .ex-result').first
+        # 8.89 (add-own-lift, asked for): the first row is now Add "<typed>" as your own lift, so the first result is the first row with a lift id.
+        btn=pg.locator('#opResults .ex-result[data-id="%s"]'%want) if want and pg.locator('#opResults .ex-result[data-id="%s"]'%want).count() else pg.locator('#opResults .ex-result[data-id]').first
         btn.click(); pg.wait_for_timeout(200)
         if i==0:
             pg.locator('#opNewName').fill('Sandbag Carry'); pg.locator('#mp-op button', has_text='Core').click(); pg.locator('.op-add-panel button', has_text='Add to Push').click(); pg.wait_for_timeout(200)

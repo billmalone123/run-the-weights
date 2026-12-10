@@ -117,9 +117,10 @@ with sync_playwright() as p:
     # ---- A custom Bodyweight exercise.
     pg.evaluate("typeof dismissTimer==='function'&&dismissTimer()")
     go(pg, 'quicklog'); pg.click('#qlOldBtn'); pg.click('#quicklogPicker button'); pg.wait_for_timeout(200)
-    pg.fill('#exSheetQ', 'Ring Muscle Up'); pg.wait_for_timeout(200); pg.click('#exSheetList .ex-row-new'); pg.wait_for_timeout(200)
+    # 8.89 (add-own-lift, asked for): the add row is now always at the top and reads Add "<typed>" as your own lift; it saves in one tap, and Set its muscle group, equipment or how you log it opens the details form.
+    pg.fill('#exSheetQ', 'Ring Muscle Up'); pg.wait_for_timeout(200); pg.click('#exSheetList .own-more'); pg.wait_for_timeout(200)
     check('a new exercise asks how you log it, Weighted by default', pg.evaluate("(document.querySelector('#exSheetList .pa-ltb.on')||{}).textContent") == 'Weighted')
-    pg.click('#exSheetList .pa-ltb[data-t="bodyweight"]'); pg.click('#exSheetList button:text-is("Back")'); pg.wait_for_timeout(300)
+    pg.click('#exSheetList .pa-ltb[data-t="bodyweight"]'); pg.click('#ownGroups button:text-is("Back")'); pg.click('#ownSave'); pg.wait_for_timeout(300)
     check('the Quick Log form opens on Bodyweight', pg.evaluate("(document.querySelector('#qlLt .pa-ltb.on')||{}).textContent") == 'Bodyweight')
     pg.fill('#qlReps', '5'); pg.click('#qlSaveBtn'); pg.wait_for_timeout(300)
     reopen(pg)
