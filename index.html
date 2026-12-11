@@ -5944,7 +5944,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.92</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.93</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -7000,20 +7000,21 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     'db-bench': ['Incline Push Up'],
     'chest-supp-row': ['Incline Dumbbell Row', 'Inverted Row'],
     'db-rdl': ['Band Stiff Leg Deadlift'],
-    'machine-chest-press': ['Dumbbell Bench Press', 'Incline Push Up'],
+    'machine-chest-press': ['Incline Dumbbell Press', 'Incline Push Up'],
     'lat-pulldown': ['Band Lat Pulldown', 'Dumbbell Pullover'],
     'db-lat-raise': ['Band Lateral Raise'],
     'db-curl': ['Band Curl'],
     'leg-press': ['Dumbbell Step Up', 'Band Squat'],
     'shoulder-press-mach': ['Dumbbell Seated Shoulder Press', 'Band Shoulder Press'],
     'seated-cable-row': ['Single Arm Dumbbell Row', 'Inverted Row'],
-    'leg-curl': ['Lying Dumbbell Leg Curl', 'Banded Leg Curl'],
+    'leg-curl': ['Glute Bridge'],
     'face-pulls': ['Band Pull Apart', 'Dumbbell Rear Delt Raise'],
     'tricep-pushdown': ['Overhead Dumbbell Extension', 'Band Overhead Tricep Extension']
   };
   function easyAlt(ex) {
     if (!easyPlanOn()) return null;
-    return (EASY_ALTS[ex.id] || []).filter(function(n) { return canDoName(n) && exVariants(ex).indexOf(canonName(n)) !== -1; })[0] || null;
+    //  8.93: Glute Bridge is not in the Legs swap list, but a kept swap may be any library lift (8.80).
+    return (EASY_ALTS[ex.id] || []).filter(function(n) { return canDoName(n) && (exVariants(ex).indexOf(canonName(n)) !== -1 || n === 'Glute Bridge'); })[0] || null;
   }
   //  Onboarding only: each plan lift that needs missing equipment becomes its best swap (kept like Keep it).
   //  A lift with no swap stays and is listed in equipKept for a short note on its card.
@@ -7032,7 +7033,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     });
     persistVariants(); persistSessionPrefs(); invalidateBuild();
   }
+  function easyGearNote(ex) { return easyPlanOn() && activeVariant(ex) === 'Inverted Row' ? 'Needs a sturdy bar or a sturdy table.' : ''; }
   function equipKeptNote(ex) {
+    //  8.93: there is no band row in the library, so Start easy keeps Inverted Row and says what it needs.
+    if (easyGearNote(ex)) return '<div class="swap-hint">' + easyGearNote(ex) + '</div>';
     if (equipKept.indexOf(ex.id) === -1) return '';
     var n = activeVariant(ex);
     if (canDoName(n)) return '';
@@ -9071,7 +9075,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     { id:"side-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Side Plank", tag:"isolation", repRange:[20,45], repWhy:"Twenty to forty five seconds a side, because the obliques tire fast holding the hips up.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Elbow under your shoulder, feet stacked or staggered, hips lifted so your body is one straight line. Time each side. Stop when your hips start to drop." },
     { id:"hollow-hold", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Hollow Hold", tag:"isolation", repRange:[20,40], repWhy:"Twenty to forty seconds, because the hold is hard and form goes before the time does.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Lie on your back, press your lower back into the floor, lift your shoulders and legs a little. Arms by your sides is easier, overhead is harder. Stop when your lower back lifts." },
     { id:"dead-hang", day:"library", muscle:"lats", pattern:"pull", kind:"isolation", equip:["pullup-bar"], name:"Dead Hang", tag:"isolation", repRange:[20,60], repWhy:"Twenty to sixty seconds, because grip and shoulders build from time under the bar.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Hang from a pull up bar with straight arms and a full grip. Keep your shoulders active, not shrugged to your ears. Step down before your grip slips." },
-    { id:"copenhagen-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Copenhagen Plank", tag:"isolation", repRange:[15,30], repWhy:"Fifteen to thirty seconds a side, because the inner thigh works hard in this hold.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Side plank with your top leg on a bench and the bottom leg free or under the bench. Keep your hips up and your body straight. Bend the top knee to make it easier." }
+    { id:"copenhagen-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Copenhagen Plank", tag:"isolation", repRange:[15,30], repWhy:"Fifteen to thirty seconds a side, because the inner thigh works hard in this hold.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Side plank with your top leg on a bench and the bottom leg free or under the bench. Keep your hips up and your body straight. Bend the top knee to make it easier." },
+    { id:"bw-glute-bridge", day:"library", muscle:"glutes", pattern:"hinge", kind:"compound", equip:["bodyweight"], name:"Glute Bridge", tag:"secondary", repRange:[12,20], repWhy:"Twelve to twenty, since body weight is light and the squeeze does the work.", increment:5, rest:"60 sec", time:"~6 min", note:"Lie on your back, knees bent, feet flat near your hips. Push through your heels to lift your hips until your body is straight from knees to shoulders, pause, then lower slowly." }
   );
   //  EXERCISE LIBRARY (8.56). Names, equipment and muscle from maxwu/exercises-dataset
   //  (MIT), cross checked against free-exercise-db (Unlicense). No media, no dataset text:
@@ -9248,6 +9253,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   EX_FORM["hollow-hold"] = {c:["Lower back pressed into the floor.","Shoulders and legs just off the floor.","Arms by your sides is easier."], m:"Letting your lower back lift off the floor."};
   EX_FORM["dead-hang"] = {c:["Full grip on the bar.","Shoulders active, not shrugged up.","Breathe slowly."], m:"Swinging or kipping instead of hanging still."};
   EX_FORM["copenhagen-plank"] = {c:["Top leg on the bench, elbow under your shoulder.","Hips up in one straight line.","Start with the knee on the bench."], m:"Letting your hips drop or twist."};
+  EX_FORM["bw-glute-bridge"] = {c:["Feet flat, close to your hips.","Push through your heels.","Squeeze your glutes at the top."], m:"Arching your lower back instead of lifting with your glutes."};
   EXERCISES.forEach(function(e) { var f = EX_FORM[e.id]; if (f) { e.cues = f.c; e.mistake = f.m; } });
   //  The catalog entry for the movement on the card. A swap name that is not
   //  in the catalog has none, so it shows nothing rather than another lift's cue.
@@ -9978,6 +9984,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var sw = barbellSwaps();
     return '<div class="bb-offer" id="bbOffer" role="region" aria-labelledby="bbOfferH"><h3 class="bb-offer-h" id="bbOfferH">Ready for the barbell?</h3>'
       + '<p>Four weeks in. Swap ' + sw.map(function(x) { return x[1] + ' for ' + x[2]; }).join(', ') + '. Your history stays. Nothing changes unless you tap Swap.</p>'
+      + (!isFullGym() && sw.some(function(x) { return x[0] === 'db-bench'; }) ? '<p class="bb-offer-safe">Before a barbell bench, set the safety bars in your rack.</p>' : '')
       + '<div class="bb-offer-b"><button type="button" class="settings-save-btn" onclick="barbellAnswer(\'swap\')">Swap</button>'
       + '<button type="button" class="pa-link" onclick="barbellAnswer(\'no\')">Not yet</button></div></div>';
   }
@@ -21366,7 +21373,7 @@ function renderPlanActive() {
     + '<h3 class="pa-name" id="paName">' + paEsc(activeVariant(ex)) + '</h3>'
     + '<div class="pa-lt" role="group" aria-label="Log type">' + LOG_TYPES.map(function(t) { var on = t === lt;
         return '<button type="button" class="pa-ltb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-t="' + t + '" onclick="setLogType(\'' + paJs(ex.id) + '\',this.dataset.t)">' + LOG_TYPE_LABEL[t] + '</button>'; }).join('') + '</div>'
-    + '<p class="pa-sub">' + sub + '</p>' + (easyCue(ex) ? '<p class="pa-cue" id="paCue"><b>Form</b> ' + paEsc(easyCue(ex)) + '</p>' : '') + paEmptyHTML(ex, prevRef)
+    + '<p class="pa-sub">' + sub + '</p>' + (easyCue(ex) ? '<p class="pa-cue" id="paCue"><b>Form</b> ' + paEsc(easyCue(ex)) + '</p>' : '') + (easyGearNote(ex) ? '<p class="pa-cue" id="paGear">' + easyGearNote(ex) + '</p>' : '') + paEmptyHTML(ex, prevRef)
     + '<div class="pa-sets">' + rows + '</div>'
     + '<div class="pa-links">'
     + '<button type="button" class="pa-link" onclick="paRest()" aria-label="Start a ' + restTxt + ' rest timer">Rest ' + restTxt + '</button>'

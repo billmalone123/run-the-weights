@@ -131,17 +131,19 @@ with sync_playwright() as p:
     check('that setup stores no new keys and the plain Full Body', all(key(pg, k) is None for k in NEW) and pg.evaluate("activeSplitId") == 'full-body')
     ctx.close()
     # ---------- the four equipment choices ----------
+    # Test edit (8.93 start-easy-polish, asked for): Home gym and Dumbbells only get Incline Dumbbell Press on B
+    # and Glute Bridge for the leg curl; Bodyweight and bands gets Glute Bridge for Banded Leg Curl.
     WANT = {
         'Full gym': FULL,
         'Home gym with a barbell and rack': [['Deep Goblet Squat', 'Dumbbell Bench Press', 'Incline Dumbbell Row', 'Dumbbell Rear Delt Raise', 'Plank'],
-            ['Dumbbell RDL', 'Dumbbell Bench Press', 'Band Lat Pulldown', 'Dumbbell Lateral Raise', 'Dumbbell Curl'],
-            ['Dumbbell Step Up', 'Dumbbell Seated Shoulder Press', 'Single Arm Dumbbell Row', 'Lying Dumbbell Leg Curl', 'Overhead Dumbbell Extension']],
+            ['Dumbbell RDL', 'Incline Dumbbell Press', 'Band Lat Pulldown', 'Dumbbell Lateral Raise', 'Dumbbell Curl'],
+            ['Dumbbell Step Up', 'Dumbbell Seated Shoulder Press', 'Single Arm Dumbbell Row', 'Glute Bridge', 'Overhead Dumbbell Extension']],
         'Dumbbells only': [['Deep Goblet Squat', 'Dumbbell Bench Press', 'Incline Dumbbell Row', 'Dumbbell Rear Delt Raise', 'Plank'],
-            ['Dumbbell RDL', 'Dumbbell Bench Press', 'Dumbbell Pullover', 'Dumbbell Lateral Raise', 'Dumbbell Curl'],
-            ['Dumbbell Step Up', 'Dumbbell Seated Shoulder Press', 'Single Arm Dumbbell Row', 'Lying Dumbbell Leg Curl', 'Overhead Dumbbell Extension']],
+            ['Dumbbell RDL', 'Incline Dumbbell Press', 'Dumbbell Pullover', 'Dumbbell Lateral Raise', 'Dumbbell Curl'],
+            ['Dumbbell Step Up', 'Dumbbell Seated Shoulder Press', 'Single Arm Dumbbell Row', 'Glute Bridge', 'Overhead Dumbbell Extension']],
         'Bodyweight and bands': [['Band Squat', 'Incline Push Up', 'Inverted Row', 'Band Pull Aparts', 'Plank'],
             ['Band Stiff Leg Deadlift', 'Incline Push Up', 'Band Lat Pulldown', 'Band Lateral Raise', 'Band Curl'],
-            ['Band Squat', 'Band Shoulder Press', 'Inverted Row', 'Banded Leg Curl', 'Band Overhead Tricep Extension']]}
+            ['Band Squat', 'Band Shoulder Press', 'Inverted Row', 'Glute Bridge', 'Band Overhead Tricep Extension']]}
     for eq, want in WANT.items():
         ctx, pg, errs = fresh(b)
         goal(pg, 'Get back in shape'); pg.click('#onbFlowEquipPills button:has-text("%s")' % eq); pg.wait_for_timeout(150)
@@ -153,7 +155,35 @@ with sync_playwright() as p:
         check(eq + ': nothing kept for missing gear', pg.evaluate("equipKept.length") == 0)
         card = pg.evaluate("setTrainWeek(4),barbellOfferHTML()") != ''
         check(eq + ': barbell card only with a barbell', card == (eq in ('Full gym', 'Home gym with a barbell and rack')))
+        safe = 'Before a barbell bench, set the safety bars in your rack.' in pg.evaluate("barbellOfferHTML()")
+        check(eq + ': safety bars line only for the home gym', safe == (eq == 'Home gym with a barbell and rack'))
+        presses = [n for d in lists(pg) for n in d if re.search(r'Bench Press|Chest Press|Dumbbell Press|Push Up', n)]
+        if eq != 'Bodyweight and bands':  # no other hand written beginner press without gear; written down in the report
+            check(eq + ': no press on two days', len(presses) == len(set(presses)), presses)
+        pg.evaluate("document.querySelectorAll('#aboutIntro,.settings-modal-overlay').forEach(m=>m.style.display='none')")
+        go(pg, 'training'); pg.evaluate("setTrainWeek(0);switchDay('fbe-a');renderPlanActive();paPickEx('chest-supp-row')"); pg.wait_for_timeout(300)
+        note = 'Needs a sturdy bar or a sturdy table.' in pg.inner_text('#planActive')
+        check(eq + ': sturdy bar note only where Inverted Row is on the card', note == (eq == 'Bodyweight and bands'))
+        gb = pg.evaluate("(l=>[l.id,l.cues||[],l.mistake||''])(EX_BY_NAME[normName('Glute Bridge')])")
+        check(eq + ': Glute Bridge has its own id, cues and a common mistake', gb[0] == 'bw-glute-bridge' and len(gb[1]) >= 2 and gb[2], gb)
         check(eq + ': no page errors', not errs, errs[:2]); ctx.close()
+    # ---------- 8.93: someone who picked Start easy in 8.91 keeps the plan they have ----------
+    ctx, pg, errs = fresh(b)
+    goal(pg, 'Get back in shape'); pg.click('#onbFlowEquipPills button:has-text("Dumbbells only")'); pg.wait_for_timeout(150)
+    finish(pg)
+    # what 8.91 stored for Dumbbells only: Dumbbell Bench Press on B and Lying Dumbbell Leg Curl on C
+    pg.evaluate("variantChoice['machine-chest-press']='Dumbbell Bench Press';variantChoice['leg-curl']='Lying Dumbbell Leg Curl';persistVariants()")
+    pg.reload(); pg.wait_for_timeout(1500)
+    OLD = [['Deep Goblet Squat', 'Dumbbell Bench Press', 'Incline Dumbbell Row', 'Dumbbell Rear Delt Raise', 'Plank'],
+           ['Dumbbell RDL', 'Dumbbell Bench Press', 'Dumbbell Pullover', 'Dumbbell Lateral Raise', 'Dumbbell Curl'],
+           ['Dumbbell Step Up', 'Dumbbell Seated Shoulder Press', 'Single Arm Dumbbell Row', 'Lying Dumbbell Leg Curl', 'Overhead Dumbbell Extension']]
+    check('8.91 Start easy profile: day lists unchanged', lists(pg) == OLD, lists(pg))
+    s0 = [kv for kv in json.loads(pg.evaluate(DUMP)) if kv[0] not in SKIP]
+    pg.evaluate("document.querySelectorAll('#aboutIntro,.settings-modal-overlay').forEach(m=>m.style.display='none')")
+    for t in ['today', 'training', 'running', 'info', 'today']: go(pg, t)
+    pg.reload(); pg.wait_for_timeout(1500)
+    check('8.91 Start easy profile: storage byte for byte identical', [kv for kv in json.loads(pg.evaluate(DUMP)) if kv[0] not in SKIP] == s0)
+    check('8.91 Start easy profile: no page errors', not errs, errs[:2]); ctx.close()
     # ---------- an existing profile ----------
     ctx, pg, errs = page(b, 390, 844)
     d0 = [kv for kv in json.loads(pg.evaluate(DUMP)) if kv[0] not in SKIP[:2]]
