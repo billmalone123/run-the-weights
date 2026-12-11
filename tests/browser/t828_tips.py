@@ -19,6 +19,11 @@ def newpage(b, seed=False, onb=True, rm=False):
     pg.on('pageerror',lambda e: errs.append(str(e))); pg.on('dialog',lambda d:d.accept()); pg.clock.install(time=T0)
     if onb: pg.add_init_script("localStorage.setItem('monk_onboarded_v1','1');localStorage.setItem('monk_onboarding_complete_v1','true');")
     pg.goto(URL); pg.wait_for_timeout(900)
+    # Test edit (Dec 10, same startup timing class): wait for the first tip check to have stored
+    # the seen tips before seeding, so a late check on this page cannot write {} back between the
+    # removeItem and the reload, and for the app's scripts to be loaded (seed calls setSplit).
+    # Setup only; no assertion changed.
+    if seed: pg.wait_for_function("typeof setSplit==='function' && localStorage.getItem('monk_tips_seen_v1')!==null", timeout=10000)
     if seed: pg.evaluate(SEED); pg.evaluate("localStorage.removeItem('monk_tips_seen_v1')"); pg.reload(); pg.wait_for_timeout(1300)
     return ctx,pg,errs
 SCREENS=['today','training','quicklog','calendar','food','running','settings']
@@ -119,8 +124,16 @@ with sync_playwright() as p:
     check('no page errors (existing user)', not errs, errs[:3])
     ctx.close()
     # 3. reduced motion
-    ctx,pg,errs=newpage(b, rm=True); pg.wait_for_timeout(600)
-    info=pg.evaluate(COVER)
+    # Test edit (Dec 10, asked for): this is a startup timing test. It used to look once,
+    # 1.5 s after load; master 8.89 failed that look equally on a slow CPU. The app's 350 ms
+    # delay before the first tip check is intentional, so the test now polls for the Today
+    # tip for up to 3 s after load. The assertion itself is unchanged.
+    ctx,pg,errs=newpage(b, rm=True)
+    info=None
+    for _ in range(21):  # newpage already waited 0.9 s; 21 x 0.1 s brings it to 3 s
+        info=pg.evaluate(COVER)
+        if info: break
+        pg.wait_for_timeout(100)
     check('reduced motion: tip has no animation', info and info['anim']=='none', info and info['anim'])
     ctx.close(); b.close()
 n=sum(1 for r in RES if not r[1]); print('\n%d checks, %d failed'%(len(RES),n)); sys.exit(1 if n else 0)
