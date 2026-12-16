@@ -95,6 +95,7 @@ with sync_playwright() as p:
     # ---------- Roundup, story, finished workout view, Reopen and Undo ----------
     ctx, pg, errs = user(b)
     go(pg, 'training'); pg.evaluate("tbStart('upper-b')"); pg.wait_for_timeout(400)
+    pg.evaluate("if(!(PA.wLb>0))PA.wLb=95")  # 8.94: a first time lift starts blank, so type a weight as a user would
     pg.tap('#paLogBtn'); pg.wait_for_timeout(300)
     def open_round():
         if not shown(pg, '#finSheet'):
@@ -145,7 +146,7 @@ with sync_playwright() as p:
         days()[0].tap(); pg.wait_for_timeout(200)
         go(pg, 'training')
         logbtn = pg.query_selector('#paLogBtn')
-        if logbtn and logbtn.is_visible(): logbtn.tap(); pg.wait_for_timeout(300)
+        if logbtn and logbtn.is_visible(): pg.evaluate("if(!(PA.wLb>0))PA.wLb=95"); logbtn.tap(); pg.wait_for_timeout(300)
         check('%s: a set logged on Monday saves under Monday' % sp, (not logbtn) or pg.evaluate("Object.values(sessions).some(a=>a.some(e=>e.d==='2026-11-16'))"))
         back(pg)
         check('%s: back from a past day on Lift returns to today' % sp, pg.evaluate("_selSlot") is None and app_url(pg))

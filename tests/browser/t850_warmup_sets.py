@@ -1,5 +1,5 @@
 """8.50 item 7: warmup sets. Scheme by lift type, easy week, bar floor, duplicate steps skipped, kg and lb, first lift of each pattern only, Short mode, the row with checkboxes and Skip warmup, the Settings toggle. A ticked warmup is stored apart (warmupLogs, wu: 1) and every reader of sets ignores it: PRs, finish card and share image, volume, the 70 percent done rule, carryover targets, block max estimates, Progress and History. DONE with warmups only opens nothing. Backups with and without the flag restore."""
-import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
 P = "(a)=>JSON.stringify(warmupPlan(EX_BY_ID[a[0]],a[1],a[2]).map(x=>[Math.round(wNum(x.w)*10)/10,x.r]))"
@@ -88,7 +88,7 @@ with sync_playwright() as p:
         if flag: w['wu'] = 1
         bk['warmupLogs'] = {'flat-bb-bench|6|Flat Barbell Bench Press': [w, None, None]}
         s0 = json.dumps(bk['sessions'], sort_keys=True)
-        fp = '/private/tmp/claude-501/-Users-billmalone-Desktop-monk-mode/9bb5ec77-137f-431e-9a98-68195bf7e18b/scratchpad/probe/wu_%d.json' % flag
+        fp = os.path.join(tempfile.gettempdir(), 'rtw_wu_%d.json' % flag)
         open(fp, 'w').write(json.dumps(bk))
         pg.evaluate("document.querySelectorAll('.rest-modal-overlay').forEach(m=>m.style.display='none');openSettingsModal()"); pg.wait_for_timeout(200)
         pg.set_input_files('#settingsModal input[type=file]', fp)

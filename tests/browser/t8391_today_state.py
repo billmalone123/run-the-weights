@@ -22,6 +22,17 @@ def open_at(b, when, W=390, fixture=True, url=URL):
     pg.evaluate("document.querySelectorAll('.settings-modal-overlay').forEach(m=>m.style.display='none')"); go(pg, 'today')
     return ctx, pg, errs
 def card(pg): return pg.evaluate(CARD)
+#  Section 10 needs the 8.39 build on port 8767. Serve it from git (03404ba, Version 8.39) unless something already listens there.
+import socket, subprocess, tempfile, atexit, time
+if socket.socket().connect_ex(('localhost', 8767)) != 0:
+    _old = tempfile.mkdtemp(prefix='rtw839_'); _repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+    _tar = os.path.join(_old, 'a.tar'); subprocess.run(['git', '-C', _repo, 'archive', '-o', _tar, '03404ba'], check=True)
+    subprocess.run(['tar', '-xf', _tar, '-C', _old], check=True)
+    _srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767'], cwd=_old, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    atexit.register(_srv.terminate)
+    for _ in range(50):
+        if socket.socket().connect_ex(('localhost', 8767)) == 0: break
+        time.sleep(0.1)
 with sync_playwright() as p:
     b = p.chromium.launch()
     if os.environ.get('RTW_OLD'):

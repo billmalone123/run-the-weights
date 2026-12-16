@@ -539,8 +539,12 @@ var DAY = ev('splitDayIds()[0]');
 var OTHER = ev('splitDayIds()[1]');
 var beforeCount = ctx.splitDayExercises(DAY).length;
 var otherBefore = ctx.splitDayExercises(OTHER).length;
-els['addex-name-' + DAY].value = "Farmer's Carry";
-ctx.addCustomExercise(DAY);
+// 8.94: the Lift Add exercise form is gone (it opens the swap search now). Day records saved by older builds
+// still render, so this stores one the way that form did.
+function addDayRecord(name) {
+  ev('(function(){var e=cxRemember(' + JSON.stringify(name) + ',"other");customEx[' + JSON.stringify(DAY) + ']=(customEx[' + JSON.stringify(DAY) + ']||[]).concat([{id:e.id,name:e.name,repRange:[null,null]}]);persistCustomExercises();registerCustomExercises();renderDaySections();})()');
+}
+addDayRecord("Farmer's Carry");
 var custom = ctx.customEx[DAY][0];
 ok('a record was stored', !!(custom && custom.id));
 ok('id is collision-safe (slug + timestamp)', /^cx-farmer-s-carry-[a-z0-9]+$/.test(custom.id), custom.id);
@@ -632,8 +636,7 @@ eq('6-day pool days are byte-identical to the old inline filter', sameForAll, tr
 
 // Backup carries them; an older backup without the key is fine.
 storage.clear(); boot();
-els['addex-name-' + DAY].value = 'Sled Push';
-ctx.addCustomExercise(DAY);
+addDayRecord('Sled Push');
 var exported2 = null;
 ctx.Blob = function (parts) { exported2 = parts[0]; };
 noThrow('exportData runs with a custom exercise', function () { ctx.exportData(); });

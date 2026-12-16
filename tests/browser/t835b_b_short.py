@@ -85,6 +85,7 @@ with sync_playwright() as p:
     q = pg.evaluate("quickFor('%s',currentTrainWeek)" % other); ex = q['ids'][1]
     pg.evaluate("quickLogSet('%s',152.5,6,null,'')" % ex)
     pg.evaluate("goTab('training');switchDay('%s');PA.day='%s';PA.ex='%s';PA.slot=null;PA.key=null;renderPlanActive()" % (other, other, ex))
-    check('weights prefill from the last logged weight in another workout', abs(pg.evaluate("PA.wLb") - 152.5) < 0.01, pg.evaluate("PA.wLb"))
+    # 8.94 (asked for): the box holds today's planned weight, the same number Notes and details gives, not the last log.
+    check('weights prefill from the shared weight for today, not the other workout\'s log', abs(pg.evaluate("PA.wLb") - pg.evaluate("effectiveTarget(EX_BY_ID[PA.ex],getHistory(PA.ex)).weight")) < 0.01 and pg.evaluate("PA.wLb") > 0, pg.evaluate("PA.wLb"))
     check('prefill: no page errors', not errs, errs); ctx.close()
 sys.exit(1 if done() else 0)

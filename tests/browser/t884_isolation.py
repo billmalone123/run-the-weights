@@ -26,6 +26,14 @@ def run(b, name, seed):
         # The queue item allows exactly this new entry for existing users, so only that one line is taken out
         # before the compare with the 8.81 baseline; anything else new still fails.
         tabs[t] = tabs[t].replace('\nLog cardio\nLog a session\n', '\nLog cardio\n', 1)
+        # 8.94 (add-card-weight, asked for): the box holds today's weight with Last under it, the Plan line is gone,
+        # and with no history the box is blank (the 8.81 text showed an invented 45 lbs). Map exactly those back.
+        if t == 'training' and '\nLast 215\nLBS' in tabs[t]:
+            tabs[t] = (tabs[t].replace('\nLast 215\nLBS', '\nLBS', 1).replace('+\nLOG SET 1', '+\n\nPlan 220\n\nLOG SET 1', 1)
+                       .replace('Set 2\n220 lbs', 'Set 2\n215 lbs', 1))
+        if t == 'training':
+            tabs[t] = (tabs[t].replace('No weight yet. Start light and add weight each set.\n\n', '', 1)
+                       .replace('Set 2\n5 to 8 reps', 'Set 2\n45 lbs · 5 to 8 reps', 1))
     pg.evaluate("openSettingsModal()"); pg.wait_for_timeout(400)
     settings = text(pg, '#settingsModal')
     acct_shown = pg.evaluate("['acctPanel','countLine','labsPanel'].some(i=>{const e=document.getElementById(i);return !!e&&!e.hidden&&e.getClientRects().length>0})")

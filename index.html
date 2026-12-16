@@ -3990,7 +3990,7 @@ body.pa-on #plan .lift-row:not(.pa-cur) { margin-bottom: 8px; }
 .pa-card { background: var(--s834-surface); border-radius: 28px; padding: 20px 16px 8px; }
 .pa-name { font-family: 'Antonio', sans-serif; font-weight: 700; font-size: 30px; line-height: 1.05; text-transform: uppercase; color: var(--ink); margin: 0; }
 .pa-down { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
-.pa-plan { font-size: 14px; color: var(--s834-muted); margin: 4px 0 0; }
+.pa-wlast { font-size: 14px; color: var(--s834-muted); margin: 0 0 2px; }
 .pa-sub { font-size: 15px; color: var(--s834-muted); margin: 4px 0 10px; }
 .pa-set { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px; background: none; border: 0; border-radius: 14px; font: inherit; font-size: 17px; color: var(--s834-muted); text-align: left; cursor: pointer; }
 .pa-set .r { margin-left: auto; font-size: 16px; }
@@ -4087,6 +4087,7 @@ body.pa-on #plan .lift-row.pa-fin { display: none !important; }
 /* The card area lists every lift in plan order, so the day's own rows only show for Notes and details. */
 body.pa-on #plan .lift-row.pa-listed:not(.pa-cur.pa-details) { display: none !important; }
 .pa-lift-next .pa-ck { border: 2px solid var(--s834-muted); background: transparent; }
+.add-ex-card { grid-column: 1 / -1; cursor: default; }
 .pa-week { padding-top: 16px; }
 .pa-week .lift-toolbar { margin-top: 0; }
 /* 8.34 Part 3: finish card */
@@ -5944,7 +5945,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.93</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.94</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -9791,7 +9792,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function openSwapSheet(exId) {
     var ex = EX_BY_ID[exId];
     if (!ex) return;
-    _swapEx = exId; _swapPick = null;
+    _swapEx = exId; _swapPick = null; _addDay = null; addExCardDrop();
+    var t = document.getElementById('swapSheetTitle'); if (t) t.textContent = 'Swap this exercise';
     var f = document.getElementById('swapFind'); if (f) f.value = '';
     swapFindRun();
     renderSwapSheet();
@@ -9801,8 +9803,19 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var m = document.getElementById('swapSheet');
     if (m) m.style.display = 'flex';
   }
-  function closeSwapSheet() { var m = document.getElementById('swapSheet'); if (m) m.style.display = 'none'; _swapPick = null; }
+  function closeSwapSheet() { var m = document.getElementById('swapSheet'); if (m) m.style.display = 'none'; _swapPick = null; if (_addDay) { _addDay = null; addExCardDrop(); } }
   function renderSwapSheet() {
+    var see = document.getElementById('swapSeeAll'); if (see) see.style.display = _addDay ? 'none' : '';
+    if (_addDay) {
+      var n0 = document.getElementById('swapSheetNow'), h0 = document.getElementById('swapSheetTop'), c0 = document.getElementById('swapSheetChoice'), top0 = addExTop(_addDay);
+      if (n0) n0.textContent = '';
+      if (c0) { c0.style.display = 'none'; c0.innerHTML = ''; }
+      if (h0) h0.innerHTML = top0.length ? '<p class="swap-usual">Recommended</p>' + top0.map(function(n) {
+        return '<button type="button" class="swap-row" data-name="' + paEsc(n) + '" onclick="addExPick(this.dataset.name)"><span class="swap-row-name">' + paEsc(n) + '</span>'
+          + '<span class="swap-row-eq">' + (EQUIP_LABEL[nameEquip(n)] || 'Other') + '</span><span class="swap-row-why">' + liftGroupLabel(n) + '</span></button>';
+      }).join('') : '';
+      return;
+    }
     var ex = EX_BY_ID[_swapEx];
     if (!ex) return;
     var now = document.getElementById('swapSheetNow');
@@ -9896,6 +9909,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     ['swapSheetTop', 'swapSeeAll', 'swapSheetAll', 'swapSheetChoice'].forEach(function(id) { var el = document.getElementById(id); if (el) el.classList.toggle('swap-finding', !!q); });
     if (!res) return;
     _ownForm = null;
+    if (_addDay) {
+      res.style.display = '';
+      if (!q) { res.innerHTML = ownTopHTML('add', '', 'swap-find-add', 'swapFindAdd'); return; }
+      var ah = liftSearch(q).slice(0, 12);
+      res.innerHTML = ownCompose('add', q, 'swap-find-add', 'swapFindAdd', ah.map(function(n) { var g = liftGroupLabel(n);
+        return '<button type="button" class="swap-row" data-name="' + paEsc(n) + '" onclick="addExPick(this.dataset.name)"><span class="swap-row-name">' + paEsc(n) + '</span><span class="swap-row-eq">' + (EQUIP_LABEL[nameEquip(n)] || 'Other') + '</span>'
+          + (g ? '<span class="swap-row-why">' + g + '</span>' : '') + '</button>'; }), ah);
+      return;
+    }
     res.style.display = ex ? '' : 'none';
     if (!ex) { res.innerHTML = ''; return; }
     if (!q) { res.innerHTML = ownTopHTML('swap', '', 'swap-find-add', 'swapFindAdd'); return; }
@@ -9916,6 +9938,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   function swapFindEnter() {
     var ex = EX_BY_ID[_swapEx], q = swapFindQ();
+    if (_addDay && q) { var ah = liftSearch(q).filter(function(n) { return n.toLowerCase() === q.toLowerCase(); })[0]; if (ah) addExPick(ah); else ownAdd('add', q); return; }
     if (!ex || !q) return;
     var hit = swapFindMatches(ex, q).filter(function(n) { return n.toLowerCase() === q.toLowerCase(); })[0];
     if (hit) { if (hit !== activeVariant(ex)) swapFindPick(hit); } else swapFindAdd();
@@ -10327,9 +10350,6 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function roundLoad(lb) { return wUnit() === 'kg' ? wToLb(Math.round(wNum(lb) / 2.5) * 2.5) : roundToNearestFive(lb); }
   //  The small tag beside a prescribed weight on an easy week (4, 8, 12).
   function easyTagHTML() { return isDeloadWeek(currentTrainWeek) ? ' <span class="ew-tag">Easy week</span>' : ''; }
-  //     PER-EXERCISE WEIGHT MEMORY — shown alongside a seeded (never-logged)
-  //     starting weight so it reads as a rough guess, not a precise plan.
-  var SEED_WEIGHT_INDICATOR = 'Starting weight, adjust based on feel.';
   //     The exercise variant a logged entry represents (legacy entries with no
   //     variant field count as the exercise's default/primary movement).
   function entryVariant(e, ex) { return canonName(e.variant) || (ex ? ex.name : null); }
@@ -10364,6 +10384,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       });
     });
     return out;
+  }
+  //  8.94: the newest logged weight of this movement, any week, Quick Log included.
+  function movementLastEntry(ex) {
+    var want = normName(activeVariant(ex)), best = null;
+    Object.keys(sessions || {}).forEach(function(id) { (sessions[id] || []).forEach(function(e) {
+      if (!e || !(e.weight > 0) || !e.d || normName(entryVariant(e, EX_BY_ID[id])) !== want) return;
+      if (!best || e.d > best.d || (e.d === best.d && (e.ts || 0) >= (best.ts || 0))) best = e;
+    }); });
+    return best;
   }
   //  Last working week of this movement before wk: this slot first, then any
   //  other slot. Deloads skipped, as prevWeekEntry always has.
@@ -10456,18 +10485,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (planWeekOf(hist[j]) === wk && hist[j].weight && !hist[j].quickLog && entryVariant(hist[j], ex) === activeVariant(ex))
         return { mode: 'baseline', weight: hist[j].weight, reps: ex.repRange[0], msg: 'Logged this week at ' + wTxt(hist[j].weight) + '.' };
     }
-    // 3) No prior weeks logged — seed the starting weight from your max.
-    //    Per-exercise weight memory: an anchor lift STILL on its own default
-    //    movement (bench/squat/OHP, never swapped away) keeps this exact
-    //    seed untouched, no indicator — that's the "don't change anchor
-    //    logic" requirement. Everything else (accessories, and an anchor id
-    //    whose variant HAS been swapped to something else, e.g. Flat BB
-    //    Bench -> Dumbbell Bench Press) is a rough guess with nothing real
-    //    behind it yet, so it gets the subtle indicator. The moment any of
-    //    these has one logged entry for the active variant, step 1 above
-    //    (prevWeekEntry, already variant-aware) takes over with the real
-    //    logged weight + normal progression — no indicator, no change needed.
-    var seedIsRough = !isAnchorLift(ex) || activeVariant(ex) !== ex.name;
+    // 3) No working week before this one.
     //  A swapped lift with no history of its own: the slot lift's prescribed
     //  weight this week times a fixed ratio, else blank. Never a copy.
     if (activeVariant(ex) !== ex.name) {
@@ -10482,25 +10500,18 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         msg: 'Estimated from ' + est.from + '. Adjust if it feels off.' };
       return { mode: 'baseline', weight: null, reps: ex.repRange[0], msg: 'No history for this lift. Pick a starting weight.' };
     }
-    if (ex.maxKey && ex.maxPct && userMaxes[ex.maxKey] > 0) {
+    //  8.94: any logged weight of this movement (an easy week, Quick Log, a later week) is today's weight.
+    var anyLast = movementLastEntry(ex);
+    if (anyLast) return { mode: 'baseline', weight: anyLast.weight, reps: ex.repRange[0], msg: 'Last time ' + wTxt(anyLast.weight) + '.' };
+    //  Bench, squat and OHP start at your own max times the plan's percentage (block week 1 depends on it).
+    if (isAnchorLift(ex) && ex.maxKey && ex.maxPct && userMaxes[ex.maxKey] > 0) {
       var mW = roundToNearestFive(userMaxes[ex.maxKey] * ex.maxPct);
       if (mW > 0) return { mode: 'baseline', weight: mW, reps: ex.repRange[0],
-        msg: 'Suggested start: ' + wTxt(mW) + ' from your ' + MAX_LABELS[ex.maxKey] + ' max. Log it to start the progression.',
-        indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null };
+        msg: 'Suggested start: ' + wTxt(mW) + ' from your ' + MAX_LABELS[ex.maxKey] + ' max. Log it to start the progression.' };
     }
-    // 4) Or from a sibling lift
-    if (ex.seedFrom && EX_BY_ID[ex.seedFrom]) {
-      var sh = getHistory(ex.seedFrom);
-      if (sh.length) { var sw = sh[sh.length - 1].weight;
-        return { mode: 'baseline', weight: sw, reps: ex.repRange[0], msg: 'Suggested start: ' + wTxt(sw) + ' from your ' + EX_BY_ID[ex.seedFrom].name + '.',
-          indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null }; }
-    }
-    var st = starterWeight(ex);
-    if (st) return { mode: 'baseline', weight: st.w, reps: ex.repRange[0], starter: st.text,
-      msg: st.text, indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null };
+    //  8.94: otherwise no history, no number. An accessory share of a max, a sibling lift or the empty bar is a guess.
     return { mode: 'baseline', weight: null, reps: ex.repRange[0],
-      msg: 'First session. Set a baseline in the ' + repRangeText(ex) + ' ' + (ex.unit || 'rep') + ' range.',
-      indicator: seedIsRough ? SEED_WEIGHT_INDICATOR : null };
+      msg: 'First session. Set a baseline in the ' + repRangeText(ex) + ' ' + (ex.unit || 'rep') + ' range.' };
   }
 
   //     MAINTENANCE MODE — display wrappers. Each one falls straight through
@@ -10717,67 +10728,43 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       + '</details>';
   }
 
-  //     ADD EXERCISE — one quiet line at the bottom of a day's list. Collapsed
-  //     until asked for, so it never competes with the programmed rows above it.
+  //     ADD EXERCISE. 8.94: the button at the bottom of a day adds an empty lift card and opens
+  //  the swap sheet's search. A pick joins this week's workout for the day (dayAdded, as Change
+  //  workout does); closing without one takes the empty card away.
   function addExerciseHTML(dayId) {
     return '<div class="add-ex" id="addex-' + dayId + '" onclick="event.stopPropagation()">'
-      + '<button class="add-ex-toggle" id="addex-btn-' + dayId + '" data-day="' + dayId + '" aria-expanded="false" onclick="toggleAddExercise(this.dataset.day)"><span class="add-ex-plus" aria-hidden="true">+</span>Add exercise</button>'
-      + '<div class="add-ex-form" id="addex-form-' + dayId + '">'
-      + '<div class="add-ex-row">'
-      + '<div class="log-inline-group" style="flex:1;min-width:180px"><span class="log-inline-label">Exercise Name</span>'
-      + '<input class="log-inline-input add-ex-name" type="text" id="addex-name-' + dayId + '" list="cxNames" autocomplete="off" placeholder="Farmer\'s Carry" oninput="cxNameTyped(\'addex-' + dayId + '\', this.value)"></div>'
-      + '<div class="log-inline-group"><span class="log-inline-label">Reps From</span>'
-      + '<input class="log-inline-input" type="number" inputmode="numeric" min="1" id="addex-lo-' + dayId + '" placeholder="8"></div>'
-      + '<div class="log-inline-group"><span class="log-inline-label">To</span>'
-      + '<input class="log-inline-input" type="number" inputmode="numeric" min="1" id="addex-hi-' + dayId + '" placeholder="12"></div>'
-      + '</div>'
-      + musclePickHTML('addex-' + dayId)
-      + '<div class="add-ex-row">'
-      + '<button class="add-ex-go" data-day="' + dayId + '" onclick="addCustomExercise(this.dataset.day)">Add</button>'
-      + '<span class="add-ex-hint" id="addex-hint-' + dayId + '">Name and muscle group are all you need. Rep range is optional.</span>'
-      + '</div></div></div>';
+      + '<button type="button" class="add-ex-toggle" id="addex-btn-' + dayId + '" data-day="' + dayId + '" onclick="addExOpen(this.dataset.day)"><span class="add-ex-plus" aria-hidden="true">+</span>Add exercise</button></div>';
   }
-
-  function toggleAddExercise(dayId) {
-    var form = document.getElementById('addex-form-' + dayId);
-    var btn = document.getElementById('addex-btn-' + dayId);
-    if (!form || !btn) return;
-    var open = form.classList.toggle('open');
-    btn.classList.toggle('open', open);
-    btn.innerHTML = '<span class="add-ex-plus" aria-hidden="true">' + (open ? '&minus;' : '+') + '</span>' + (open ? 'Close' : 'Add exercise');
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { var n = document.getElementById('addex-name-' + dayId); if (n) n.focus(); }
+  var _addDay = null;
+  function addExCardDrop() { var c = document.getElementById('addExCard'); if (c) c.remove(); }
+  function addExOpen(dayId) {
+    if (!SPLIT_DAYS[dayId]) return;
+    addExCardDrop();
+    var host = document.getElementById('addex-' + dayId);
+    if (host) host.insertAdjacentHTML('beforebegin', '<div class="pa-lift-done pa-lift-next add-ex-card" id="addExCard" aria-hidden="true"><span class="pa-ck"></span><span class="t"><b>New exercise</b><span class="d">Pick a lift</span></span></div>');
+    _addDay = dayId; _swapEx = null; _swapPick = null;
+    var f = document.getElementById('swapFind'); if (f) f.value = '';
+    var t = document.getElementById('swapSheetTitle'); if (t) t.textContent = 'Add exercise';
+    swapFindRun(); renderSwapSheet();
+    var m = document.getElementById('swapSheet'); if (m) m.style.display = 'flex';
   }
-
-  function addCustomExercise(dayId) {
-    var nEl = document.getElementById('addex-name-' + dayId);
-    var hint = document.getElementById('addex-hint-' + dayId);
-    var name = nEl ? String(nEl.value || '').trim().slice(0, 60) : '';
-    if (!name) {
-      if (hint) hint.textContent = 'Give it a name first.';
-      if (nEl) nEl.focus();
-      return;
-    }
-    function num(id) { var el = document.getElementById(id); var v = el ? parseInt(el.value, 10) : NaN; return isNaN(v) ? null : v; }
-    //  The group is optional here, as the muscle always was: none picked is Other.
-    var e = cxRemember(name, _musclePick['addex-' + dayId] || 'other', _ltPick['addex-' + dayId]); _ltPick['addex-' + dayId] = null;
-    if (!e) return;
-    _musclePick['addex-' + dayId] = null;
-    if ((customEx[dayId] || []).some(function(r) { return r && r.id === e.id; })) { if (hint) hint.textContent = e.name + ' is already on this day.'; return; }
-    var rec = { id: e.id, name: e.name, repRange: [num('addex-lo-' + dayId), num('addex-hi-' + dayId)] };
-    if (CX_GROUP_MUSCLE[e.group]) rec.muscle = CX_GROUP_MUSCLE[e.group];
-    customEx[dayId] = (customEx[dayId] || []).concat([rec]);
-    persistCustomExercises();
-    //  Register before rendering — the row's inputs are useless until EX_BY_ID
-    //  knows about it, because every logging function gates on that lookup.
-    registerCustomExercises();
-    renderDaySections();
-    renderAllRowStates();
-    //  renderDaySections rebuilt the markup, so re-open this day's form fresh.
-    var nn = document.getElementById('addex-name-' + dayId);
-    if (nn) nn.value = '';
-    var row = document.getElementById('row-' + rec.id);
-    if (row) row.scrollIntoView({ block: 'center' });
+  //  A few lifts for the muscles this day already trains, none of them on it yet. Never picked for you.
+  function addExTop(dayId) {
+    var have = {}, groups = [], b = {};
+    try { b = buildSession(dayId, currentTrainWeek); } catch(e) {}
+    (b.list || []).forEach(function(x) { have[normName(activeVariant(x))] = 1; var g = swapGroupOf(x); if (g && groups.indexOf(g) === -1) groups.push(g); });
+    var lists = groups.map(function(g) { return swapGroupNames(g).top; }), pool = [];
+    for (var i = 0; i < 12; i++) lists.forEach(function(l) { if (l[i]) pool.push(l[i]); });
+    return personalOrder(pool.filter(function(n, i, a) { return a.indexOf(n) === i && !have[normName(n)] && !isHiddenName(n) && canDoName(n); })).slice(0, 4);
+  }
+  function addExPick(name, id) {
+    var day = _addDay, rec = EX_BY_NAME[normName(name)];
+    id = id || (rec && EX_BY_ID[rec.id] ? rec.id : addAnyDayExercise(name, ownGuessGroup(name)));
+    if (!day || !id) return;
+    _sheetDay = day; _addDay = null;
+    closeSwapSheet();
+    cwAdded(id);
+    if (typeof paOn === 'function' && paOn()) { PA.day = day; paPickEx(id); }
   }
 
   //  Removal takes the log with it, and says so before doing it. The other
@@ -11722,7 +11709,6 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (weightOptional(ex) && !(target.weight > 0)) return 'No weight needed. Aim for ' + effectiveRepRangeText(ex) + ' ' + unit + '.';
     if (target.mode === 'estimate' && target.weight > 0) return 'Use <strong>' + wTxt(target.weight) + '</strong>' + easyTagHTML() + '. ' + target.msg;
     if (!(target.weight > 0) && activeVariant(ex) !== ex.name) return target.msg;
-    if (target.starter) return target.starter.replace(/(\d+(?:\.\d+)?) (lbs|kg)/, '<strong>$1 $2</strong>');
     if (target.weight > 0) {
       return 'Use <strong>' + wTxt(target.weight) + '</strong>' + easyTagHTML() + '.'
         + (prevRef && prevRef.weight ? ' Last time ' + wNum(prevRef.weight) + '.' : '')
@@ -15092,11 +15078,11 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   function ownCanon(n) { return liftFlat(n).split(' ').map(function(x) { x = LIFT_SHORT[x] || x; return x.length > 3 ? x.replace(/s$/, '') : x; }).join(' ').split(' ').map(function(x) { return x.length > 3 ? x.replace(/s$/, '') : x; }).join(' '); }
   function ownDup(ctx, q) {
     var c = ownCanon(q); if (!c) return null;
-    var names = ctx === 'swap' ? liftSearch(q) : exerciseSearch(q, 40).map(function(ex) { return ex.name; });
+    var names = ctx === 'swap' || ctx === 'add' ? liftSearch(q) : exerciseSearch(q, 40).map(function(ex) { return ex.name; });
     for (var i = 0; i < names.length; i++) if (ownCanon(names[i]) === c) return { name: names[i], exact: normName(names[i]) === normName(q) };
     return null;
   }
-  var OWN_HOST = { swap: 'swapFindRes', sheet: 'exSheetList', free: 'freeResults', op: 'opResults' };
+  var OWN_HOST = { swap: 'swapFindRes', add: 'swapFindRes', sheet: 'exSheetList', free: 'freeResults', op: 'opResults' };
   //  The top row for a picker. cls styles it like that picker's rows.
   function ownTopHTML(ctx, q, cls, idAttr) {
     var id = idAttr ? ' id="' + idAttr + '"' : '';
@@ -15117,6 +15103,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   function ownUse(ctx, name) {
     if (ctx === 'swap') { swapFindPick(name); return; }
+    if (ctx === 'add') { addExPick(name); return; }
     var ex = exerciseSearch(name, 40).filter(function(e) { return e.name === name; })[0]; if (!ex) return;
     if (ctx === 'sheet') exSheetPick(ex.id); else if (ctx === 'free') freePick(ex.id); else if (ctx === 'op') opPick(ex.id);
   }
@@ -15137,6 +15124,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       var f = document.getElementById('swapFind'); if (f) f.value = '';
       commitCustomVariant(ex.id, e ? e.name : name); closeSwapSheet(); afterSwap(ex.id); tbSay('Now doing ' + (e ? e.name : name) + '.');
     } else if (ctx === 'sheet') exSheetPick(id);
+    else if (ctx === 'add') addExPick(e ? e.name : name, id);
     else if (ctx === 'free') { freePick(id); var fi = document.getElementById('freeSearchIn'); if (fi) { fi.value = ''; freeSearch(''); } }
     else if (ctx === 'op') { opPick(id); var oi = document.getElementById('opSearch'); if (oi) { oi.value = ''; opSearch(''); } }
     return id;
@@ -15190,7 +15178,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
   function ownFormClose() {
     var f = _ownForm; _ownForm = null; if (!f) return;
-    if (f.ctx === 'swap') swapFindRun(); else if (f.ctx === 'sheet') renderExSheet((document.getElementById('exSheetQ') || {}).value || '');
+    if (f.ctx === 'swap' || f.ctx === 'add') swapFindRun(); else if (f.ctx === 'sheet') renderExSheet((document.getElementById('exSheetQ') || {}).value || '');
     else if (f.ctx === 'free') freeSearch((document.getElementById('freeSearchIn') || {}).value || ''); else if (f.ctx === 'op') opSearch((document.getElementById('opSearch') || {}).value || '');
   }
   function latestEntry(exId) {
@@ -21175,19 +21163,9 @@ function paSeed(ex, slot) {
   var hist = getHistory(ex.id), target = effectiveTarget(ex, hist);
   var ps = prevSlotLogged(ex, slot);
   var aimR = parseInt((document.getElementById('r-' + ex.id) || {}).value, 10);
-  //  8.35b: weights belong to the exercise, so the last weight logged for it
-  //  in any workout comes before the plan's suggestion.
-  //  Only the movement on the card: a swap never inherits the other lift's weight.
-  var last = latestEntry(ex.id), lastW = last && last.weight > 0 && entryVariant(last, ex) === activeVariant(ex) ? +last.weight : 0;
-  //  A target built from real working weeks (or Easy week mode) is the
-  //  prescription and wins; the last weight only fills in for a seed guess.
-  var planW = target.mode !== 'baseline' && target.weight > 0 ? target.weight : 0;
-  //  The plan weight wins over the last logged weight on an easy week, and
-  //  right after one (an easy week weight is never the next week's start).
-  //  Otherwise the last logged weight, from any workout, comes first.
-  var planShown = planW;
-  if (!isDeloadWeek(currentTrainWeek) && lastW && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) planW = 0;
-  var w0 = lg ? lg.w : ps && ps.w ? ps.w : planW ? planW : lastW ? lastW : (wEl && parseFloat(wEl.value) > 0 ? parseFloat(wEl.value) : (target.weight > 0 ? target.weight : 0));
+  //  8.94: the weight to lift today is effectiveTarget's, the same number Notes and details shows.
+  //  A set already logged, or the set before it this week, comes first. No target, no number.
+  var w0 = lg ? lg.w : ps && ps.w ? ps.w : (target.weight > 0 ? target.weight : 0);
   var r0 = lg ? lg.r : (rEl && parseInt(rEl.value, 10) > 0 ? parseInt(rEl.value, 10) : (ps ? ps.r : (aimR > 0 ? aimR : (parseInt((rEl || {}).placeholder, 10) || ex.repRange[0]))));
   PA.wLb = w0 > 0 ? w0 : 0; PA.r = r0 > 0 ? r0 : ex.repRange[0]; PA.assist = 0;
   //  8.58: bodyweight and timed sets start from what was logged, else the reps first target. No weight is guessed.
@@ -21197,11 +21175,9 @@ function paSeed(ex, slot) {
     PA.assist = lgk && lgk.a > 0 ? lgk.a : 0;
     PA.r = lg ? lg.r : (bt.reps > 0 ? bt.reps : ex.repRange[0]);
     PA.tgt = lg ? (lg.t > 0 ? lg.t : 0) : (bt.reps > 0 ? bt.reps : 0);
-    PA.plan = 0; PA.key = ex.id + '|' + slot + '|' + currentTrainWeek; PA.draft = false;
+    PA.key = ex.id + '|' + slot + '|' + currentTrainWeek; PA.draft = false;
     return;
   }
-  //  Normal week: the card keeps the last logged weight, and a small Plan line shows the prescription beside it.
-  PA.plan = !lg && !planW && planShown > 0 && planShown !== PA.wLb ? planShown : 0;
   PA.key = ex.id + '|' + slot + '|' + currentTrainWeek;
   PA.draft = false;
 }
@@ -21320,6 +21296,7 @@ function renderPlanActive() {
   var qs = quickSetsOn(day, ex.id), isAdd = !!(b.added && b.added[ex.id]);
   var sub = (isAdd ? 'Added to this day · ' : '') + (qs.length ? 'Single sets ' + qs.map(function(x) { return paSetTxt(x, ex); }).join(', ') + ' · ' : '') + (prevRef && prevRef.reps ? 'Last time ' + (kindEntryTxt(prevRef) || ((prevRef.weight > 0 ? wNum(prevRef.weight) + ' x ' : '') + prevRef.reps)) : (activeVariant(ex) !== ex.name && !paLoggedSet(ex, 's1') ? paTarget(ex).msg.replace(/\.$/, '') : 'First time on this lift')) + ' · target ' + paRange(ex) + ' ' + unit;
   var isLogged = !!paLoggedSet(ex, slot);
+  var lastRef = prevRef || movementLastEntry(ex), lastLine = lastRef && lastRef.weight > 0 ? '<span class="pa-wlast" id="paLast">Last ' + wNum(lastRef.weight) + '</span>' : '';
   //  8.58: one tap BW logs the set with no load, on weighted and bodyweight lifts.
   var bwBtn = lt === 'timed' ? '' : '<button type="button" class="pa-bwbtn" id="paBW" onclick="paLogBW()" aria-label="Log set ' + n + ' at body weight, no load">BW</button>';
   var wBox = lt === 'bodyweight'
@@ -21328,7 +21305,7 @@ function renderPlanActive() {
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Less added weight" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="More added weight" onclick="paStep(\'w\',1)">+</button></div></div>'
     : noLoad
     ? '<div class="pa-box pa-bw"><span class="pa-bwt">Body weight</span></div>'
-    : '<div class="pa-box"><input class="pa-in" id="paW" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (PA.wLb > 0 ? wNum(PA.wLb) : '') + '" aria-label="Weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">'
+    : '<div class="pa-box"><input class="pa-in" id="paW" type="text" inputmode="decimal" autocomplete="off" value="' + (PA.wLb > 0 ? wNum(PA.wLb) : '') + '" aria-label="Weight in ' + (wUnit() === 'kg' ? 'kilograms' : 'pounds') + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length&&!/[.,]$/.test(this.value))paSet(\'w\',this.value)" onchange="paSet(\'w\',this.value)">' + lastLine
       + '<span class="pa-lab" aria-hidden="true">' + (lt === 'timed' ? 'Weight, optional' : wLbs()) + '</span>' + bwBtn
       + '<div class="pa-pm"><button type="button" class="pa-sb" aria-label="Lighter" onclick="paStep(\'w\',-1)">−</button><button type="button" class="pa-sb" aria-label="Heavier" onclick="paStep(\'w\',1)">+</button></div></div>';
   var rBox = '<div class="pa-box"><input class="pa-in" id="paR" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + PA.r + '" aria-label="' + paEsc(unit) + ' for set ' + n + '" onfocus="var t=this;setTimeout(function(){t.select()},0)" oninput="if(this.value.length)paSet(\'r\',this.value)" onchange="paSet(\'r\',this.value)">'
@@ -21339,7 +21316,6 @@ function renderPlanActive() {
     + '<p class="pa-fh" id="paFh"><span class="pa-num" aria-hidden="true">' + n + '</span>Set ' + n + ' of ' + sets + (PA.wLb > 0 ? easyTagHTML() : '') + '</p>'
     + '<div class="pa-steps">' + wBox + rBox + '</div>'
     + (lt === 'timed' ? '<div class="pa-hold-row">' + (tgtS > 0 ? '<span class="pa-hold-g">Target ' + tgtS + ' sec</span>' : '<span></span>') + '<button type="button" class="pa-hold-go" id="paHoldGo" onclick="holdStart()" aria-label="Start the timer for set ' + n + '">Start</button></div>' : '')
-    + (PA.plan > 0 && !noLoad ? '<p class="pa-plan" id="paPlan">Plan ' + wNum(PA.plan) + '</p>' : '')
     + '<button type="button" class="pa-log' + (PA.flash ? ' pa-pop' : '') + '" id="paLogBtn" onclick="paLog()">' + (isLogged ? 'Save set ' : 'Log set ') + n + '</button>'
     + '<p class="pa-msg" id="paMsg" role="status" aria-live="polite">' + paEsc(PA.msg) + '</p>'
     + '</div>';

@@ -43,9 +43,9 @@ with sync_playwright() as p:
     check('after reload the set on the library lift is saved', pg.evaluate("(id)=>(sessions[id]||[]).some(e=>e.s1&&e.s1.w===20)", LIB))
     open_lift(pg, LIB)
     check('once logged, the empty state is gone', empty(pg) == '', empty(pg))
-    # A planned lift with a max never shows it.
+    # 8.94 (asked for): a planned lift with no history gets no guessed weight, so it shows the empty state too.
     open_lift(pg, pg.evaluate("paList('upper-b').find(x=>x.maxKey&&x.maxPct).id"))
-    check('a lift with a suggested weight never shows the empty state', empty(pg) == '')
+    check('a planned lift with no history shows the empty state and a blank box', empty(pg) != '' and not pg.evaluate("PA.wLb>0"), empty(pg))
     check('no page errors', not errs, errs[:2])
     b.close()
 done()

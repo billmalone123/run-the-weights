@@ -43,6 +43,7 @@ def lift_on_rest(pg, host='#todayRest'):
     pg.click(host + ' .rest-log-lift'); pg.wait_for_timeout(200)
     names = pg.evaluate("h=>[...document.querySelectorAll(h+' .rest-pick button')].map(b=>b.textContent)", host)
     pg.click(host + ' .rest-pick button >> nth=0'); pg.wait_for_timeout(500)
+    pg.evaluate("if(!(PA.wLb>0))PA.wLb=95")  # 8.94: a first time lift starts blank, so type a weight as a user would
     pg.click('#paLogBtn'); pg.wait_for_timeout(300)
     pg.click('#paDoneBtn'); pg.wait_for_timeout(500)
     return names

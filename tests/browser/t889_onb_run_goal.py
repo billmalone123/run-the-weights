@@ -96,8 +96,9 @@ with sync_playwright() as p:
     check('new plan: EZ bar lifts start at the empty EZ bar, 20 lbs', all(x and x[0] == 20 and x[1] == 'Start with the empty EZ bar, 20 lbs.' for x in ez), ez)
     sq = pg.evaluate("(s=>s&&[s.w,s.text])(starterWeight({name:'Barbell Squat',id:'x'}))")
     check('new plan: the barbell squat still starts at the 45 lb bar', sq == [45, 'Start with the empty bar, 45 lbs.'], sq)
-    fa = pg.evaluate("(()=>{var e=buildSession('fb-a',0).list.filter(x=>x.name==='EZ Bar Curl')[0];return e?paTarget(e).msg:null})()")
-    check('new plan: Full Body A shows the EZ bar start', fa == 'Start with the empty EZ bar, 20 lbs.', fa)
+    # 8.94 (asked for): with no history the box stays blank, so the card no longer fills in the empty bar.
+    fa = pg.evaluate("(()=>{var e=buildSession('fb-a',0).list.filter(x=>x.name==='EZ Bar Curl')[0];return e?paTarget(e).weight:'missing'})()")
+    check('new plan: Full Body A EZ Bar Curl starts blank, no guessed weight', fa is None, fa)
     data = json.loads(pg.evaluate("JSON.stringify(buildBackupData())"))
     check('the backup carries the EZ bar flag', data['sessionPrefs'].get('ez') is True)
     check('EZ: no page errors', not errs, errs[:2]); ctx.close()

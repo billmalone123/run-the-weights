@@ -44,13 +44,12 @@ with sync_playwright() as p:
     # Week 7: 90 plus 3 percent, 95.
     ctx, pg, errs = load(b, 6, 6)
     w = pg.evaluate(ALLW)
-    #  Normal week: the card keeps the last logged 90 (8.35b), and the plan's 95 shows beside it.
-    check('week 7 card, box and next set keep the last logged 90', w['card'] == 90 and w['box'] == 90 and w['next'] == 90, w)
-    check('week 7 plan places say 95 (target, detail, set row, aim)', w['target'] == 95 and w['detail'] == 95 and w['row'] == 95 and w['aim'] == 95, w)
-    plan = pg.evaluate("(document.getElementById('paPlan') || {}).textContent || ''")
-    check('week 7 card shows Plan 95', plan == 'Plan 95', plan)
+    #  8.94 (asked for): the card is the weight to lift today, 95, the same as every other place, with Last 90 under it.
+    check('week 7 prescribes 95 everywhere (card, box, next row, detail, set row, aim)', same(w) and w['card'] == 95, w)
+    last = pg.evaluate("(document.getElementById('paLast') || {}).textContent || ''")
+    check('week 7 card shows Last 90 under the weight', last == 'Last 90', last)
     check('week 7 has no Easy week tag', tags(pg) == 0)
-    check('week 7 Plan line is at least 14 px and has no dash', pg.evaluate("parseFloat(getComputedStyle(document.getElementById('paPlan')).fontSize)") >= 14)
+    check('week 7 Last line is at least 14 px', pg.evaluate("parseFloat(getComputedStyle(document.getElementById('paLast')).fontSize)") >= 14)
     ctx.close()
     # Week 8: easy, 95 less 15 percent is 80.75, so 80.
     ctx, pg, errs = load(b, 7, 7)
@@ -102,7 +101,8 @@ with sync_playwright() as p:
     # A lift with no history at all: card and target agree.
     ctx, pg, errs = load(b, 0, 0)
     w = pg.evaluate(ALLW)
-    check('a lift with no history: one weight everywhere', same(w), w)
+    #  8.94 (asked for): no history, no number. The box, the detail and the target are blank, set rows and aim empty.
+    check('a lift with no history: blank everywhere, no guessed weight', w['card'] == 0 and w['box'] is None and w['detail'] is None and not w['target'] and not w['row'] and not w['aim'], w)
     ctx.close()
     # Block proposal: an easy week set never counts as the best week.
     ctx, pg, errs = load(b, 9, 8)
