@@ -5945,7 +5945,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.94</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.95</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -6596,7 +6596,19 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
          week: ['fb-a','rest','fb-b','rest','fb-c','rest','rest'] },
     //  8.91: offered only with the beginner flag on. New template and day ids, so no stored plan changes.
     'full-body-easy': { days: 3, label: 'Start easy, 3 days', note: '3 days, full body each time, with lifts that are easy to learn.',
-         week: ['fbe-a','rest','fbe-b','rest','fbe-c','rest','rest'] }
+         week: ['fbe-a','rest','fbe-b','rest','fbe-c','rest','rest'] },
+    //  8.95: the plan sets its own sets and reps per lift, [sets, low, high], used only while it is active.
+    //  Set counts you change on this plan are kept for this plan only (planSetCounts); stored counts are never rewritten.
+    ula: { days: 4, label: 'Upper Lower Athletic', note: '4 days. Upper heavy, lower heavy, upper volume, athletic lower.',
+         week: ['ula-uh','ula-lh','rest','ula-uv','ula-al','rest','rest'],
+         targets: {
+           'flat-bb-bench': [4, 4, 6], 'bb-row': [4, 5, 8], 'standing-ohp': [3, 5, 8], 'lat-pulldown': [3, 8, 10],
+           'incline-db-press': [3, 8, 10], 'ez-bar-curl': [2, 10, 12], 'tricep-pushdown': [2, 10, 12],
+           'bb-squat': [4, 4, 6], 'rdl': [3, 6, 8], 'leg-press': [3, 8, 10], 'standing-calf': [3, 10, 15], 'hanging-leg-raise': [3, 8, 12],
+           'incline-bb-bench': [4, 8, 10], 'pull-up': [3, 6, 10], 'db-bench': [3, 8, 12], 'seated-cable-row': [3, 10, 12],
+           'seated-ohp': [3, 8, 12], 'db-lat-raise': [3, 12, 15], 'incline-db-curl': [3, 10, 12], 'oh-tricep-ext': [3, 10, 12],
+           'box-jump': [4, 3, 3], 'bulgarian-split-squat': [3, 8, 10], 'sl-db-rdl': [3, 8, 10], 'nordic-curl': [3, 3, 5], 'mobility-10': [1, 600, 600]
+         } }
   };
   //  Single source of truth for "what splits exist at this day count" —
   //  consolidates what used to be two hand-maintained tables (this one, plus
@@ -6616,7 +6628,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   const SPLIT_PRESETS_BY_DAYS = {
     6: { presets: ['arnold', 'ppl'], onboardingDefault: 'ppl' },
     5: { presets: ['pplul'], onboardingDefault: 'pplul' },
-    4: { presets: ['upper-lower'], onboardingDefault: 'upper-lower' },
+    4: { presets: ['upper-lower', 'ula'], onboardingDefault: 'upper-lower' },
     3: { presets: ['full-body'], onboardingDefault: 'full-body' }
   };
 
@@ -6663,7 +6675,16 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     'fbe-b':   { tag:'EB', title:'Full Body B', focus:'Dumbbell RDL, machine press, pulldown, lateral raise, curl.',
       ex:['db-rdl','machine-chest-press','lat-pulldown','db-lat-raise','db-curl'] },
     'fbe-c':   { tag:'EC', title:'Full Body C', focus:'Leg press, shoulder press machine, seated row, leg curl, triceps.',
-      ex:['leg-press','shoulder-press-mach','seated-cable-row','leg-curl','tricep-pushdown'] }
+      ex:['leg-press','shoulder-press-mach','seated-cable-row','leg-curl','tricep-pushdown'] },
+    //  8.95: Upper Lower Athletic. Sets and reps come from SPLIT_TEMPLATES.ula.targets.
+    'ula-uh':  { tag:'UH', title:'Upper Heavy', focus:'Heavy bench, row and overhead press, then pulldown, incline dumbbell press and arms.',
+      ex:['flat-bb-bench','bb-row','standing-ohp','lat-pulldown','incline-db-press','ez-bar-curl','tricep-pushdown'] },
+    'ula-lh':  { tag:'LH', title:'Lower Heavy', focus:'Heavy squat, Romanian deadlift, leg press, calves and abs.',
+      ex:['bb-squat','rdl','leg-press','standing-calf','hanging-leg-raise'] },
+    'ula-uv':  { tag:'UV', title:'Upper Volume', focus:'More sets and reps: incline press, pull ups, dumbbell work, cable row and arms.',
+      ex:['incline-bb-bench','pull-up','db-bench','seated-cable-row','seated-ohp','db-lat-raise','incline-db-curl','oh-tricep-ext'] },
+    'ula-al':  { tag:'AL', title:'Athletic Lower', focus:'Box jumps, single leg strength, Nordic curls and 10 minutes of mobility.',
+      ex:['box-jump','bulgarian-split-squat','sl-db-rdl','nordic-curl','mobility-10'] }
   };
 
 
@@ -6935,15 +6956,22 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var unit = lt === 'timed' ? 'sec' : (ex.unit || 'reps');
     //  8.90: a first Time set starts from seconds (a plank swapped into an 8 to 12 rep slot starts at 30 sec, not 8).
     var tR = lt === 'timed' ? timedRange(ex) : null;
-    if (!last) return { mode: 'baseline', weight: null, reps: tR ? tR[0] : range[0], bw: 1, msg: 'First time logging this as ' + LOG_TYPE_LABEL[lt].toLowerCase() + '. Start in the ' + (tR ? rangeTxt(tR) : repRangeText(ex)) + ' ' + unit + ' range.' };
+    var fR = tR || range;
+    if (!last) return { mode: 'baseline', weight: null, reps: fR[0], bw: 1, msg: 'First time logging this as ' + LOG_TYPE_LABEL[lt].toLowerCase() + '. ' + (fR[0] === fR[1] ? 'Aim for ' + fR[0] + ' ' + unit + '.' : 'Start in the ' + (tR ? rangeTxt(tR) : repRangeText(ex)) + ' ' + unit + ' range.') };
     var sets = ALL_SLOTS.map(function(sl) { return normSet(last, last[sl]); }).filter(function(x) { return x && (x.k || !(x.w > 0)); });
     var r = Math.max.apply(null, sets.map(function(x) { return +x.r || 0; }).concat([+last.reps || 0])) || range[0];
     var w = Math.max.apply(null, sets.map(function(x) { return +x.w || 0; }).concat([0]));
     var nr, nw = w > 0 ? w : null, msg;
     //  8.90: sets logged with their target (t) add 5 seconds once every set met it. Older sets, and a set
     //  after an easy week, keep the rule from before.
-    var ts = sets.filter(function(x) { return x.k === 't'; });
-    if (lt === 'timed' && ts.length && ts.every(function(x) { return x.t > 0; }) && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) {
+    var ts = sets.filter(function(x) { return x.k === 't'; }), lib0 = EX_BY_NAME[normName(name)];
+    //  8.95: a hold lift (Box Jump, Mobility) works up to the top of its range and stays there, with no added weight.
+    if (lib0 && lib0.hold) {
+      var hTop = lt === 'timed' ? timedRange(ex)[1] : top, step = lt === 'timed' ? 5 : 1;
+      nr = r < hTop ? Math.min(r + step, hTop) : hTop; nw = w > 0 ? w : null;
+      msg = r < hTop ? 'Last time ' + r + ' ' + unit + '. Aim for ' + nr + ' ' + unit + '.' : 'Same again: ' + hTop + ' ' + unit + '.';
+    }
+    else if (lt === 'timed' && ts.length && ts.every(function(x) { return x.t > 0; }) && !(last.week != null && !last.quickLog && isDeloadWeek(last.week))) {
       var tT = Math.max.apply(null, ts.map(function(x) { return x.t; })), met = ts.every(function(x) { return x.r >= x.t; });
       nr = met ? tT + 5 : tT; msg = met ? 'Every set reached ' + tT + ' sec. Aim for ' + nr + ' sec.' : 'Aim for ' + tT + ' sec again.';
     }
@@ -7300,10 +7328,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     return [one, one];
   }
   //  Raw stored count, never the time box cap.
-  function storedSets(exId) {
-    var n = parseInt(setCounts[exId], 10);
-    return (n >= MIN_SETS && n <= MAX_SETS) ? n : 2;
-  }
+  function storedSets(exId) { return setsFor(exId); }
   function estimateMinutes(list, caps, drops) {
     var lo = 0, hi = 0;
     (list || []).forEach(function(ex) {
@@ -9077,7 +9102,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     { id:"hollow-hold", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Hollow Hold", tag:"isolation", repRange:[20,40], repWhy:"Twenty to forty seconds, because the hold is hard and form goes before the time does.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Lie on your back, press your lower back into the floor, lift your shoulders and legs a little. Arms by your sides is easier, overhead is harder. Stop when your lower back lifts." },
     { id:"dead-hang", day:"library", muscle:"lats", pattern:"pull", kind:"isolation", equip:["pullup-bar"], name:"Dead Hang", tag:"isolation", repRange:[20,60], repWhy:"Twenty to sixty seconds, because grip and shoulders build from time under the bar.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Hang from a pull up bar with straight arms and a full grip. Keep your shoulders active, not shrugged to your ears. Step down before your grip slips." },
     { id:"copenhagen-plank", day:"library", muscle:"core", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Copenhagen Plank", tag:"isolation", repRange:[15,30], repWhy:"Fifteen to thirty seconds a side, because the inner thigh works hard in this hold.", increment:5, unit:"sec", rest:"60 sec", time:"~5 min", note:"Side plank with your top leg on a bench and the bottom leg free or under the bench. Keep your hips up and your body straight. Bend the top knee to make it easier." },
-    { id:"bw-glute-bridge", day:"library", muscle:"glutes", pattern:"hinge", kind:"compound", equip:["bodyweight"], name:"Glute Bridge", tag:"secondary", repRange:[12,20], repWhy:"Twelve to twenty, since body weight is light and the squeeze does the work.", increment:5, rest:"60 sec", time:"~6 min", note:"Lie on your back, knees bent, feet flat near your hips. Push through your heels to lift your hips until your body is straight from knees to shoulders, pause, then lower slowly." }
+    { id:"bw-glute-bridge", day:"library", muscle:"glutes", pattern:"hinge", kind:"compound", equip:["bodyweight"], name:"Glute Bridge", tag:"secondary", repRange:[12,20], repWhy:"Twelve to twenty, since body weight is light and the squeeze does the work.", increment:5, rest:"60 sec", time:"~6 min", note:"Lie on your back, knees bent, feet flat near your hips. Push through your heels to lift your hips until your body is straight from knees to shoulders, pause, then lower slowly." },
+    //  8.95: hold means the target never goes past the top of the range and never adds weight.
+    { id:"box-jump", day:"library", muscle:"quads", pattern:"squat", kind:"compound", equip:["bodyweight"], name:"Box Jump", tag:"secondary", repRange:[3,3], hold:true, repWhy:"Three, because every jump should be fast and fresh. Stop before you slow down.", increment:5, rest:"90 sec", time:"~6 min", note:"Stand a foot from a sturdy box. Swing your arms, jump up and land softly with both feet flat and knees bent. Step down, never jump down. Go higher only when every landing is quiet." },
+    { id:"mobility-10", day:"library", muscle:"full-body", pattern:"core", kind:"isolation", equip:["bodyweight"], name:"Mobility", tag:"isolation", repRange:[600,600], unit:"sec", hold:true, repWhy:"Ten minutes, enough to move every joint you trained this week.", increment:5, rest:"0 sec", time:"~10 min", note:"Ten easy minutes. Hips, ankles, upper back and shoulders. Move slowly through each position and breathe. Nothing should hurt." }
   );
   //  EXERCISE LIBRARY (8.56). Names, equipment and muscle from maxwu/exercises-dataset
   //  (MIT), cross checked against free-exercise-db (Unlicense). No media, no dataset text:
@@ -9255,6 +9283,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   EX_FORM["dead-hang"] = {c:["Full grip on the bar.","Shoulders active, not shrugged up.","Breathe slowly."], m:"Swinging or kipping instead of hanging still."};
   EX_FORM["copenhagen-plank"] = {c:["Top leg on the bench, elbow under your shoulder.","Hips up in one straight line.","Start with the knee on the bench."], m:"Letting your hips drop or twist."};
   EX_FORM["bw-glute-bridge"] = {c:["Feet flat, close to your hips.","Push through your heels.","Squeeze your glutes at the top."], m:"Arching your lower back instead of lifting with your glutes."};
+  EX_FORM["box-jump"] = {c:["Swing your arms and jump up.","Land softly, feet flat, knees bent.","Step down, never jump down."], m:"Picking a box so high you land in a deep squat."};
+  EX_FORM["mobility-10"] = {c:["Hips, ankles, upper back and shoulders.","Move slowly and breathe.","Nothing should hurt."], m:"Rushing through it or skipping it when time is short."};
   EXERCISES.forEach(function(e) { var f = EX_FORM[e.id]; if (f) { e.cues = f.c; e.mistake = f.m; } });
   //  The catalog entry for the movement on the card. A swap name that is not
   //  in the catalog has none, so it shows nothing rather than another lift's cue.
@@ -9477,9 +9507,19 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   //  default, so nobody's stored data changes meaning.
   var MIN_SETS = 1, MAX_SETS = 6;
   var ALL_SLOTS = ['s1', 's2', 's3', 's4', 's5', 's6'];
+  //  8.95: a plan with its own targets (Upper Lower Athletic) shows its set count for its lifts, and a
+  //  change made while on it is kept for that plan only. setCounts is never written for those lifts.
+  const PLAN_SETCOUNT_KEY = 'monk_plan_setcounts_v1';
+  var planSetCounts = {};
+  function loadPlanSetCounts() {
+    try { var v = JSON.parse(localStorage.getItem(PLAN_SETCOUNT_KEY)); planSetCounts = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch(e) { planSetCounts = {}; }
+  }
+  function persistPlanSetCounts() { try { localStorage.setItem(PLAN_SETCOUNT_KEY, JSON.stringify(planSetCounts)); } catch(e) {} }
+  function planTarget(exId) { var t = SPLIT_TEMPLATES[activeSplitId]; return (t && t.targets && t.targets[exId]) || null; }
   function setsFor(exId) {
-    var n = parseInt(setCounts[exId], 10);
-    return (n >= MIN_SETS && n <= MAX_SETS) ? n : 2;
+    var pt = planTarget(exId);
+    var n = parseInt(pt ? (planSetCounts[activeSplitId] || {})[exId] : setCounts[exId], 10);
+    return (n >= MIN_SETS && n <= MAX_SETS) ? n : pt ? pt[0] : 2;
   }
   //  What the card shows and what completes the day: the stored count,
   //  lowered by a short or time boxed session's cap, or set for this week by
@@ -11342,7 +11382,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     _planStart = undefined;
     setSplit(splitId);
     //  8.91: Start easy follows the equipment you set, as onboarding does.
-    if (splitId === 'full-body-easy') fitPlanToEquipment();
+    if (splitId === 'full-body-easy' || splitId === 'ula') fitPlanToEquipment();
     setTrainWeek(0);
     //  Week 1 is this calendar week, not the week of the first old set.
     if (typeof setCurrentWeek === 'function') setCurrentWeek(1);
@@ -11854,8 +11894,15 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     var ex = EX_BY_ID[exId];
     if (!ex) return;
     n = Math.max(MIN_SETS, Math.min(MAX_SETS, parseInt(n, 10) || 2));
-    if (n === 2) delete setCounts[exId]; else setCounts[exId] = n;
-    persistSetCounts();
+    var pt = planTarget(exId);
+    if (pt) {
+      var ps = planSetCounts[activeSplitId] = planSetCounts[activeSplitId] || {};
+      if (n === pt[0]) delete ps[exId]; else ps[exId] = n;
+      persistPlanSetCounts();
+    } else {
+      if (n === 2) delete setCounts[exId]; else setCounts[exId] = n;
+      persistSetCounts();
+    }
     applySetCountUI(ex);
     renderWarmupsAndTargets(ex);
     var logged = entryForWeek(getHistory(exId), currentTrainWeek, ex);
@@ -14247,7 +14294,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       sessions: sessions, maxes: userMaxes, week: currentTrainWeek, archive: archive,
       variants: variantChoice, aims: aimChoice, runPlan: runPlan, runLogs: runLogs, liftDays: liftDaysPerWeek,
       splitId: activeSplitId, maintenanceMode: maintenanceMode,
-      setCounts: setCounts, warmupLogs: warmupLogs, customEx: customEx,
+      setCounts: setCounts, planSetCounts: planSetCounts, warmupLogs: warmupLogs, customEx: customEx,
       splitHistory: splitHistory, cycleStartMaxes: cycleStartMaxes, blockHistory: loadBlockHist(), runBase: loadRunBase(),
       //  MEAL_PASS_KEY is left out on purpose: a backup file is not a place
       //  for a credential.
@@ -14362,6 +14409,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
           setCounts = data.setCounts; persistSetCounts();
           if (typeof renderDaySections === 'function') renderDaySections();
         }
+        //  8.95: absent on older backups, which keep the plan's own set counts.
+        if (data.planSetCounts && typeof data.planSetCounts === 'object' && !Array.isArray(data.planSetCounts)) { planSetCounts = data.planSetCounts; persistPlanSetCounts(); }
         //  Absent on every backup older than the library. Absent leaves the
         //  current hidden list alone rather than clearing it.
         if (data.bwBand && isFinite(data.bwBand.lo) && isFinite(data.bwBand.hi) && data.bwBand.lo <= data.bwBand.hi) {
@@ -15049,6 +15098,14 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       if (!_ownBaseRange[x.id]) _ownBaseRange[x.id] = ex.repRange;
       ex.repRange = [x.lo, x.hi || x.lo];
     }); });
+    //  8.95: a preset with its own targets sets its reps the same way, only while it is active.
+    var tpl = SPLIT_TEMPLATES[activeSplitId];
+    if (tpl && tpl.targets) Object.keys(tpl.targets).forEach(function(id) {
+      var ex = EX_BY_ID[id], t = tpl.targets[id];
+      if (!ex) return;
+      if (!_ownBaseRange[id]) _ownBaseRange[id] = ex.repRange;
+      ex.repRange = [t[1], t[2]];
+    });
     if (typeof invalidateBuild === 'function') invalidateBuild();
   }
   function allCustomRecs() {
@@ -19841,7 +19898,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     loadSessionPrefs();
     loadBwBand();
     loadAims();
-    loadSetCounts();
+    loadSetCounts(); loadPlanSetCounts();
     loadWarmupLogs();
     //  Must run before renderDaySections() — it registers stored custom
     //  exercises into EX_BY_ID, without which their rows render but cannot log.

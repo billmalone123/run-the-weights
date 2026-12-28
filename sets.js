@@ -428,12 +428,13 @@ var allEx = ev('EXERCISES.map(function(e){return {id:e.id,tag:e.tag,range:e.repR
 // 8.56: the mx library lifts share one sentence per rep range; the hand written 143 stay one of a kind.
 // 8.90 (timed-sets, asked for): five Time lifts join the hand written set (Plank, Side Plank, Hollow Hold, Dead Hang, Copenhagen Plank), so 400 becomes 405 and 143 becomes 148.
 // 8.93 (start-easy-polish, asked for): Glute Bridge joins the hand written set, so 405 becomes 406 and 148 becomes 149.
-eq('library holds 406 exercises (149 hand written, 257 mx)', allEx.length, 406);
+// 8.95 (upper-lower-athletic, asked for): Box Jump and Mobility join the hand written set, so 406 becomes 408 and 149 becomes 151.
+eq('library holds 408 exercises (151 hand written, 257 mx)', allEx.length, 408);
 eq('257 of them are the mx library', allEx.filter(function (e) { return e.day === 'mx'; }).length, 257);
 var mxWhy = allEx.filter(function (e) { return e.day === 'mx'; });
 ok('every mx lift has a repWhy', mxWhy.every(function (e) { return e.why && String(e.why).trim(); }));
 allEx = allEx.filter(function (e) { return e.day !== 'mx'; });
-eq('the hand written set is 149', allEx.length, 149);
+eq('the hand written set is 151', allEx.length, 151);
 eq('every exercise has a repWhy', allEx.filter(function (e) { return !e.why || !String(e.why).trim(); }).length, 0);
 var whys = allEx.map(function (e) { return e.why; });
 eq('no two exercises share the same sentence', new Set(whys).size, allEx.length);
