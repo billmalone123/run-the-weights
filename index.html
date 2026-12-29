@@ -5707,7 +5707,6 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
         <span class="maintenance-toggle-knob"></span>
       </button>
     </div>
-    <button class="settings-danger-btn" id="changePlanBtn" onclick="openChangePlanModal()">Change Training Plan</button>
     <button class="settings-danger-btn" id="resetMaxesBtn" onclick="resetMaxes()">Reset maxes</button>
     <div class="blk-set" id="blockRow"></div>
     <button class="settings-danger-btn" id="startCycleBtn" onclick="openBlockCard()">Start new block</button>
@@ -5807,15 +5806,10 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
       Set your maxes
     </button>
     <div class="liftdays-wrap" style="margin-bottom:24px;">
-      <span class="liftdays-label">Split</span>
-      <div class="liftdays-group goal-mode-group">
-        <button class="liftdays-btn" data-split="arnold" onclick="setSplit('arnold')">Arnold</button>
-        <button class="liftdays-btn" data-split="ppl" onclick="setSplit('ppl')">PPL</button>
-        <button class="liftdays-btn" data-split="pplul" onclick="setSplit('pplul')">PPLUL</button>
-        <button class="liftdays-btn" data-split="upper-lower" onclick="setSplit('upper-lower')">Upper/Lower</button>
-        <button class="liftdays-btn" data-split="full-body" onclick="setSplit('full-body')">Full Body</button>
-      </div>
+      <span class="liftdays-label">Training plan</span>
+      <span class="liftdays-desc" id="settingsPlanName" style="font-weight:600;"></span>
       <span class="liftdays-desc" id="liftDaysLabel"></span>
+      <button class="settings-open-btn" id="settingsChangePlanBtn" onclick="closeSettingsModal(); openChangePlanModal()" style="margin-top:8px;">Change training plan</button>
     </div>
     <div class="liftdays-wrap" style="margin-bottom:16px;">
       <span class="liftdays-label">Advanced tools</span>
@@ -5945,7 +5939,7 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
 
     <button class="settings-open-btn intro-replay" id="replayIntroBtn" onclick="replayIntro()">Replay intro</button>
     <button class="settings-cancel-btn" onclick="closeSettingsModal()">Close</button>
-    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.95</div>
+    <div class="settings-version" id="settingsVersion" onclick="labsTap()" onpointerdown="ownerPressStart()" onpointerup="ownerPressEnd()" onpointerleave="ownerPressEnd()" onpointercancel="ownerPressEnd()">Run the Weights · Version 8.96</div>
     <div class="labs-panel" id="acctPanel" hidden></div>
     <div class="labs-panel" id="labsPanel" hidden></div>
     <p class="settings-credit" id="settingsCredit">Exercise names and categories from maxwu/exercises-dataset (MIT) and free-exercise-db.</p>
@@ -11394,9 +11388,8 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
   }
 
   function updateLiftDaysUI() {
-    document.querySelectorAll('.liftdays-btn[data-split]').forEach(function(b) {
-      b.classList.toggle('on', b.dataset.split === activeSplitId);
-    });
+    var pn = document.getElementById('settingsPlanName');
+    if (pn) pn.textContent = splitSummary();
     var lbl = document.getElementById('liftDaysLabel');
     if (lbl) lbl.textContent = activeSplit().note;
     var mirror = document.getElementById('run-lift-days-readout');
@@ -12973,8 +12966,6 @@ nav .labs-badge { position: absolute; right: 2px; top: 2px; margin: 0; padding: 
     if (resetBtn) resetBtn.style.display = _onboarding ? 'none' : '';
     var cycleBtn = document.getElementById('startCycleBtn');
     if (cycleBtn) cycleBtn.style.display = _onboarding ? 'none' : '';
-    var changePlanBtn = document.getElementById('changePlanBtn');
-    if (changePlanBtn) changePlanBtn.style.display = _onboarding ? 'none' : '';
     var maintRow = document.getElementById('maintenanceModeRow');
     if (maintRow) maintRow.style.display = _onboarding ? 'none' : '';
     updateMaintenanceModeUI();
